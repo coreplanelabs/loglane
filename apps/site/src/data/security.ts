@@ -29,8 +29,8 @@ export interface CredentialRow {
 
 export const SECURITY_PAGE = {
   hero: {
-    heading: "Your telemetry, locked down by default",
-    body: "What Loglane stores, who can read it, and where it lives. No fine print: every control here is in code you can read.",
+    heading: "Security at Loglane",
+    body: "What Loglane stores, who can read it, and where it lives. Loglane is open source, so you can check all of it in the code.",
   },
 
   where: {

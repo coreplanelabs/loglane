@@ -17,6 +17,7 @@ const MORE = "inline-flex items-center gap-1 text-sm text-highlighted hover:unde
 
 const STACK = [
   ["opentelemetry", "OpenTelemetry", "otlp/http"],
+  ["sentry", "Sentry SDKs", "dsn"],
   ["node-js", "Node.js", "sdk-node"],
   ["python", "Python", "opentelemetry-distro"],
   ["golang", "Go", "otel-go"],
@@ -25,7 +26,6 @@ const STACK = [
   ["kubernetes", "Kubernetes", "collector"],
   ["postgresql", "PostgreSQL", "db.system"],
   ["openai", "OpenAI", "gen_ai"],
-  ["stripe", "Stripe", "http.client"],
 ] as const;
 
 const VIEWS = [
@@ -66,7 +66,7 @@ const PARTS = [
 
 const FEATURES = [
   { icon: "waypoints", title: "Service map", text: "See how your services talk to each other, and where it's slow.", href: "/monitor/services" },
-  { icon: "bug", title: "Error tracking", text: "Errors are grouped as they happen. Know about a bug before your users report it.", href: "/monitor/issues" },
+  { icon: "bug", title: "Error tracking", text: "Errors are grouped as they happen. Compatible with the Sentry SDKs.", href: "/monitor/issues" },
   { icon: "bell", title: "Alerts", text: "Get told in Slack, Discord, email or a webhook when any query crosses a line.", href: "/monitor/alerts" },
   { icon: "layers", title: "Log patterns", text: "Millions of log lines, grouped into the handful that matter.", href: "/explore/patterns" },
   { icon: "layout-dashboard", title: "Dashboards", text: "Build them in seconds, share them read-only, or embed a single chart.", href: "/monitor/dashboards" },
@@ -110,6 +110,10 @@ const QUESTIONS = [
   {
     q: "Do I need to change my code?",
     a: "No. If it speaks OpenTelemetry, it works with Loglane. Set four environment variables and you're done. Or send JSON from anything.",
+  },
+  {
+    q: "I already use a Sentry SDK. Do I have to replace it?",
+    a: "No. Point its DSN at Loglane and your errors, logs and traces go there instead. Session replay, profiles and cron check-ins aren't supported.",
   },
   {
     q: "Can my coding agent break things?",
@@ -188,6 +192,9 @@ const QUESTIONS = [
     <div class="sheet tick-t px-4 py-16 sm:px-8">
       <h2 class={H2}>Works with your stack</h2>
       <p class="mt-2 text-base text-muted">If it speaks OpenTelemetry, it works with Loglane. No proprietary agents, no lock-in.</p>
+      <p class="mt-2 text-base text-muted">
+        Error tracking is compatible with the Sentry SDKs: keep the one in your app and change its DSN. <a href={docs("/send-data/sentry")} class="text-highlighted underline decoration-line-strong underline-offset-4">See how</a>
+      </p>
       <div class="mt-10 grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-5">
         {STACK.map(([logo, name, detail]) => (
           <div class="flex min-w-0 flex-col border-r border-b border-line px-4 pt-4 pb-3.5">

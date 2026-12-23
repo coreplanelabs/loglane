@@ -25,6 +25,15 @@ export default defineConfig({
   },
   reference: [openapi({ spec: "./openapi.json", route: "/api", codeSamples: ["curl", "js", "python"] })],
   markdown: { imageZoom: true },
+  // Whole URLs in the social tags, and a card for each page with its title and description, in the site's look.
+  deployment: { site: "https://docs.loglane.dev" },
+  seo: {
+    og: {
+      logo: "/logo-dark.svg",
+      palette: { accent: "#ff7d47", background: "#0e0e12", foreground: "#f1f0f5", muted: "#b0afbb" },
+      fonts: [{ name: "Instrument Sans", src: "../site/public/fonts/instrument-sans-latin-variable.woff2" }],
+    },
+  },
   lastModified: "git",
   feedback: { comments: false },
 });
