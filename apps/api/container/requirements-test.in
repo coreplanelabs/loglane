@@ -1,0 +1,3 @@
+-r requirements.in
+pyiceberg[sql-sqlite]==0.12.0
+pytest==9.2.0
