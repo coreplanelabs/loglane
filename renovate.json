@@ -1,0 +1,43 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":ignoreUnstable", ":semanticCommits", ":semanticCommitTypeAll(chore)"],
+  "semanticCommitScope": "deps",
+  "rangeStrategy": "pin",
+  "rebaseWhen": "conflicted",
+  "prCreation": "status-success",
+  "schedule": ["before 6am"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Nuxt pins an exact @nuxt/nitro-server version, so they move together.",
+      "groupName": "nuxt",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["nuxt", "@nuxt/nitro-server", "@nuxt/image"]
+    },
+    {
+      "description": "Major updates wait for approval in the Dependency Dashboard.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One pull request a day carries every minor and patch npm update, so main deploys once for the batch.",
+      "groupName": "npm minor and patch",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"]
+    }
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": false
+  },
+  "prConcurrentLimit": 20,
+  "prHourlyLimit": 60,
+  "vulnerabilityAlerts": {
+    "labels": ["security"],
+    "schedule": ["before 8am"],
+    "prConcurrentLimit": 30
+  }
+}
