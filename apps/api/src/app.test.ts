@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import released from "../../../packages/cli/package.json";
 import { app } from "./app";
 import type { Bindings } from "./bindings";
 import { sentEvents, testCtx, testEnv, testMember } from "./test-env";
@@ -79,6 +80,11 @@ test("the OpenAPI document describes the query API", async () => {
   expect(Object.keys(doc.paths)).toEqual(
     expect.arrayContaining(["/api/v1/telemetry/{workspaceId}/query", "/api/v1/telemetry/{workspaceId}/keys", "/api/v1/telemetry/{workspaceId}/values"]),
   );
+});
+
+test("the OpenAPI document carries the released version", async () => {
+  const doc = (await (await call(testEnv(), "/api/openapi.json")).json()) as { info: { version: string } };
+  expect(doc.info.version).toBe(released.version);
 });
 
 test("the reference page draws the OpenAPI document of the deployment serving it", async () => {
