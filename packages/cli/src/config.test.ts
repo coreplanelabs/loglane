@@ -137,6 +137,12 @@ test("web serves the app host and reaches the api through a service binding", ()
   expect(web.services).toEqual([{ binding: "API", service: "loglane-api" }]);
 });
 
+test("the app reports its browser errors only when the install names a DSN", () => {
+  expect(webWranglerConfig(config)).not.toHaveProperty("vars");
+  const browserErrorsDsn = "https://token@events.logs.example.com/loglane/loglane-browser/1";
+  expect(webWranglerConfig({ ...config, browserErrorsDsn })).toMatchObject({ vars: { NUXT_PUBLIC_BROWSER_ERRORS_DSN: browserErrorsDsn } });
+});
+
 test("the pipeline copies the stream into the sink", () => {
   expect(pipelineSql()).toBe("INSERT INTO loglane_telemetry_sink SELECT * FROM loglane_telemetry_stream");
   expect(runtimeTokenUrl()).toContain("r2_catalog_sql");

@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.0.0](https://github.com/coreplanelabs/loglane/compare/v0.1.0...v1.0.0) (2026-12-23)
+
+
+### Features
+
+* **cli:** publish the CLI to npm as @coreplane/loglane ([#27](https://github.com/coreplanelabs/loglane/issues/27)) ([fe49816](https://github.com/coreplanelabs/loglane/commit/fe49816511aaeb515119e5b1ce5701d0cb30f0d2))
+* **web:** set the page in a rounded, inset frame ([#28](https://github.com/coreplanelabs/loglane/issues/28)) ([cb232dc](https://github.com/coreplanelabs/loglane/commit/cb232dc6fefe921e5df18a39eb0ec6b760c659ef))
+
+
+### Bug Fixes
+
+* **api:** report the released version in the API reference and MCP server ([#25](https://github.com/coreplanelabs/loglane/issues/25)) ([2a3f959](https://github.com/coreplanelabs/loglane/commit/2a3f959cb8de0f32a902ace73789b31f83c6aab8))
+* **ingest:** accept Sentry events with impossible times or levels ([#19](https://github.com/coreplanelabs/loglane/issues/19)) ([57635fc](https://github.com/coreplanelabs/loglane/commit/57635fc8f7c7bf7ef9acaa83abd5cdf8b4740f38))
+* **site:** give loglane.dev square logo icons ([#22](https://github.com/coreplanelabs/loglane/issues/22)) ([478105f](https://github.com/coreplanelabs/loglane/commit/478105f3992cf3f188f27836c1544b6a7b1eaa3a))
+
+
+### Miscellaneous Chores
+
+* release 1.0.0 ([#24](https://github.com/coreplanelabs/loglane/issues/24)) ([c7c81ae](https://github.com/coreplanelabs/loglane/commit/c7c81ae7e9695878d905b41eec821b1a2ef90c34))
+
 ## 0.1.0 (2026-12-23)
 
 

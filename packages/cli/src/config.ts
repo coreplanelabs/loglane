@@ -66,6 +66,9 @@ export interface LoglaneConfig {
   openTelemetry?: { tracesDestination: string; logsDestination: string; sampleRate?: number };
   /** A random id, so that a deployment is counted once (install-report.ts). Not made when reports are off. */
   installId?: string;
+  /** A Sentry DSN that takes the app's uncaught browser errors: this deployment's own, another Loglane's or Sentry's.
+   * Anyone who opens the app can read it. Unset, the app reports nothing. */
+  browserErrorsDsn?: string;
   /** Your terms of service and privacy policy, linked from the sign-in and sign-up pages. Unset, no links are shown. */
   legal?: { termsUrl: string; privacyUrl: string };
 }
@@ -227,6 +230,8 @@ export function webWranglerConfig(config: LoglaneConfig) {
     routes: [{ pattern: config.appHost, custom_domain: true }],
     assets: { directory: ".output/public", binding: "ASSETS" },
     services: [{ binding: "API", service: NAMES.api }],
+    // Nuxt reads it into runtimeConfig.public.browserErrorsDsn.
+    ...(config.browserErrorsDsn ? { vars: { NUXT_PUBLIC_BROWSER_ERRORS_DSN: config.browserErrorsDsn } } : {}),
   };
 }
 
