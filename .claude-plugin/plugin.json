@@ -8,7 +8,7 @@
   },
   "homepage": "https://loglane.dev",
   "repository": "https://github.com/coreplanelabs/loglane",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "keywords": [
     "loglane",
     "observability",
