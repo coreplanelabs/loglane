@@ -254,7 +254,7 @@ export async function recordCheck(
   counters: Pick<AlertRuleState, "consecutiveBreaches" | "consecutiveHealthy" | "quietSince">,
 ): Promise<boolean> {
   const found = await row(db);
-  if (!found || found.kind !== "endpoint" || !(found.definition as EndpointDefinition).enabled) return false;
+  if (found?.kind !== "endpoint" || !(found.definition as EndpointDefinition).enabled) return false;
   if (found.lastEvaluatedAt !== null && result.at <= found.lastEvaluatedAt) return false;
   const answered = result.status > 0;
   const hour = Math.floor(result.at / HOUR_MS) * HOUR_MS;
