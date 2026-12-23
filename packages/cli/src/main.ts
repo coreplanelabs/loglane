@@ -7,7 +7,7 @@ import { type Command, flagName, GLOBAL_OPTIONS } from "./command";
 import { buildRegistry } from "./commands";
 import { type CommandReport, Context, type Deps } from "./context";
 import { CLIError, ExitCode, toCLIError } from "./errors";
-import { styles } from "./output";
+import { plain, styles } from "./output";
 import { configPath, maskKey, readConfigFile, resolveProfile } from "./profiles";
 import { renderCommandHelp, renderGroupHelp, renderRootHelp } from "./registry";
 
@@ -80,7 +80,7 @@ export async function main(argv: string[], deps: Deps = defaultDeps()): Promise<
     if (json) deps.stderr.write(`${JSON.stringify(cliError.toJSON(), null, 2)}\n`);
     else {
       const err = styles(color && Boolean(deps.stdoutTTY));
-      deps.stderr.write(`${err.red("Error:")} ${cliError.message}\n`);
+      deps.stderr.write(`${err.red("Error:")} ${plain(cliError.message)}\n`);
       if (cliError.hint) deps.stderr.write(`${err.dim("Hint:")} ${cliError.hint}\n`);
     }
     return cliError.exitCode;

@@ -2,7 +2,7 @@ import { type Args, list, num, oneOf, positional, str, toggle } from "../args";
 import type { Command } from "../command";
 import type { Context } from "../context";
 import { CLIError, ExitCode } from "../errors";
-import { pick } from "../output";
+import { pick, plain } from "../output";
 import { explorerQueryFromFlags, hasQueryFlags, sanitizeExplorerQuery } from "../query";
 import { parseDuration } from "../time";
 import { CALC_OPTIONS, confirm, defined, FILTER_OPTIONS, patchVersioned, queryFlags, readJsonObject, YES_OPTION } from "./helpers";
@@ -57,10 +57,16 @@ type Heartbeat = Record<string, unknown> & {
   pingUrl: string;
 };
 
-const minutes = (value: string | undefined, flag: string) =>
-  value === undefined ? undefined : /^\d+$/.test(value) ? Number(value) : Math.round(parseDuration(value, flag) / 60_000);
-const seconds = (value: string | undefined, flag: string) =>
-  value === undefined ? undefined : /^\d+$/.test(value) ? Number(value) : Math.round(parseDuration(value, flag) / 1000);
+// A duration in whole units, or a bare number of them. One too short to be a unit is refused: rounded to 0 it would mean "off".
+function inUnits(value: string | undefined, flag: string, unitMs: number, unit: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (/^\d+$/.test(value)) return Number(value);
+  const units = Math.round(parseDuration(value, flag) / unitMs);
+  if (units === 0) throw new CLIError(`${flag} is too short: "${value}"`, ExitCode.USAGE, `Use at least 1${unit}`);
+  return units;
+}
+const minutes = (value: string | undefined, flag: string) => inUnits(value, flag, 60_000, "m");
+const seconds = (value: string | undefined, flag: string) => inUnits(value, flag, 1000, "s");
 
 function comparatorOf(value: string | undefined) {
   if (value === undefined) return undefined;
@@ -93,7 +99,6 @@ async function ruleBody(ctx: Parameters<Command["execute"]>[0], args: Args): Pro
   const base = file ? await readJsonObject(ctx, file) : {};
   if (base.query) base.query = sanitizeExplorerQuery(base.query);
   const flags = queryFlags(args);
-  const renotify = str(args, "renotify");
   const destinations = list(args, "destination");
   return {
     ...base,
@@ -107,7 +112,7 @@ async function ruleBody(ctx: Parameters<Command["execute"]>[0], args: Args): Pro
       consecutiveBreaches: num(args, "breaches"),
       consecutiveHealthy: num(args, "recoveries"),
       noData: oneOf(str(args, "noData"), NO_DATA, "--no-data"),
-      renotifyMinutes: renotify === "0" ? 0 : minutes(renotify, "--renotify"),
+      renotifyMinutes: minutes(str(args, "renotify"), "--renotify"),
       destinationIds: destinations.length ? destinations : undefined,
       enabled: toggle(args, "enable", "disable"),
       query: hasQueryFlags(flags) ? explorerQueryFromFlags({ ...flags, view: "calculations" }, ctx.now()).query : undefined,
@@ -436,7 +441,7 @@ const destinations: Command[] = [
         ctx.out(
           result.ok
             ? `Delivered (status ${result.status ?? "ok"}, ${result.attempts} attempt${result.attempts === 1 ? "" : "s"})`
-            : ctx.s.red(`Failed: ${result.error ?? `status ${result.status}`}`),
+            : ctx.s.red(`Failed: ${plain(result.error ?? `status ${result.status}`)}`),
         );
       if (!result.ok) ctx.exitCode = ExitCode.GENERAL;
     },

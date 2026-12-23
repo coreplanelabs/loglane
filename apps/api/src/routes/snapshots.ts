@@ -146,18 +146,20 @@ export const snapshotCapture = {
         }),
       ),
     );
-    const byTrace: Record<string, TelemetryEvent[]> = {};
+    // A client names its traces, so an id can be "constructor": a Map, not an object, while they are gathered.
+    const byTrace = new Map<string, TelemetryEvent[]>();
     for (const event of reads.flatMap((read) => read.events?.events ?? [])) {
       const id = event.$metadata.traceId;
       if (!id) continue;
-      byTrace[id] ??= [];
-      byTrace[id].push(event);
+      const events = byTrace.get(id);
+      if (events) events.push(event);
+      else byTrace.set(id, [event]);
     }
     const expected = new Map(traces.map((trace) => [trace.traceId, trace.spans]));
-    for (const [id, events] of Object.entries(byTrace)) {
-      if (events.filter((event) => event.$metadata.type === "span").length < (expected.get(id) ?? Number.POSITIVE_INFINITY)) delete byTrace[id];
+    for (const [id, events] of byTrace) {
+      if (events.filter((event) => event.$metadata.type === "span").length < (expected.get(id) ?? Number.POSITIVE_INFINITY)) byTrace.delete(id);
     }
-    return byTrace;
+    return Object.fromEntries(byTrace);
   },
   // Each pattern's newest events and tokens, in the patterns' order; null for a pattern whose reads failed.
   async patternDetails(env: Bindings, workspaceId: string, patterns: PatternResult[], request: QueryRequest): Promise<Array<PatternCapture | null>> {
