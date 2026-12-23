@@ -5,7 +5,7 @@ Query logs, traces and metrics from the terminal, and self-host [Loglane](https:
 ## Install
 
 ```sh
-bun install -g @coreplane/loglane   # or: npm install -g @coreplane/loglane
+bun install -g loglane   # or: npm install -g loglane
 ```
 
 It needs Node.js 22 or later.
@@ -23,7 +23,7 @@ loglane query --calc count --group-by '$metadata.service' --last 24h
 ## Self-host Loglane
 
 ```sh
-bunx @coreplane/loglane install
+bunx loglane install
 ```
 
 The installer downloads Loglane into `./loglane`, creates the storage and deploys the workers. It needs git, [bun](https://bun.sh), Docker and a Cloudflare account on the Workers Paid plan. Read the [deploy guide](https://docs.loglane.dev/get-started/deploy) first.

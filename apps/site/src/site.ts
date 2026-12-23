@@ -4,7 +4,7 @@ export const DISCORD_URL = "https://ply.link/discord";
 export const DOCS_URL = (import.meta.env.PUBLIC_DOCS_URL as string | undefined) ?? "http://localhost:4321";
 // The guide coding agents follow to sign someone up and get an API key (src/data/auth-guide.ts).
 export const AUTH_GUIDE_URL = "https://loglane.dev/auth.md";
-export const INSTALL = "bunx @coreplane/loglane install";
+export const INSTALL = "bunx loglane install";
 export const docs = (path = "") => `${DOCS_URL.replace(/\/$/, "")}${path}`;
 // Loglane Cloud, the hosted version. Until it opens, its call to action points wherever PUBLIC_CLOUD_URL says (a waitlist, a form, a mailto).
 export const CLOUD_URL = (import.meta.env.PUBLIC_CLOUD_URL as string | undefined) ?? "/#pricing";

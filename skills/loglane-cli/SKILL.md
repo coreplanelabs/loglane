@@ -6,7 +6,7 @@ description: Use the loglane CLI to query telemetry and manage a Loglane deploym
 
 # The loglane CLI
 
-The CLI talks to one Loglane deployment's REST API with an API key. Install it with `bun install -g @coreplane/loglane` or `npm install -g @coreplane/loglane`, then run `loglane …`. In a checkout of the Loglane repository, `bun run loglane …` runs that checkout's version.
+The CLI talks to one Loglane deployment's REST API with an API key. Install it with `bun install -g loglane` or `npm install -g loglane`, then run `loglane …`. In a checkout of the Loglane repository, `bun run loglane …` runs that checkout's version.
 
 Always check the installed version's surface: `loglane --help`, `loglane <command> --help`. Every command has examples there.
 
@@ -75,4 +75,4 @@ In GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel the marker gets the
 
 ## Self-hosting
 
-`bunx @coreplane/loglane install` downloads Loglane into `./loglane` and sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `bun run loglane deploy` in that folder ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.
+`bunx loglane install` downloads Loglane into `./loglane` and sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `bun run loglane deploy` in that folder ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.
