@@ -1,8 +1,10 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import * as hegel from "@hegeldev/hegel";
 import * as gs from "@hegeldev/hegel/generators";
 import { CALCULATION_OPERATORS, decodeExplorerQuery, EXPLORER_VIEWS, encodeExplorerQuery, FILTER_OPERATIONS, MAX_RANGE_MS, sanitizeExplorerQuery, VALUE_TYPES } from "./index";
 
+// Generating whole queries takes seconds on a busy CI runner, past Bun's default of 5.
+setDefaultTimeout(60_000);
 const json = gs.recursive<unknown>(gs.oneOf<unknown>(gs.none(), gs.booleans(), gs.integers(), gs.text()), (inner) =>
   gs.oneOf<unknown>(
     gs.arrays(inner, { maxSize: 4 }),
