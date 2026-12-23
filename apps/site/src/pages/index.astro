@@ -123,10 +123,10 @@ const QUESTIONS = [
 ---
 <Base active="product">
   <section>
-    <div class="sheet grid lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="sheet grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="px-4 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
         <p class="flex items-center gap-2 text-sm text-muted"><Brand name="cloudflare" class="-my-2 size-7" />Built on Workers, R2 and Analytics Engine</p>
-        <h1 class="mt-5 text-5xl leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">Open-source, OpenTelemetry&#8209;native observability</h1>
+        <h1 class="mt-5 text-[clamp(1.5rem,9.2vw,3rem)] leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">Open-source, OpenTelemetry&#8209;native observability</h1>
         <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">
           Observability built for agents: your coding agent can query every log, trace and metric, find what broke and check that the fix worked. Run it on your own Cloudflare account, or let us run it for you.
         </p>
@@ -172,7 +172,7 @@ const QUESTIONS = [
   </section>
 
   <section id="agents" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>Debug production from your coding agent</h2>
         <p class={P}>Every Loglane comes with an MCP server. Ask your agent what broke, and it digs through your telemetry like you would.</p>
@@ -201,7 +201,7 @@ const QUESTIONS = [
   </section>
 
   <section id="architecture" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>No servers to run</h2>
         <p class={P}>Loglane runs entirely on Cloudflare. No clusters to size, no databases to babysit, nothing to wake you up at night.</p>
@@ -220,7 +220,7 @@ const QUESTIONS = [
   </section>
 
   <section id="features" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>Everything else, from the same events</h2>
         <p class={P}>Error tracking, alerts, dashboards and more, all built on the same events. One question leads straight to the next.</p>
