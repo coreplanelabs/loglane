@@ -22,12 +22,15 @@
   <a href="https://console.loglane.dev">Loglane Cloud</a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/outliers-dark.webp">
-  <img src=".github/readme/outliers-light.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/outliers-dark.webp">
+    <img src=".github/readme/outliers-light.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
+  </picture>
+</p>
 
 <p align="center">
+  <a href="https://ply.link/discord"><img src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white" alt="Join us on Discord"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
