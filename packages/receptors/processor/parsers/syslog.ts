@@ -169,18 +169,10 @@ export function parseLogLevel(s: string | undefined): LogLevels {
 
 export function parseTimestamp(s: unknown, fallbackTimestampInput?: number): number {
   const fallbackTimestamp = fallbackTimestampInput || Date.now();
-  if (typeof s === "number") {
-    // if it's below 10 billion, it's probably in seconds
-    if (s < 9_999_999_999) {
-      return dayjs(s * 1000).valueOf();
-    }
-    // if it's above 10 billion, it's probably in milliseconds
-    return dayjs(s).valueOf();
-  }
-  if (typeof s === "string") {
-    return dayjs(s).valueOf();
-  }
-  return fallbackTimestamp;
+  if (typeof s !== "number" && typeof s !== "string") return fallbackTimestamp;
+  // A number below 10 billion is probably in seconds, and one above it in milliseconds.
+  const parsed = dayjs(typeof s === "number" && s < 9_999_999_999 ? s * 1000 : s).valueOf();
+  return Number.isFinite(parsed) ? parsed : fallbackTimestamp;
 }
 
 export function sanitiseLog(event: Record<string, unknown>) {
