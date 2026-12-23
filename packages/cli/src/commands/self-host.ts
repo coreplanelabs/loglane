@@ -41,15 +41,33 @@ function sh(command: string, args: string[], cwd: string): boolean {
   return spawnSync(command, args, { cwd, stdio: "inherit" }).status === 0;
 }
 
-async function requireRepo(): Promise<string> {
-  const found = findRepoRoot(process.cwd());
-  if (found) return found;
-  const clone = await p.confirm({ message: `This is not a Loglane checkout. Clone ${REPO_URL} into ./loglane?` });
-  if (p.isCancel(clone) || !clone) bail("Run loglane from a clone of the repository.");
-  const target = resolve("loglane");
-  if (!sh("git", ["clone", "--depth", "1", REPO_URL, target], process.cwd())) bail("git clone failed.");
-  if (!sh("bun", ["install"], target)) bail("bun install failed. Loglane needs bun (https://bun.sh).");
-  return target;
+// Where `install` puts Loglane when it runs outside a checkout: ./loglane. An earlier run may have left a checkout there.
+export function installTarget(cwd: string): { path: string; state: "missing" | "checkout" | "taken" } {
+  const path = resolve(cwd, "loglane");
+  if (!existsSync(path)) return { path, state: "missing" };
+  return { path, state: findRepoRoot(path) === path ? "checkout" : "taken" };
+}
+
+// `bunx @coreplane/loglane install` in any folder: gets the repository, then hands over to the checkout's own installer.
+// The published CLI can be older than the code it would deploy, so it doesn't provision anything itself.
+async function installFromAnywhere(): Promise<void> {
+  for (const [command, url] of [
+    ["git", "https://git-scm.com"],
+    ["bun", "https://bun.sh"],
+  ] as const) {
+    if (spawnSync(command, ["--version"], { stdio: "ignore" }).status !== 0) bail(`Loglane needs ${command} (${url}). Install it and run this again.`);
+  }
+  const { path, state } = installTarget(process.cwd());
+  if (state === "taken") bail(`${path} exists and is not a Loglane checkout. Run this from another folder.`);
+  if (state === "missing") {
+    if (!value(await p.confirm({ message: "Download Loglane into ./loglane?" }))) bail("Nothing was installed.");
+    if (!sh("git", ["clone", "--depth", "1", REPO_URL, path], process.cwd())) bail("git clone failed.");
+  } else {
+    p.log.info(`Using the checkout in ${path}`);
+  }
+  if (!sh("bun", ["install"], path)) bail("bun install failed.");
+  const installer = spawnSync("bun", ["run", "loglane", "install"], { cwd: path, stdio: "inherit" });
+  if (installer.status !== 0) process.exit(installer.status ?? 1);
 }
 
 // ---------- helpers ----------
@@ -348,7 +366,7 @@ async function counted(command: "install" | "deploy", run: (installId: string | 
 }
 
 async function install(installId: string | undefined) {
-  const root = await requireRepo();
+  const root = findRepoRoot(process.cwd()) ?? bail("Run loglane install from your Loglane checkout.");
   const existing = loadConfig(root);
   const wrangler = new Wrangler(root);
 
@@ -449,8 +467,9 @@ async function install(installId: string | undefined) {
       "",
       `Sign-in codes are sent from ${from}: onboard its domain to Cloudflare Email Service.`,
       "gRPC: turn on Network → gRPC for the zone in the Cloudflare dashboard to use otel-grpc.",
-      "Turn on GitHub or Google later: loglane auth github | loglane auth google",
-      "Later updates: git pull && loglane deploy",
+      `Run these in ${root}:`,
+      "Turn on GitHub or Google later: bun run loglane auth github | bun run loglane auth google",
+      "Update: git pull && bun install && bun run loglane deploy",
     ].join("\n"),
     "Done",
   );
@@ -562,14 +581,14 @@ async function guarded(fn: () => Promise<void>): Promise<void> {
   }
 }
 
-const RUN_FROM = `Run it from a clone of ${REPO_URL}; \`install\` offers to clone one.`;
+const RUN_FROM = "Outside a Loglane checkout, it downloads one into ./loglane first.";
 
 export const selfHostCommands: Command[] = [
   {
     name: "install",
     description: "Provision Cloudflare resources and deploy Loglane (interactive)",
-    examples: ["loglane install", RUN_FROM],
-    execute: () => guarded(() => counted("install", install)),
+    examples: ["bunx @coreplane/loglane install", RUN_FROM],
+    execute: () => guarded(() => (findRepoRoot(process.cwd()) ? counted("install", install) : installFromAnywhere())),
   },
   {
     name: "deploy",

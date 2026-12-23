@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { APPS, runtimeTokenUrl } from "../config";
 import { Wrangler } from "../wrangler";
-import { agentInstructions, dockerProblem, plainLink, sessionSecrets } from "./self-host";
+import { agentInstructions, dockerProblem, installTarget, plainLink, sessionSecrets } from "./self-host";
 
 // A checkout whose wrangler is a shell script.
 let root: string;
@@ -69,4 +69,13 @@ test("a long link is printed whole, and opens whole from any row in a terminal",
   const url = runtimeTokenUrl();
   expect(plainLink(url, false)).toBe(url);
   expect(plainLink(url, true)).toBe(`\x1b]8;;${url}\x1b\\${url}\x1b]8;;\x1b\\`);
+});
+
+test("install outside a checkout goes into ./loglane, and picks up one left there", () => {
+  const path = join(root, "loglane");
+  expect(installTarget(root)).toEqual({ path, state: "missing" });
+  mkdirSync(join(path, "apps", "api"), { recursive: true });
+  expect(installTarget(root)).toEqual({ path, state: "taken" });
+  writeFileSync(join(path, "package.json"), JSON.stringify({ name: "loglane" }));
+  expect(installTarget(root)).toEqual({ path, state: "checkout" });
 });

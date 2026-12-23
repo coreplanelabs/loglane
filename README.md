@@ -64,12 +64,10 @@ Coding agents such as Claude Code, Cursor and Codex get the same access through 
 You need a Cloudflare account on the **Workers Paid** plan ($5 a month) with **R2 enabled**, a domain on that account, [bun](https://bun.sh), and Docker running with [buildx](https://docs.docker.com/build/install-buildx/).
 
 ```sh
-git clone https://github.com/coreplanelabs/loglane && cd loglane
-bun install
-bun run loglane install
+bunx @coreplane/loglane install
 ```
 
-The installer signs in to Cloudflare, asks for your domain, creates the storage and deploys the workers. To update later, run `git pull && bun run loglane deploy`. The [deploy guide](https://docs.loglane.dev/get-started/deploy) covers each step, and [configuration](https://docs.loglane.dev/self-host/configuration) lists every setting and limit.
+The installer downloads Loglane into `./loglane`, signs in to Cloudflare, asks for your domain, creates the storage and deploys the workers. To update later, run `git pull && bun install && bun run loglane deploy` in that folder. The [deploy guide](https://docs.loglane.dev/get-started/deploy) covers each step, and [configuration](https://docs.loglane.dev/self-host/configuration) lists every setting and limit.
 
 The installer sends an [anonymous install count](https://docs.loglane.dev/self-host/configuration#install-count): a random id, the command, whether it finished and the version. Set `LOGLANE_TELEMETRY=0` to turn it off.
 
