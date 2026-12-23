@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- The source of public/og/*.png, the images shown when a page is shared. After a change, from this folder:
+       chrome --headless=new --hide-scrollbars --allow-file-access-from-files --window-size=1200,630 --screenshot=../public/og/home.png "file://$PWD/card.html"
+     and the same with ?security for security.png. -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: "Instrument Sans"; src: url("../public/fonts/instrument-sans-latin-variable.woff2"); font-weight: 400 700; }
+  * { margin: 0; box-sizing: border-box; }
+  body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #0e0e12; color: #f1f0f5; font-family: "Instrument Sans"; }
+  main { position: absolute; inset: 60px 64px auto; }
+  img.logo { display: block; height: 54px; }
+  h1 { margin-top: 34px; font-size: 62px; font-weight: 400; line-height: 1.05; letter-spacing: -0.04em; }
+  p { margin-top: 18px; color: #b0afbb; font-size: 27px; line-height: 1.35; letter-spacing: -0.01em; }
+  img.screen { position: absolute; top: 366px; left: 64px; width: 1072px; border: 1px solid #25252e; border-bottom: 0; }
+  .security h1 { margin-top: 120px; max-width: 900px; font-size: 84px; }
+  .security p { max-width: 900px; font-size: 30px; }
+  .security .screen, body:not(.security) .for-security, .security .for-home { display: none; }
+</style>
+<body>
+  <script>document.body.classList.toggle("security", location.search === "?security");</script>
+  <main>
+    <img class="logo" src="../../docs/public/logo-dark.svg" alt="" />
+    <div class="for-home">
+      <h1>Observability built for agents</h1>
+      <p>Open-source, OpenTelemetry-native logs, traces, metrics and errors</p>
+    </div>
+    <div class="for-security">
+      <h1>Your telemetry, locked down by default</h1>
+      <p>What Loglane stores, who can read it, and where it lives.</p>
+    </div>
+  </main>
+  <img class="screen" src="../public/screens/dark/outliers.webp" alt="" />
+</body>
