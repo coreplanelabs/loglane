@@ -149,7 +149,7 @@ beforeEach(() => {
   }) as never);
   spyOn(globalThis, "fetch").mockImplementation((async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") reports.push(JSON.parse(String(init.body)));
-    return new Response("{}", { status: url.startsWith("https://api.cloudflare.com") && new Headers(init?.headers).get("authorization") !== `Bearer ${TOKEN}` ? 401 : 200 });
+    return new Response("{}", { status: new URL(url).hostname === "api.cloudflare.com" && new Headers(init?.headers).get("authorization") !== `Bearer ${TOKEN}` ? 401 : 200 });
   }) as never);
   spyOn(Wrangler.prototype, "run").mockImplementation((args, options = {}) => {
     const result = cloud.answer(args, options.cwd ?? root);
