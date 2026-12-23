@@ -1,4 +1,5 @@
 import * as logger from "@loglane/core/logger";
+import { sourceMapPrefix } from "@loglane/core/source-maps";
 import { datasetKvPrefix } from "@loglane/durable-workspaces/operations/dataset-config";
 import { getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { unregisterWorkspaceLinks } from "@loglane/store/public-links";
@@ -8,8 +9,8 @@ import type { Bindings } from "./bindings";
 import { snapshotPrefix } from "./routes/snapshots";
 import { deleteWorkspaceIcon } from "./workspace-icon";
 
-// The daily purge of workspaces deleted 60 days ago: their Durable Objects, public links, snapshots, cached
-// settings and D1 rows. Events are not touched here: the lake's go by retention, a day of every workspace at
+// The daily purge of workspaces deleted 60 days ago: their Durable Objects, public links, snapshots, source
+// maps, cached settings and D1 rows. Events are not touched here: the lake's go by retention, a day of every workspace at
 // a time, and Analytics Engine drops its own after three months.
 
 export async function runWorkspacePurge(env: Bindings, now: Date): Promise<{ purged: string[]; failed: string[] }> {
@@ -36,19 +37,19 @@ async function purgeWorkspace(env: Bindings, workspace: Workspace, now: number):
   const [rules, heartbeats] = await Promise.all([stub.alerts.listRules(), stub.alerts.listHeartbeats()]);
   for (const alert of [...rules, ...heartbeats]) await removeAlert(env, id, alert.id);
   await unregisterWorkspaceLinks(env, id);
-  await deleteSnapshots(env, id);
+  await deleteObjects(env.SNAPSHOTS, snapshotPrefix(id));
+  await deleteObjects(env.SOURCE_MAPS, sourceMapPrefix(id));
   await deleteDatasetSettings(env, id);
   await deleteWorkspaceIcon(env, id);
   await stub.purge(workspace.deletedAt ?? now);
   await purgeWorkspaceRows(env, id, now);
 }
 
-async function deleteSnapshots(env: Bindings, workspaceId: string): Promise<void> {
-  const bucket = env.SNAPSHOTS;
+async function deleteObjects(bucket: R2Bucket | undefined, prefix: string): Promise<void> {
   if (!bucket) return;
   for (;;) {
     // Always the first page: the ones listed before are gone.
-    const { objects, truncated } = await bucket.list({ prefix: snapshotPrefix(workspaceId) });
+    const { objects, truncated } = await bucket.list({ prefix });
     if (objects.length) await bucket.delete(objects.map((object) => object.key));
     if (!truncated) return;
   }

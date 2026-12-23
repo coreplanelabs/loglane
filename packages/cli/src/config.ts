@@ -22,6 +22,7 @@ export const NAMES = {
   bucket: `${PREFIX}-telemetry`,
   // Shared query results. Apart from the telemetry bucket, so retention never touches them.
   snapshotsBucket: `${PREFIX}-snapshots`,
+  sourceMapsBucket: `${PREFIX}-source-maps`,
   stream: `${PREFIX}_telemetry_stream`,
   sink: `${PREFIX}_telemetry_sink`,
   pipeline: `${PREFIX}_telemetry`,
@@ -87,6 +88,9 @@ const workspaceObjectsBinding = { name: "DurableWorkspace", class_name: "Durable
 const userObjectsBinding = { name: "DurableUser", class_name: "DurableUser", script_name: NAMES.userObjects };
 const alertObjectsBinding = { name: "DurableAlert", class_name: "DurableAlert", script_name: NAMES.alertObjects };
 
+// The api stores source maps and ingest reads them.
+const sourceMapsBinding = { binding: "SOURCE_MAPS", bucket_name: NAMES.sourceMapsBucket };
+
 function doIndexBinding(config: LoglaneConfig, migrationsDir = INDEX_MIGRATIONS_DIR) {
   return { binding: "DO_INDEX", database_name: NAMES.doIndex, database_id: config.doIndexId, migrations_dir: migrationsDir };
 }
@@ -139,7 +143,7 @@ export function apiWranglerConfig(config: LoglaneConfig) {
     observability: exportedObservability(config),
     d1_databases: [{ binding: "DB", database_name: NAMES.d1, database_id: config.d1Id, migrations_dir: MIGRATIONS_DIR }, doIndexBinding(config)],
     kv_namespaces: [{ binding: "KV", id: config.kvId }],
-    r2_buckets: [{ binding: "SNAPSHOTS", bucket_name: NAMES.snapshotsBucket }],
+    r2_buckets: [{ binding: "SNAPSHOTS", bucket_name: NAMES.snapshotsBucket }, sourceMapsBinding],
     version_metadata: { binding: "CF_VERSION_METADATA" },
     // Each workspace's alarm enqueues its alert tick; the api runs it. Every action is an internal event.
     queues: {
@@ -189,6 +193,7 @@ export function ingestWranglerConfig(config: LoglaneConfig) {
     // DO_INDEX: heartbeat pings find their workspace by token.
     d1_databases: [{ binding: "DB", database_name: NAMES.d1, database_id: config.d1Id, migrations_dir: MIGRATIONS_DIR }, doIndexBinding(config)],
     kv_namespaces: [{ binding: "KV", id: config.kvId }],
+    r2_buckets: [sourceMapsBinding],
     // Heartbeat pings go to the heartbeat's own DurableAlert.
     durable_objects: { bindings: [workspaceObjectsBinding, alertObjectsBinding] },
     pipelines: [{ binding: "TELEMETRY_PIPELINE", stream: config.streamId }],

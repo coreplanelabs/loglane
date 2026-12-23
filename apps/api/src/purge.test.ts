@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { getAlertStub } from "@loglane/durable-alerts/stub";
+import { sourceMapKey } from "@loglane/core/source-maps";
 import { datasetKvKey } from "@loglane/durable-workspaces/operations/dataset-config";
 import { getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { getWorkspace, WORKSPACE_PURGE_AFTER_MS } from "@loglane/store/workspaces";
@@ -26,9 +27,10 @@ function memoryBucket(keys: string[]) {
 
 const afterPurge = () => new Date(Date.now() + WORKSPACE_PURGE_AFTER_MS + 1000);
 
-test("a workspace is purged 60 days after it was deleted: its objects, links, snapshots, settings and slug", async () => {
+test("a workspace is purged 60 days after it was deleted: its objects, links, snapshots, source maps, settings and slug", async () => {
   const snapshots = memoryBucket([]);
-  const env = testEnv({ SNAPSHOTS: snapshots.bucket });
+  const sourceMaps = memoryBucket([]);
+  const env = testEnv({ SNAPSHOTS: snapshots.bucket, SOURCE_MAPS: sourceMaps.bucket });
   const ada = await testMember(env, app);
   const bob = await testMember(env, app, { email: "bob@example.com", name: "Bob" });
   const ws = ada.workspace.id;
@@ -46,6 +48,7 @@ test("a workspace is purged 60 days after it was deleted: its objects, links, sn
   await dashboards.createDashboard({ name: "Overview" });
   for (const id of ["1", "2", "3"]) snapshots.store.add(snapshotKey(ws, id));
   snapshots.store.add(snapshotKey(bob.workspace.id, "1"));
+  for (const id of [ws, bob.workspace.id]) sourceMaps.store.add(sourceMapKey(id, "1"));
   await env.KV.put(datasetKvKey(ws, "app"), "{}");
   await env.KV.put(datasetKvKey(bob.workspace.id, "app"), "{}");
 
@@ -59,6 +62,7 @@ test("a workspace is purged 60 days after it was deleted: its objects, links, sn
   expect(await getWorkspaceStub(env, ws).dashboards.listDashboards()).toEqual([]);
   expect((await getWorkspaceStub(env, ws).getIdentity()).deletedAt).toBeNumber();
   expect([...snapshots.store]).toEqual([snapshotKey(bob.workspace.id, "1")]);
+  expect([...sourceMaps.store]).toEqual([sourceMapKey(bob.workspace.id, "1")]);
   expect(await env.KV.get(datasetKvKey(ws, "app"))).toBeNull();
   expect(await env.KV.get(datasetKvKey(bob.workspace.id, "app"))).toBe("{}");
   expect(await env.DO_INDEX.prepare("SELECT * FROM public_links").all()).toMatchObject({ results: [] });

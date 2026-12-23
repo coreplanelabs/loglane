@@ -68,6 +68,8 @@ LOGLANE_URL=https://logs.example.com LOGLANE_API_KEY=llk_... \
 
 In GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel, a marker gets the run's link, commit, ref, repository and actor, and `source` names the CI. Flags such as `--commit`, `--environment`, `--release`, `--status` and `--tag` win; `--no-ci` turns it off.
 
+For a browser app, [`loglane source-maps upload`](/send-data/sentry#readable-browser-stack-traces) makes its minified stack traces readable.
+
 ## Commands
 
 | Area | Commands |
@@ -77,7 +79,7 @@ In GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel, a marker gets the 
 | Services | `services`, `service-map`, `metrics` |
 | Library | `queries`, `dashboards` (with `widgets` and `share`), `markers` |
 | Alerting | `alerts` (`rules`, `incidents`, `destinations`, `heartbeats`), `issues` |
-| Data | `datasets` (with `rules`), `ingest send`, `tokens` (ingest tokens), `settings`, `health` |
+| Data | `datasets` (with `rules`), `ingest send`, `source-maps upload`, `tokens` (ingest tokens), `settings`, `health` |
 | Anything else | `api <method> <path>`, for any route. `{workspaceId}` in the path is filled in |
 | Self-hosting | `install`, `deploy`, `auth github`, `auth google` |
 

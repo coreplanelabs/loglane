@@ -9,6 +9,7 @@ import { readBody } from "../body";
 import { signalIngested } from "../internal-events";
 import { convertItems } from "./convert";
 import { type EnvelopeItem, type Json, parseEnvelope } from "./envelope";
+import { resolveFrames } from "./source-maps";
 
 // What the Sentry SDKs send to a DSN of https://<ingest token>@events.<domain>/<dataset>/<service>/1. An SDK takes the
 // last part of the path as its project, which must be a number and is not used, and posts to
@@ -95,6 +96,7 @@ export async function handleSentry(request: Request, env: IngestBindings, ctx: E
     if (!envelope) return failure({ message: "Bad Request. The body is not a Sentry envelope." }, 400);
 
     const rejected = { count: envelope.unreadable };
+    await resolveFrames(env.SOURCE_MAPS, workspaceId, envelope.items);
     const { resourceLogs, resourceSpans } = convertItems(envelope.items, path.service, rejected);
     const accepted = () => success(typeof envelope.header.event_id === "string" ? { id: envelope.header.event_id } : {});
     if (!resourceLogs.length && !resourceSpans.length) {

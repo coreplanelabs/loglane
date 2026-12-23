@@ -122,6 +122,26 @@ describe("envelopes", () => {
 });
 
 describe("errors", () => {
+  test("two builds of a minified app are one issue when their source maps are uploaded", async () => {
+    const ids = ["11111111-52c4-4d0e-9a51-0c6f2f3b8a11", "22222222-52c4-4d0e-9a51-0c6f2f3b8a11"];
+    // The code that fails is at column 0 of the first build and at column 8 of the second.
+    const maps = ids.map((_, build) => ({ version: 3, sources: ["../src/cart.ts"], names: [], mappings: build ? "QAIA" : "AAIA" }));
+    const get = async (key: string) => {
+      const map = maps[ids.findIndex((id) => key.endsWith(`/${id}.json`))];
+      return map ? { size: 100, json: async () => map } : null;
+    };
+    const { post, rows } = await setup({ SOURCE_MAPS: { get } });
+    for (const [build, id] of ids.entries()) {
+      const file = `https://shop.example.com/assets/${build ? "main" : "index"}.js`;
+      const stacktrace = { frames: [{ filename: file, function: build ? "e" : "t", lineno: 1, colno: build * 8 + 1 }] };
+      const event = { platform: "javascript", timestamp: now, exception: { values: [{ type: "TypeError", value: "no card", stacktrace }] } };
+      await post(envelope(["event", { ...event, debug_meta: { images: [{ type: "sourcemap", code_file: file, debug_id: id }] } }]));
+    }
+    expect(rows.map((row) => attributes(row)["exception.stacktrace"])).toEqual(Array(2).fill("TypeError: no card\n    at src/cart.ts:5:1"));
+    expect(rows[0]?.issueId).toBeString();
+    expect(rows[1]?.issueId).toBe(rows[0]?.issueId as string);
+  });
+
   test("an error is an issue occurrence with its trace, release and stack", async () => {
     const { post, rows } = await setup();
     const response = await post(envelope(["event", error]));

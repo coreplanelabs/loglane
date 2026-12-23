@@ -150,9 +150,9 @@ function streamId(wrangler: Wrangler): string {
   return stream.id;
 }
 
-// Shared query results live in their own bucket. `deploy` ensures it too, for installs made before it existed.
-function ensureSnapshotsBucket(wrangler: Wrangler) {
-  return step(`R2 bucket ${NAMES.snapshotsBucket}`, () => wrangler.ensure(["r2", "bucket", "create", NAMES.snapshotsBucket]));
+// Shared query results and source maps each have their own bucket. `deploy` ensures them too, for installs made before they existed.
+async function ensureBuckets(wrangler: Wrangler) {
+  for (const name of [NAMES.snapshotsBucket, NAMES.sourceMapsBucket]) await step(`R2 bucket ${name}`, () => wrangler.ensure(["r2", "bucket", "create", name]));
 }
 
 // What workspaces added: the DO index D1, the alerts queue and the internal events queue. `deploy` ensures them too, for installs made before.
@@ -211,7 +211,7 @@ async function provision(root: string, wrangler: Wrangler, runtimeToken: string)
     wrangler.ensure(["r2", "bucket", "create", NAMES.bucket]);
     wrangler.ensure(["basin", "catalog", "enable", NAMES.bucket]);
   });
-  await ensureSnapshotsBucket(wrangler);
+  await ensureBuckets(wrangler);
   // The schema's first field is workspaceId: every event names the workspace its ingest token belongs to.
   const createStream = () =>
     step(`Basin Pipelines stream ${NAMES.stream}`, () => {
@@ -509,7 +509,7 @@ async function deploy(onlyFlag: string | undefined, installId: string | undefine
     }
   }
   const wrangler = new Wrangler(root, config.accountId);
-  if (!only || only.includes("api")) await ensureSnapshotsBucket(wrangler);
+  if (!only || only.includes("api") || only.includes("ingest")) await ensureBuckets(wrangler);
   // Installs made before workspaces: the DO index and the alerts queue, and the stream's schema.
   const { doIndex } = await ensureWorkspaceResources(wrangler);
   if (config.doIndexId !== doIndex) {

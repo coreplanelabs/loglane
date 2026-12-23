@@ -56,7 +56,7 @@ loglane datasets list
 loglane api GET '/api/v1/settings/{workspaceId}'   # any route of the API; {workspaceId} is filled in
 ```
 
-Commands: `login`, `logout`, `whoami`, `status`, `workspaces`; `query`, `events`, `search`, `traces`, `keys`, `values`; `services`, `service-map`, `metrics`; `queries`, `dashboards` (with `widgets` and `share`), `markers`; `alerts` (`rules`, `incidents`, `destinations`, `heartbeats`), `issues`; `datasets` (with `rules`), `ingest send`, `tokens` (ingest tokens), `settings`, `health`, `api <method> <path>`. Self-hosting: `install`, `deploy`, `auth github`, `auth google`.
+Commands: `login`, `logout`, `whoami`, `status`, `workspaces`; `query`, `events`, `search`, `traces`, `keys`, `values`; `services`, `service-map`, `metrics`; `queries`, `dashboards` (with `widgets` and `share`), `markers`; `alerts` (`rules`, `incidents`, `destinations`, `heartbeats`), `issues`; `datasets` (with `rules`), `ingest send`, `source-maps upload <dir>` (after a browser build, before its deploy), `tokens` (ingest tokens), `settings`, `health`, `api <method> <path>`. Self-hosting: `install`, `deploy`, `auth github`, `auth google`.
 
 Ask the user before running a command that creates, changes or deletes something (markers, rules, dashboards, datasets, tokens), and before `deploy`.
 
