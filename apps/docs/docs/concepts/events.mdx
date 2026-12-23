@@ -1,0 +1,71 @@
+---
+title: "Events and fields"
+description: "Every log, span and metric point is an event. What fields every event has, and how attributes are named."
+---
+
+Loglane stores everything it receives as **events**: one row per log record, span or metric point, whatever protocol it came in on. The same query works across all of them.
+
+## Event types
+
+`$metadata.type` says what an event is:
+
+| Type | From |
+| --- | --- |
+| `span` | OTLP spans |
+| `span_event` | Events recorded on a span, such as an exception |
+| `log` | OTLP log records |
+| `metric` | OTLP metric points |
+| `http` | JSON events sent to the events endpoint |
+
+## Metadata fields
+
+Every event has the same set of **metadata fields**, filled from the protocol: an OTLP span's name becomes `$metadata.spanName`, a JSON event's `level` becomes `$metadata.level`. Query them with the `$metadata.` prefix.
+
+| Field | Type | What |
+| --- | --- | --- |
+| `$metadata.service` | string | The service that sent it (`service.name` in OpenTelemetry) |
+| `$metadata.type` | string | What it is: see above |
+| `$metadata.level` | string | `info`, `warn`, `error`… |
+| `$metadata.message` | string | The log message, or the span's summary |
+| `$metadata.error` | string | The error message, when there is one |
+| `$metadata.messageTemplate` | string | The message with its variable parts masked, for [patterns](/explore/patterns) |
+| `$metadata.errorTemplate` | string | The same for the error |
+| `$metadata.traceId` | string | The trace it belongs to |
+| `$metadata.spanId` | string | The span's id |
+| `$metadata.parentSpanId` | string | Its parent span |
+| `$metadata.spanName` | string | The span's name |
+| `$metadata.transactionName` | string | The endpoint or job, such as `GET /orders/:id` |
+| `$metadata.requestId` | string | Groups a request's events in the [Requests](/explore/traces#requests) view |
+| `$metadata.fingerprint` | string | Groups events that are the same log line or error, whatever their values |
+| `$metadata.issueId` | string | The [issue](/monitor/issues) an error belongs to; empty on events that aren't errors |
+| `$metadata.url`, `$metadata.path`, `$metadata.method` | string | The HTTP request |
+| `$metadata.statusCode` | number | The HTTP status code |
+| `$metadata.duration` | number | In milliseconds: a span's duration, or a JSON event's `duration` field |
+| `$metadata.metricName` | string | A metric point's name |
+| `$metadata.environment` | string | Where it ran, such as `production`: see [recognised fields](/send-data/json-events#recognised-fields) |
+| `$metadata.version` | string | The version of the service that sent it |
+| `$metadata.isError` | boolean | Whether it failed: an error message, an error level, or a 5xx status |
+| `dataset` | string | The [dataset](/concepts/datasets) it was sent to |
+
+## Attributes
+
+Everything else is an **attribute**, named as the sender named it: `http.route`, `user.id`, `order.id`. Nested JSON is flattened with dots, so `{"user":{"id":42}}` is queried as `user.id`. Each attribute keeps its type: string, number or boolean.
+
+You don't need to declare anything. The query builder lists the keys seen in the time range, and the values of each, as you type.
+
+:::warning
+Avoid sending a field named `$metadata`, or an object under that name. That prefix belongs to the metadata fields above, which Loglane fills itself, so your own values under it are hard to tell apart from Loglane's and hard to query.
+:::
+
+## Span keys
+
+Every event also has span keys, worked out at ingest from OpenTelemetry's semantic conventions and stored with it, which the services pages use:
+
+| Key | What |
+| --- | --- |
+| `$span.kind` | `server`, `client`, `producer`, `consumer` or `internal` |
+| `$span.route` | The route of an incoming request |
+| `$span.method` | Its HTTP method |
+| `$span.targetType` | What an outgoing call reaches: a database, a queue, RPC or HTTP |
+| `$span.target` | The host or database it calls |
+| `$span.system` | The product: `postgresql`, `redis`, `openai`… |

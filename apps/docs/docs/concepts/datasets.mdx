@@ -1,0 +1,31 @@
+---
+title: "Datasets"
+description: "Datasets separate environments or apps in one deployment, and each has its own ingest rules."
+---
+
+Every event belongs to a **dataset**: a free-form label that separates environments or apps within one deployment, such as `prod`, `staging` or `billing`. Queries cover every dataset unless you pick some under **Datasets** in the query builder.
+
+## Naming a dataset
+
+A dataset is named when events are sent:
+
+- JSON events name it in the path: `events.<domain>/v1/<dataset>/<service>`.
+- OpenTelemetry names it in the `x-loglane-dataset` header. With no header, events go to `otel`.
+
+Names are 1 to 64 letters, digits, `.`, `-` and `_`.
+
+## Created on first use
+
+A dataset is created the first time an event names it, with secret scrubbing on and no rules. At most 100 are created that way. Past that, events naming a new dataset get a `403` until you create it in **Settings → Datasets**, so a typo in a URL can't create thousands.
+
+## Settings
+
+Each dataset has:
+
+| Setting | What it does |
+| --- | --- |
+| **Accept events** | When off, events are accepted and dropped |
+| **Scrub secrets** | Masks passwords, tokens, keys and card numbers before storage. See [Ingest rules and scrubbing](/send-data/ingest-rules#secret-scrubbing) |
+| **Ingest rules** | Drop, sample, mask, remove or extract, before events are stored |
+
+A change applies within about two minutes. **Try it** on the dataset page runs a sample event through the settings, saved or not, and shows what would be stored.

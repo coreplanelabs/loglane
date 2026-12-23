@@ -1,0 +1,359 @@
+---
+import AgentSetup from "../components/AgentSetup.astro";
+import Brand from "../components/Brand.astro";
+import Command from "../components/Command.astro";
+import HeroField from "../components/HeroField.astro";
+import Icon from "../components/Icon.astro";
+import Logo from "../components/Logo.astro";
+import Screen from "../components/Screen.astro";
+import { TRUST_ITEMS } from "../data/trust";
+import Base from "../layouts/Base.astro";
+import { CLOUD_URL, docs, INSTALL, PRIVACY_URL, TERMS_URL, TRUST_CENTER_URL } from "../site";
+
+// One type scale for every section.
+const H2 = "text-3xl leading-[1.1] font-normal tracking-[-0.03em] text-highlighted";
+const P = "mt-4 text-base leading-relaxed text-muted";
+const MORE = "inline-flex items-center gap-1 text-sm text-highlighted hover:underline";
+
+const STACK = [
+  ["opentelemetry", "OpenTelemetry", "otlp/http"],
+  ["node-js", "Node.js", "sdk-node"],
+  ["python", "Python", "opentelemetry-distro"],
+  ["golang", "Go", "otel-go"],
+  ["java", "Java", "javaagent"],
+  ["cloudflare-workers", "Workers", "otlp exporter"],
+  ["kubernetes", "Kubernetes", "collector"],
+  ["postgresql", "PostgreSQL", "db.system"],
+  ["openai", "OpenAI", "gen_ai"],
+  ["stripe", "Stripe", "http.client"],
+] as const;
+
+const VIEWS = [
+  {
+    title: "Service map",
+    text: "Every service, database and API you call, and how healthy each one is right now.",
+    name: "map",
+    alt: "The service map: payments and its calls to api.stripe.com are marked as degraded",
+  },
+  {
+    title: "Explorer",
+    text: "Query any field on any event. Box the slow requests and Loglane shows what they have in common.",
+    name: "outliers",
+    alt: "A latency heatmap with the slow requests boxed, and Outliers showing 86% of them are in eu-west, against 24% of the rest",
+  },
+  {
+    title: "Traces",
+    text: "Every span across every service, with its attributes and logs.",
+    name: "trace",
+    alt: "A 34-span checkout trace across five services: the call to Stripe takes 870 ms of the 1.26 s request",
+  },
+  {
+    title: "Deploys",
+    text: "Releases are marked on every chart, so you can see what each one changed.",
+    name: "deploy",
+    alt: "p99 latency of payments by region: eu-west jumps from 300 ms to 1.7 s at a deploy marker",
+  },
+];
+
+const PARTS = [
+  ["cloudflare-workers", "Workers"],
+  ["cloudflare-pipelines", "Pipelines"],
+  ["cloudflare-r2-data-catalog", "R2 Data Catalog"],
+  ["cloudflare-analytics-engine", "Analytics Engine"],
+  ["cloudflare-d1", "D1"],
+  ["cloudflare-kv", "KV"],
+] as const;
+
+const FEATURES = [
+  { icon: "waypoints", title: "Service map", text: "See how your services talk to each other, and where it's slow.", href: "/monitor/services" },
+  { icon: "bug", title: "Error tracking", text: "Errors are grouped as they happen. Know about a bug before your users report it.", href: "/monitor/issues" },
+  { icon: "bell", title: "Alerts", text: "Get told in Slack, Discord, email or a webhook when any query crosses a line.", href: "/monitor/alerts" },
+  { icon: "layers", title: "Log patterns", text: "Millions of log lines, grouped into the handful that matter.", href: "/explore/patterns" },
+  { icon: "layout-dashboard", title: "Dashboards", text: "Build them in seconds, share them read-only, or embed a single chart.", href: "/monitor/dashboards" },
+  { icon: "heart-pulse", title: "Heartbeats", text: "Find out when a cron job silently stops running.", href: "/monitor/heartbeats" },
+  { icon: "flag", title: "Deploy markers", text: "Every deploy and flag change, on every chart.", href: "/monitor/markers" },
+  { icon: "camera", title: "Snapshots", text: "Freeze what you're looking at and share it with a link.", href: "/monitor/snapshots" },
+];
+
+const PLANS = [
+  {
+    name: "Loglane Cloud",
+    mark: "loglane",
+    price: "Early access",
+    note: "We run it. You ship.",
+    points: ["Nothing to deploy, upgrade or monitor", "The same app, API, CLI and MCP server", "Unlimited seats, dashboards and alerts"],
+    cta: { label: "Get early access", href: CLOUD_URL, solid: true },
+  },
+  {
+    name: "Self-hosted",
+    mark: "cloudflare",
+    price: "Free",
+    note: "Free for non-commercial use. You only pay Cloudflare.",
+    points: ["Your data never leaves your account", "Your bucket, your retention", "Runs on Workers Paid, from $5 a month"],
+    cta: { label: "Deploy it yourself", href: docs("/get-started/deploy"), solid: false },
+  },
+];
+
+const QUESTIONS = [
+  {
+    q: "Should I use Loglane Cloud or self-host?",
+    a: "It's the same app. Use Loglane Cloud if you don't want to run anything. Self-host if you want your data to stay in your own Cloudflare account.",
+  },
+  {
+    q: "How much does self-hosting cost?",
+    a: "Loglane is free. You pay Cloudflare for what it uses: Workers Paid at $5 a month, plus R2, Pipelines, Analytics Engine and Workers usage, on your own bill.",
+  },
+  {
+    q: "Where is my data stored?",
+    a: "Self-hosted, in your Cloudflare account: Apache Iceberg tables in your own R2 bucket, plus Analytics Engine for fast charts. You decide how long it's kept.",
+  },
+  {
+    q: "Do I need to change my code?",
+    a: "No. If it speaks OpenTelemetry, it works with Loglane. Set four environment variables and you're done. Or send JSON from anything.",
+  },
+  {
+    q: "Can my coding agent break things?",
+    a: "Not unless you let it. MCP sessions are read-only by default, and every call uses the agent's own API key.",
+  },
+  {
+    q: "What do I need to self-host?",
+    a: "A Cloudflare account on Workers Paid with R2 enabled, a domain, bun and Docker. One command sets up the rest.",
+  },
+];
+---
+<Base active="product">
+  <section>
+    <div class="sheet grid lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="px-4 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
+        <p class="flex items-center gap-2 text-sm text-muted"><Brand name="cloudflare" class="-my-2 size-7" />Built on Workers, R2 and Analytics Engine</p>
+        <h1 class="mt-5 text-5xl leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">Open-source, OpenTelemetry&#8209;native observability</h1>
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">
+          Observability built for agents: your coding agent can query every log, trace and metric, find what broke and check that the fix worked. Run it on your own Cloudflare account, or let us run it for you.
+        </p>
+        <div class="mt-9 w-full max-w-xl">
+          <Command command={INSTALL} />
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <a href={CLOUD_URL} class="inline-flex h-11 items-center gap-1.5 bg-highlighted px-6 text-sm font-medium text-canvas transition-opacity hover:opacity-85">Get early access to Loglane Cloud<Icon name="arrow-right" class="size-3.5" /></a>
+          </div>
+        </div>
+      </div>
+      <HeroField class="min-h-56 border-t border-line lg:border-t-0 lg:border-l" />
+    </div>
+  </section>
+
+  <section id="product" class="band scroll-mt-16">
+    <div class="sheet tick-t px-4 pt-16 pb-10 sm:px-8">
+      <h2 class={H2}>Everything you need to observe your app</h2>
+      <p class="mt-2 text-base text-muted">Logs, traces and metrics in one place, and your coding agent can use all of it too.</p>
+    </div>
+    <div class="sheet grid grid-cols-2 border-t border-line lg:grid-cols-4" role="tablist" aria-label="Loglane views">
+        {VIEWS.map((view, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`view-${view.name}`}
+            aria-controls={`panel-${view.name}`}
+            aria-selected={index === 0 ? "true" : "false"}
+            class="group relative flex flex-col items-start justify-start border-b border-line px-4 py-4 text-left transition-colors not-last:border-r hover:bg-elevated aria-selected:bg-elevated sm:px-8 max-lg:even:border-r-0"
+          >
+            <span class="absolute inset-x-0 top-0 h-0.5 bg-transparent group-aria-selected:bg-highlighted"></span>
+            <span class="block text-sm font-medium text-muted group-aria-selected:text-highlighted">{view.title}</span>
+            <span class="mt-1 block text-sm leading-relaxed text-dimmed group-aria-selected:text-muted">{view.text}</span>
+          </button>
+        ))}
+    </div>
+    <div class="sheet">
+      {VIEWS.map((view, index) => (
+        <div role="tabpanel" id={`panel-${view.name}`} aria-labelledby={`view-${view.name}`} hidden={index !== 0}>
+          <Screen name={view.name} alt={view.alt} />
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="agents" class="band scroll-mt-16">
+    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <h2 class={H2}>Debug production from your coding agent</h2>
+        <p class={P}>Every Loglane comes with an MCP server. Ask your agent what broke, and it digs through your telemetry like you would.</p>
+        <p class="mt-3 text-base leading-relaxed text-muted">
+          Read-only by default. For scripts and CI, use the <a href={docs("/api")} class="text-highlighted underline decoration-line-strong underline-offset-4">API</a> or the <a href={docs("/agents/cli")} class="text-highlighted underline decoration-line-strong underline-offset-4">CLI</a>.
+        </p>
+      </div>
+      <AgentSetup class="self-start" />
+    </div>
+  </section>
+
+  <section id="stack" class="band scroll-mt-16">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <h2 class={H2}>Works with your stack</h2>
+      <p class="mt-2 text-base text-muted">If it speaks OpenTelemetry, it works with Loglane. No proprietary agents, no lock-in.</p>
+      <div class="mt-10 grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-5">
+        {STACK.map(([logo, name, detail]) => (
+          <div class="flex min-w-0 flex-col border-r border-b border-line px-4 pt-4 pb-3.5">
+            <Brand name={logo} label={name} class="size-6" />
+            <p class="mt-3 truncate text-sm font-medium text-highlighted">{name}</p>
+            <p class="truncate font-mono text-[11px] text-dimmed">{detail}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="architecture" class="band scroll-mt-16">
+    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <h2 class={H2}>No servers to run</h2>
+        <p class={P}>Loglane runs entirely on Cloudflare. No clusters to size, no databases to babysit, nothing to wake you up at night.</p>
+        <p class={P}>Your events land in your own R2 bucket, in an open format you can query with anything.</p>
+        <p class="mt-4"><a href={docs("/concepts/storage")} class={MORE}>How it works<Icon name="arrow-right" class="size-3.5" /></a></p>
+      </div>
+      <div class="grid grid-cols-2 self-start border-t border-l border-line sm:grid-cols-3">
+        {PARTS.map(([logo, name]) => (
+          <div class="flex items-center gap-3 border-r border-b border-line px-4 py-4">
+            <Brand name={logo} class="size-6" />
+            <span class="truncate text-sm font-medium text-highlighted">{name}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="band scroll-mt-16">
+    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <h2 class={H2}>Everything else, from the same events</h2>
+        <p class={P}>Error tracking, alerts, dashboards and more, all built on the same events. One question leads straight to the next.</p>
+        <p class="mt-4"><a href={docs()} class={MORE}>Explore the docs<Icon name="arrow-right" class="size-3.5" /></a></p>
+      </div>
+      <div class="divide-y divide-line self-start border border-line">
+        {FEATURES.map((feature) => (
+          <a href={docs(feature.href)} target="_blank" rel="noopener" class="group flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-elevated">
+            <Icon name={feature.icon} class="mt-0.5 size-4 shrink-0 text-highlighted" />
+            <span class="min-w-0 flex-1">
+              <span class="block text-sm font-medium text-highlighted">{feature.title}</span>
+              <span class="mt-0.5 block text-sm text-muted">{feature.text}</span>
+            </span>
+            <Icon name="arrow-up-right" class="mt-0.5 size-3.5 shrink-0 text-dimmed opacity-0 transition-opacity group-hover:opacity-100" />
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+
+  <section id="security" class="band scroll-mt-16">
+    <div class="sheet tick-t">
+      <div class="relative px-4 pt-20 pb-14 text-center sm:px-8">
+        <div class="security-dots pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <div class="relative mx-auto max-w-2xl">
+          <h2 class="text-4xl leading-[1.08] font-normal tracking-[-0.03em] text-balance text-highlighted sm:text-5xl">Security your team will sign off on</h2>
+          <p class="mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted">Every workspace is isolated, and secrets are scrubbed before anything is stored. It's open source, so you can check.</p>
+          <p class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
+            <a href="/security/" class={MORE}>Security at Loglane<Icon name="arrow-right" class="size-3.5" /></a>
+            <a href={TRUST_CENTER_URL} target="_blank" rel="noopener" class={MORE}>View trust center<Icon name="arrow-up-right" class="size-3.5" /></a>
+          </p>
+        </div>
+      </div>
+      <div class="grid gap-px border-t border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        {TRUST_ITEMS.map((item) => (
+          <div class="bg-canvas p-6 sm:p-8">
+            {item.logo ? (
+              <img src={item.logo.src} srcset={item.logo.src2x ? `${item.logo.src} 1x, ${item.logo.src2x} 2x` : undefined} alt={item.logo.alt} width="48" height="48" class:list={["size-12 object-contain opacity-80 grayscale", item.logo.invertInLight && "invert dark:invert-0"]} loading="lazy" />
+            ) : (
+              <span class="grid size-12 place-items-center text-muted"><Icon name={item.icon ?? "check"} class="size-7" /></span>
+            )}
+            <h3 class="mt-8 text-lg font-medium tracking-tight text-highlighted">{item.title}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted">{item.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="band scroll-mt-16">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <h2 class={H2}>Simple pricing</h2>
+      <p class="mt-2 text-base text-muted">Self-host it for free, or let us run it. Same open-source app, either way.</p>
+      <div class="mt-10 grid border-t border-l border-line md:grid-cols-2">
+        {PLANS.map((plan) => (
+          <div class="flex flex-col border-r border-b border-line p-6">
+            <p class="flex items-center gap-2.5 text-sm font-medium text-highlighted">
+              {plan.mark === "cloudflare" ? <Brand name="cloudflare" class="-my-2 size-7" /> : <Logo class="size-5" />}
+              {plan.name}
+            </p>
+            <p class="mt-4 text-4xl leading-none font-normal tracking-[-0.03em] text-highlighted">{plan.price}</p>
+            <p class="mt-3 text-sm text-muted">{plan.note}</p>
+            <ul class="mt-6 flex-1 divide-y divide-line border-y border-line">
+              {plan.points.map((point) => (
+                <li class="flex items-center gap-2.5 py-2.5 text-sm text-body"><Icon name="check" class="size-3.5 shrink-0 text-success" />{point}</li>
+              ))}
+            </ul>
+            <a
+              href={plan.cta.href}
+              class:list={[
+                "mt-6 inline-flex h-10 items-center justify-center gap-1.5 self-start px-5 text-sm font-medium transition-colors",
+                plan.cta.solid ? "bg-highlighted text-canvas hover:opacity-85" : "border border-line-strong text-highlighted hover:bg-elevated",
+              ]}
+            >{plan.cta.label}<Icon name="arrow-right" class="size-3.5" /></a>
+          </div>
+        ))}
+      </div>
+      <p class="mt-4 text-sm text-dimmed">
+        Loglane Cloud is covered by Polylane's <a href={TERMS_URL} target="_blank" rel="noopener" class="text-muted underline decoration-line-strong underline-offset-4 hover:text-highlighted">Terms of Service</a> and <a href={PRIVACY_URL} target="_blank" rel="noopener" class="text-muted underline decoration-line-strong underline-offset-4 hover:text-highlighted">Privacy Policy</a>.
+      </p>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <h2 id="questions" class="text-xl font-normal tracking-[-0.02em] text-highlighted">Frequently asked questions</h2>
+      <div class="mt-3 max-w-3xl divide-y divide-line border-y border-line">
+        {QUESTIONS.map((item) => (
+          <div class="py-4">
+            <h3 class="text-base font-medium text-highlighted">{item.q}</h3>
+            <p class="mt-1.5 text-base leading-relaxed text-muted">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="sheet tick-t px-4 py-10 sm:px-8">
+      <a href={CLOUD_URL} class="group flex flex-col gap-3 border border-line px-5 py-4 transition-colors hover:bg-elevated sm:flex-row sm:items-center sm:gap-5">
+        <Logo class="size-5 shrink-0" />
+        <p class="min-w-0 flex-1 text-sm text-muted">Don't want to run it yourself? Loglane Cloud is the same app, run by us.</p>
+        <span class="inline-flex shrink-0 items-center gap-1 text-sm text-highlighted">Get early access<Icon name="arrow-up-right" class="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
+      </a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  // Tabs: the investigation steps and the coding agents. Arrow keys move between tabs.
+  for (const list of document.querySelectorAll<HTMLElement>('[role="tablist"]')) {
+    const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const other of tabs) {
+        const selected = other === tab;
+        other.setAttribute("aria-selected", String(selected));
+        other.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(other.getAttribute("aria-controls") ?? "");
+        if (panel) panel.hidden = !selected;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, index) => {
+      tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (event) => {
+        const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        if (next) select(next, true);
+      });
+    });
+  }
+</script>

@@ -1,0 +1,26 @@
+---
+title: "Keys and values"
+description: "Find which keys exist in a time range, and the most common values of each."
+---
+
+Attributes are named by whoever sent them, so don't guess: ask. These are what the Explorer uses to complete keys and values as you type.
+
+## Keys
+
+`POST /api/v1/telemetry/{workspaceId}/keys` lists the keys seen in a time range, with their type and when each was last seen.
+
+```json
+{ "timeframe": { "from": 1764700000000, "to": 1764703600000 }, "keyNeedle": { "value": "http" } }
+```
+
+`keyNeedle` narrows the list to keys that contain the text. `filters` and `datasets` narrow it to the matching events.
+
+## Values
+
+`POST /api/v1/telemetry/{workspaceId}/values` lists the most common values of one key, with a count each.
+
+```json
+{ "timeframe": { "from": 1764700000000, "to": 1764703600000 }, "key": "http.route", "type": "string" }
+```
+
+From the CLI: `loglane keys` and `loglane values`. From the MCP server: `telemetryKeys` and `telemetryValues`.

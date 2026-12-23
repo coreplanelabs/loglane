@@ -1,0 +1,30 @@
+{
+  "name": "@loglane/otel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./generated/compiled.d.ts",
+      "default": "./generated/compiled.js"
+    },
+    "./processors": "./processors/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "compile-protos": "bun proto_compiler.ts"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "@loglane/telemetry": "workspace:*",
+    "fflate": "0.8.3",
+    "flat": "6.0.1",
+    "long": "5.3.2",
+    "protobufjs": "8.8.0"
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "protobufjs-cli": "2.7.1"
+  }
+}

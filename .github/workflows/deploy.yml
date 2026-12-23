@@ -1,0 +1,97 @@
+# Deploys Loglane Cloud: the workers, loglane.dev and docs.loglane.dev. Runs when CI passes on main, or by hand.
+# Each deploy, finished or failed, is a marker in Loglane. The `production` environment holds:
+#   CLOUDFLARE_API_TOKEN  secret: a token that can deploy to the production account
+#   LOGLANE_CONFIG        secret: the contents of loglane.config.json
+#   LOGLANE_API_KEY       secret: an API key that can write markers
+#   LOGLANE_WORKSPACE     variable: the id of that key's workspace
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A fork's pull request can also come from a branch called main, so the event and the repository are checked too.
+    if: >-
+      github.repository == 'coreplanelabs/loglane' && (
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_repository.full_name == github.repository)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://console.loglane.dev
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+
+      - name: Write loglane.config.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          LOGLANE_CONFIG: ${{ secrets.LOGLANE_CONFIG }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$LOGLANE_CONFIG" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and LOGLANE_CONFIG to the production environment."
+            exit 1
+          fi
+          printf '%s' "$LOGLANE_CONFIG" > loglane.config.json
+          echo "CLOUDFLARE_ACCOUNT_ID=$(jq -er .accountId loglane.config.json)" >> "$GITHUB_ENV"
+
+      - name: Build loglane.dev
+        working-directory: apps/site
+        env:
+          PUBLIC_DOCS_URL: https://docs.loglane.dev
+          PUBLIC_CLOUD_URL: https://console.loglane.dev
+        run: bun run build
+      - name: Build docs.loglane.dev
+        working-directory: apps/docs
+        run: bun run build
+
+      # Database migrations, then every worker.
+      - name: Deploy the workers
+        id: workers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bun run loglane deploy
+      - name: Deploy loglane.dev
+        working-directory: apps/site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: ../../node_modules/.bin/wrangler deploy --name loglane-site --assets ./dist --domain loglane.dev --compatibility-date 2026-11-01
+      - name: Deploy docs.loglane.dev
+        working-directory: apps/docs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: ../../node_modules/.bin/wrangler deploy --name loglane-docs --assets ./dist --domain docs.loglane.dev --compatibility-date 2026-11-01
+
+      # Nothing changed in production if the workers' step never ran.
+      - name: Mark the deploy in Loglane
+        if: ${{ !cancelled() && (steps.workers.outcome == 'success' || steps.workers.outcome == 'failure') }}
+        continue-on-error: true
+        env:
+          LOGLANE_URL: https://console.loglane.dev
+          LOGLANE_API_KEY: ${{ secrets.LOGLANE_API_KEY }}
+          LOGLANE_WORKSPACE: ${{ vars.LOGLANE_WORKSPACE }}
+          STATUS: ${{ job.status == 'success' && 'succeeded' || 'failed' }}
+        run: |
+          bun run loglane markers create --name "Deploy $(git rev-parse --short HEAD)" --type deployment \
+            --environment production --status "$STATUS" --release "$(git rev-parse --short HEAD)" \
+            --commit "$(git rev-parse HEAD)" --ref main --description "$(git log -1 --format=%s)"

@@ -1,0 +1,15 @@
+// Local development config for the worker that hosts DurableUser (one Durable Object per person).
+// The api worker binds to the class with script_name "loglane-user-objects".
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-user-objects",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "DurableUser", "class_name": "DurableUser" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DurableUser"] }],
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "vars": { "WORKER_NAME": "loglane-user-objects" }
+}

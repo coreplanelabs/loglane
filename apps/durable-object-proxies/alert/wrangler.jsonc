@@ -1,0 +1,18 @@
+// Local development config for the worker that hosts DurableAlert (one Durable Object per alert rule and
+// per heartbeat, each owning its schedule). The api and ingest workers bind to the class with script_name
+// "loglane-alert-objects". Its alarms put evaluations on the loglane-alerts queue, which the api consumes.
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-alert-objects",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "DurableAlert", "class_name": "DurableAlert" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DurableAlert"] }],
+  // The object imports its drizzle migrations as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "queues": { "producers": [{ "binding": "ALERTS_QUEUE", "queue": "loglane-alerts" }] },
+  "vars": { "WORKER_NAME": "loglane-alert-objects" }
+}

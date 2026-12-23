@@ -1,0 +1,38 @@
+{
+  "name": "@loglane/store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./retention": "./operations/retention.ts",
+    "./schemas": "./schemas/index.ts",
+    "./models": "./models/index.ts",
+    "./d1": "./d1.ts",
+    "./crypto": "./crypto.ts",
+    "./users": "./operations/users.ts",
+    "./workspaces": "./operations/workspaces.ts",
+    "./invites": "./operations/invites.ts",
+    "./api-keys": "./operations/api-keys.ts",
+    "./telemetry-tokens": "./operations/telemetry-tokens.ts",
+    "./public-links": "./operations/public-links.ts",
+    "./permissions": "./schemas/permissions.ts",
+    "./index-schemas": "./index-schemas/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "drizzle:generate": "drizzle-kit generate && drizzle-kit generate --config drizzle-index.config.ts"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "@hono/zod-openapi": "1.6.4",
+    "zod": "4.6.7",
+    "@loglane/telemetry": "workspace:*"
+  },
+  "sideEffects": false,
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  }
+}

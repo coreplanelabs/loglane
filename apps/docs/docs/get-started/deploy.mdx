@@ -1,0 +1,90 @@
+---
+title: "Deploy Loglane"
+description: "Create the storage and deploy Loglane's workers on your Cloudflare account with one command."
+sidebar:
+  icon: cloud
+---
+
+Loglane runs entirely on your Cloudflare account. The installer creates everything it needs and deploys six workers: ingest, api and web, and the three that host the Durable Objects behind [workspaces](/concepts/workspaces). See [Architecture](/self-host/architecture).
+
+## Before you start
+
+- A Cloudflare account on the **Workers Paid** plan ($5 a month). Basin Pipelines, which carries events into R2, Containers, which run the retention job, and the Dynamic Workers behind the MCP server's code mode are only available on it.
+- **R2 enabled**: open **R2 Object Storage** in the Cloudflare dashboard and complete the checkout. R2 has free monthly usage, but the installer can't create a bucket until R2 is enabled.
+- A zone on that account for the domain you want, for example `logs.example.com`.
+- [bun](https://bun.sh), and Docker running with the [buildx](https://docs.docker.com/build/install-buildx/) plugin: it builds the retention container. Docker Desktop includes buildx; check with `docker buildx version`.
+
+## Install
+
+```bash
+git clone https://github.com/coreplanelabs/loglane && cd loglane
+bun install
+bun run loglane install
+```
+
+<Steps>
+  <Step title="Log in to Cloudflare">
+    The installer logs wrangler in and asks which account to use.
+  </Step>
+  <Step title="Pick a domain">
+    The app is served on the domain itself, and ingest on three subdomains of it:
+
+    | Host | Receives |
+    | --- | --- |
+    | `logs.example.com` | The app, the API and the MCP server |
+    | `events.logs.example.com` | JSON events and heartbeat pings |
+    | `otel.logs.example.com` | OTLP over HTTP |
+    | `otel-grpc.logs.example.com` | OTLP over gRPC |
+  </Step>
+  <Step title="Create the runtime API token">
+    The installer prints a link that opens Cloudflare's token form with the four permissions it needs already filled in: Account Analytics Read, Workers R2 Data Catalog Write, Workers R2 SQL Read and Workers R2 Storage Write. Create the token and paste it back.
+  </Step>
+  <Step title="Choose how people sign in">
+    Email and password is always on. The installer asks whether to turn on [sign in with GitHub](/self-host/authentication#sign-in-with-github) and [Google](/self-host/authentication#sign-in-with-google), and prints the callback URL to register on each OAuth app. Then it asks which address sends sign-in codes (`noreply@<your domain>` by default) and how many days data is kept (30 by default).
+  </Step>
+  <Step title="Let it build">
+    The installer creates:
+
+    | Resource | Name |
+    | --- | --- |
+    | Core D1 database: people, workspaces, members, keys | `loglane` |
+    | DO index D1 database: which workspace holds each public link | `loglane-do-index` |
+    | KV namespace | `loglane` |
+    | Queue for alert checks | `loglane-alerts` |
+    | R2 bucket with Basin Catalog, and one for snapshots | `loglane-telemetry`, `loglane-snapshots` |
+    | Basin Pipelines stream, sink and pipeline | `loglane_telemetry_stream`, `loglane_telemetry_sink`, `loglane_telemetry` |
+
+    It turns on catalog compaction and snapshot expiration, writes `loglane.config.json`, applies both databases' migrations and deploys the workers: `loglane-workspace-objects`, `loglane-user-objects` and `loglane-alert-objects` first, since the others bind to their Durable Object classes, then `loglane-api`, `loglane-ingest` and `loglane-web`. It generates `LOGLANE_SESSION_SECRET` and sets it on both the api and `loglane-workspace-objects`.
+  </Step>
+</Steps>
+
+`loglane.config.json` is gitignored and holds no secrets. Open your domain and create your account: your first workspace is made with it. Anyone who can reach the URL can sign up, and each new account gets its own workspace unless it's invited to one.
+
+:::note[Sign-in codes]
+Signing up with an email emails a code from Cloudflare Email Service. Onboard the sender's domain to Email Service in the Cloudflare dashboard, or the code can't be sent. See [Authentication](/self-host/authentication#sending-codes).
+:::
+
+:::note[gRPC]
+To receive OTLP over gRPC, turn on **Network → gRPC** for the zone in the Cloudflare dashboard.
+:::
+
+## Update
+
+```bash
+git pull && bun run loglane deploy
+```
+
+`deploy` applies new migrations to both databases and deploys every worker, the Durable Object hosts first. `--only api,web` limits which workers are deployed (`workspace-objects`, `user-objects`, `alert-objects`, `api`, `ingest`, `web`).
+
+### Installs made before workspaces
+
+`loglane deploy` creates the DO index database and the alerts queue, deploys the three Durable Object hosts, sets a shared `LOGLANE_SESSION_SECRET` on them and the api, and removes the old minutely alerts cron. Existing data isn't moved into a workspace.
+
+The lake's schema gained a first field, `workspaceId`, and a stream's schema can't change. `deploy` warns when the stream predates it; run `loglane install` again, with the runtime token, and it offers to delete and recreate the pipeline, sink and stream. Events already in the lake belong to no workspace and age out with retention.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Send your first events" href="/get-started/quickstart" icon="rocket" />
+  <Card title="Authentication" href="/self-host/authentication" icon="lock" />
+</CardGroup>

@@ -1,0 +1,25 @@
+{
+  "name": "@loglane/telemetry",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./models": "./models/index.ts",
+    "./operations": "./operations/index.ts",
+    "./operations/entry": "./operations/entry.ts",
+    "./query": "./query/index.ts",
+    "./ingestion-signal": "./ingestion-signal.ts",
+    "./explorer": "./explorer/index.ts",
+    "./datasets": "./datasets/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "dayjs": "1.11.23"
+  },
+  "sideEffects": false
+}

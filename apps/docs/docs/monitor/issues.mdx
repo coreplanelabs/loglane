@@ -1,0 +1,37 @@
+---
+title: "Issues"
+description: "Errors grouped by fingerprint into issues you resolve or ignore, with regressions reopened for you."
+sidebar:
+  icon: bug
+---
+
+Loglane groups errors into **issues** as they arrive, so a thousand occurrences of the same bug are one row.
+
+## What counts as an error
+
+- An exception recorded on a span (an `exception` span event).
+- A log with `exception.*` attributes, or an error level.
+- Any event with an error field.
+
+A failed span with no message, such as a bare HTTP 500, isn't an issue on its own.
+
+## How errors are grouped
+
+The fingerprint is made of:
+
+- the service;
+- the exception type;
+- the top three in-app stack frames, ignoring dependencies, runtime frames, line numbers and bundle hashes;
+- the message, with ids, numbers, emails, URLs and quoted values masked.
+
+So a deploy that shifts line numbers doesn't split an issue, and `user 42 not found` and `user 43 not found` are the same one. Each occurrence carries the issue's id in `$metadata.issueId`, so you can filter and group on it in the Explorer.
+
+## Work an issue
+
+**Issues** lists them by status. An issue's page shows its occurrences over time, the latest events with links to their traces, and the latest stack trace.
+
+| Action | What happens next |
+| --- | --- |
+| **Resolve** | If the error happens again, the issue reopens by itself, as a regression |
+| **Ignore** | It keeps counting, out of sight |
+| **Reopen** | It's back in the open list |

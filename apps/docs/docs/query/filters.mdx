@@ -1,0 +1,51 @@
+---
+title: "Filters"
+description: "Every filter operation, by value type, and how to combine filters with AND, OR and groups."
+---
+
+A filter keeps the events whose key matches:
+
+```json
+{ "key": "$metadata.statusCode", "operation": "gte", "type": "number", "value": 500 }
+```
+
+`type` is the key's type: `string`, `number` or `boolean`. The same attribute name can hold different types in different events; the filter matches the type you give.
+
+## Operations
+
+| `operation` | Explorer | Matches when | Types |
+| --- | --- | --- | --- |
+| `eq` | `=` | The value equals the one you give | all |
+| `neq` | `!=` | The value doesn't equal it | all |
+| `gt`, `gte`, `lt`, `lte` | `>`, `>=`, `<`, `<=` | The value compares | number |
+| `in` | `IN` | The value is one of a comma-separated list | string, number |
+| `not_in` | `NOT IN` | The value is none of them | string, number |
+| `includes` | `INCLUDES` | The text contains the value | string |
+| `not_includes` | `DOES NOT INCLUDE` | The text doesn't contain it | string |
+| `starts_with` | `STARTS WITH` | The text starts with it | string |
+| `ends_with` | `ENDS WITH` | The text ends with it | string |
+| `regex` | `MATCHES REGEX` | The text matches the regular expression | string |
+| `exists` | `EXISTS` | The event has the key. No value | all |
+| `is_null` | `DOES NOT EXIST` | The event doesn't have the key. No value | all |
+
+## Combining filters
+
+Top-level filters combine with `parameters.filterCombination`: `and` (the default) or `or`. For anything more, nest a group, up to four levels deep:
+
+```json
+{
+  "filters": [
+    { "key": "$metadata.service", "operation": "eq", "type": "string", "value": "checkout" },
+    {
+      "kind": "group",
+      "filterCombination": "or",
+      "filters": [
+        { "key": "$metadata.level", "operation": "eq", "type": "string", "value": "error" },
+        { "key": "$metadata.duration", "operation": "gt", "type": "number", "value": 1000 }
+      ]
+    }
+  ]
+}
+```
+
+This keeps checkout's events that are errors **or** slower than a second.

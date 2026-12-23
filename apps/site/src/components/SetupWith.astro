@@ -1,0 +1,156 @@
+---
+// "Set up with <agent>": the main half opens the setup prompt in the last agent picked (the first until then), the
+// chevron a menu of the others and a plain copy. Every open also copies the prompt, so someone without the app can paste it.
+import { SETUP_AGENTS, SETUP_PROMPT } from "../data/setup-agents";
+import Icon from "./Icon.astro";
+
+const { class: className = "" } = Astro.props as { class?: string };
+const ITEM =
+  "flex w-full items-center gap-3 px-3 py-2 text-left text-sm text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:bg-elevated focus-visible:text-highlighted focus-visible:outline-none";
+---
+<div class:list={["relative", className]} data-setup data-prompt={SETUP_PROMPT} data-agents={JSON.stringify(SETUP_AGENTS)}>
+  <div class="inline-flex h-8 items-center border border-line-strong text-sm font-medium text-highlighted">
+    <button type="button" data-setup-main aria-label={`Set up with ${SETUP_AGENTS[0].name}`} class="inline-flex h-full items-center gap-2 pr-2.5 pl-3 whitespace-nowrap transition-colors hover:bg-elevated">
+      Set up with
+      {SETUP_AGENTS.map((agent, index) => (
+        <span data-setup-logo={agent.id} hidden={index !== 0}>
+          <img src={agent.logo} alt="" class:list={["size-4", agent.lightLogo && "hidden dark:block"]} />
+          {agent.lightLogo && <img src={agent.lightLogo} alt="" class="block size-4 dark:hidden" />}
+        </span>
+      ))}
+    </button>
+    <span class="h-4 w-px bg-line-strong" aria-hidden="true"></span>
+    <button type="button" data-setup-toggle aria-label="Set up with another coding agent" aria-haspopup="menu" aria-expanded="false" class="grid h-full w-7 place-items-center text-muted transition-colors hover:bg-elevated hover:text-highlighted">
+      <Icon name="chevron-down" class="size-3.5 transition-transform" />
+    </button>
+  </div>
+
+  <div data-setup-menu role="menu" aria-label="Set up with" hidden class="absolute top-full right-0 z-50 mt-2 w-52 border border-line-strong bg-canvas py-1 shadow-lg">
+    {SETUP_AGENTS.map((agent) => (
+      <button type="button" role="menuitem" data-setup-agent={agent.id} class={ITEM}>
+        <img src={agent.logo} alt="" class:list={["size-4", agent.lightLogo && "hidden dark:block"]} />
+        {agent.lightLogo && <img src={agent.lightLogo} alt="" class="block size-4 dark:hidden" />}
+        {agent.name}
+      </button>
+    ))}
+    <div class="my-1 border-t border-line"></div>
+    <button type="button" role="menuitem" data-setup-copy class={ITEM}><Icon name="copy" class="size-4" /><span>Copy prompt</span></button>
+  </div>
+
+  <p data-setup-status role="status" hidden class="absolute top-full right-0 z-50 mt-2 w-64 border border-line-strong bg-canvas px-3 py-2.5 text-sm text-muted shadow-lg"></p>
+</div>
+
+<script>
+  import type { SetupAgent } from "../data/setup-agents";
+
+  const STORAGE_KEY = "setup-agent";
+
+  // A custom scheme gives no error when nothing handles it: the only sign that the app opened is the page losing focus.
+  function openApp(href: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      let left = false;
+      const away = () => {
+        left = true;
+      };
+      window.addEventListener("blur", away);
+      document.addEventListener("visibilitychange", away);
+      window.location.href = href;
+      setTimeout(() => {
+        window.removeEventListener("blur", away);
+        document.removeEventListener("visibilitychange", away);
+        resolve(left || !document.hasFocus());
+      }, 2000);
+    });
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-setup]")) {
+    const agents = JSON.parse(root.dataset.agents ?? "[]") as SetupAgent[];
+    const prompt = root.dataset.prompt ?? "";
+    const main = root.querySelector<HTMLButtonElement>("[data-setup-main]");
+    const toggle = root.querySelector<HTMLButtonElement>("[data-setup-toggle]");
+    const menu = root.querySelector<HTMLElement>("[data-setup-menu]");
+    const status = root.querySelector<HTMLElement>("[data-setup-status]");
+    const copyLabel = root.querySelector<HTMLElement>("[data-setup-copy] span");
+    if (!main || !toggle || !menu || !status || !copyLabel) continue;
+
+    let current = agents[0];
+    const pick = (id: string | null | undefined) => {
+      current = agents.find((agent) => agent.id === id) ?? agents[0];
+      main.setAttribute("aria-label", `Set up with ${current.name}`);
+      for (const logo of root.querySelectorAll<HTMLElement>("[data-setup-logo]")) logo.hidden = logo.dataset.setupLogo !== current.id;
+    };
+    try {
+      pick(localStorage.getItem(STORAGE_KEY));
+    } catch {}
+
+    const setMenu = (open: boolean) => {
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.querySelector("svg")?.classList.toggle("rotate-180", open);
+      if (!open) return;
+      status.hidden = true;
+      menu.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    };
+    const copy = () =>
+      navigator.clipboard.writeText(prompt).then(
+        () => true,
+        () => false,
+      );
+
+    const openAgent = async () => {
+      const agent = current;
+      setMenu(false);
+      status.hidden = true;
+      const href = agent.link.replace("{{prompt}}", encodeURIComponent(prompt));
+      if (agent.web) {
+        window.open(href, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const copied = copy();
+      if (await openApp(href)) return;
+      status.textContent = `Couldn't open ${agent.name}. Is it installed?${(await copied) ? " The prompt is copied, so you can paste it into any agent." : ""}`;
+      status.hidden = false;
+      setTimeout(() => {
+        status.hidden = true;
+      }, 6000);
+    };
+
+    main.addEventListener("click", openAgent);
+    toggle.addEventListener("click", () => setMenu(menu.hidden));
+    for (const item of root.querySelectorAll<HTMLElement>("[data-setup-agent]")) {
+      item.addEventListener("click", () => {
+        pick(item.dataset.setupAgent);
+        try {
+          localStorage.setItem(STORAGE_KEY, current.id);
+        } catch {}
+        openAgent();
+      });
+    }
+    root.querySelector("[data-setup-copy]")?.addEventListener("click", async () => {
+      copyLabel.textContent = (await copy()) ? "Copied" : "Couldn't copy";
+      setTimeout(() => {
+        copyLabel.textContent = "Copy prompt";
+        setMenu(false);
+      }, 1200);
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+      if (!root.contains(event.target as Node)) setMenu(false);
+    });
+    root.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !root.contains(event.relatedTarget as Node)) setMenu(false);
+    });
+    root.addEventListener("keydown", (event) => {
+      if (menu.hidden) return;
+      if (event.key === "Escape") {
+        setMenu(false);
+        toggle.focus();
+      }
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]")];
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+    });
+  }
+</script>

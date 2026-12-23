@@ -1,0 +1,97 @@
+---
+title: "Local development"
+description: "Run Loglane's workers locally, test, and change the database schema."
+sidebar:
+  icon: code
+---
+
+```bash
+bun install
+bun run test        # unit tests
+bun run typecheck
+bun run lint
+```
+
+## Run the workers
+
+```bash
+cd apps/api && bun run migrate   # once, and after a schema change: both D1 databases
+bun run dev                      # from the root: every worker, with turbo
+```
+
+Or one at a time:
+
+```bash
+cd apps/api && bun run dev       # the api, with the three Durable Object hosts
+cd apps/ingest && bun run dev
+cd apps/web && bun run dev
+```
+
+The api's `dev` script runs four workers in one `wrangler dev` session, so the Durable Object bindings, the DO index, KV and the `loglane-alerts` queue are shared:
+
+```bash
+wrangler dev --port 8787 --persist-to ../../.wrangler-dev \
+  -c wrangler.jsonc \
+  -c ../durable-object-proxies/workspace/wrangler.jsonc \
+  -c ../durable-object-proxies/user/wrangler.jsonc \
+  -c ../durable-object-proxies/alert/wrangler.jsonc
+```
+
+The ingest worker runs in its own session on port 8788, and reaches the workspace and alert objects in the api's session through wrangler's dev registry. Both persist to `.wrangler-dev` at the root of the clone, so they share the local D1 databases and KV. Start the api first.
+
+The web dev server proxies `/api` and `/mcp` to `http://localhost:8787`. Open `http://localhost:3000` and sign up with an email and password: your first workspace is made with the account. Locally the api worker has no `EMAIL` binding, so the verification code is written to its `wrangler dev` output instead of being sent.
+
+If you set `LOGLANE_SESSION_SECRET` in `apps/api/.dev.vars`, put the same value in `apps/durable-object-proxies/workspace/.dev.vars`. Leave it out of both and they share a key kept in local KV.
+
+Alert checks run when a rule's or heartbeat's own object sends to the local queue: a rule every check interval while enabled, a heartbeat at its deadline. To run retention, start the api with `--test-scheduled` and call `curl "http://localhost:8787/__scheduled?cron=17+4+*+*+*"`.
+
+To try GitHub or Google sign-in locally, create a separate OAuth app whose callback URL is `http://localhost:3000/api/auth/github/callback` (or `.../google/callback`), and put these in `apps/api/.dev.vars`:
+
+```bash
+APP_URL=http://localhost:3000
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+```
+
+Querying needs a real Basin SQL and Analytics Engine. To query a deployed lake, set `CLOUDFLARE_ACCOUNT_ID`, `BASIN_SQL_TOKEN` and `ANALYTICS_ENGINE_API_TOKEN` in `apps/api/.dev.vars`.
+
+## Docs
+
+These docs are in `apps/docs`, built with [Blume](https://useblume.dev):
+
+```bash
+cd apps/docs && bun run dev
+```
+
+The API reference is generated from the api worker's own routes before every build.
+
+## Repository
+
+| Path | What |
+| --- | --- |
+| `apps/ingest` | The ingest worker: JSON events, OTLP over HTTP and gRPC, heartbeat pings |
+| `apps/api` | The api worker: query engine, auth, workspaces, settings, alerts, MCP, retention |
+| `apps/durable-object-proxies` | The workers that host the Durable Objects: `workspace` and `user` |
+| `apps/web` | The app |
+| `apps/docs` | These docs |
+| `packages/telemetry` | The event model and the query types |
+| `packages/otel` | OTLP bindings and processors |
+| `packages/receptors` | The shared ingest pipeline |
+| `packages/store` | The core D1 and DO index schemas, migrations and storage; permissions |
+| `packages/durable-workspaces` | The workspace's Durable Object: everything a workspace owns |
+| `packages/durable-users` | The person's Durable Object: preferences and recent workspaces |
+| `packages/neuron` | The base class of both Durable Objects |
+| `packages/cli` | The `loglane` CLI and the installer |
+| `skills` | The agent skills |
+
+## Database changes
+
+The core D1 schema is defined with Drizzle in `packages/store/schemas`, and the DO index's in `packages/store/index-schemas`. After changing one, generate a migration and commit it:
+
+```bash
+cd packages/store && bun run drizzle:generate
+```
+
+`loglane deploy` applies both sets of migrations (`packages/store/drizzle` and `packages/store/drizzle-index`) on every deploy. A Durable Object applies its own migrations, from `packages/durable-workspaces` or `packages/durable-users`, the first time it's used after a deploy.

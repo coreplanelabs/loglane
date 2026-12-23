@@ -1,0 +1,22 @@
+---
+title: "Views"
+description: "The five things a query can return, and which store answers each."
+---
+
+| `view` | Explorer tab | Returns | Reads |
+| --- | --- | --- | --- |
+| `calculations` | Visualisation | Each calculation as a series over time, and a total per group | The fast path, or the lake for keys it doesn't hold |
+| `events` | Raw data | The matching events, newest first, with a count series | The lake |
+| `traces` | Traces | One summary per trace: root span, services, span count, errors, duration | The lake |
+| `invocations` | Requests | The events of each request, grouped by `$metadata.requestId` | The lake |
+| `patterns` | Patterns | The most frequent messages and errors with variable parts masked, their counts over time, and a filter that finds each one's events | The lake |
+
+See [Storage and retention](/concepts/storage) for the two stores.
+
+## Pages
+
+The `events` view returns a page at a time, with `hasMore` when there are more. For the next page, send the last event's `$metadata.id` as `offset`.
+
+## Statistics
+
+Every response has `statistics`: how long the query took, rows and bytes read, and `engine`, which says whether the lake or the fast path answered.

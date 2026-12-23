@@ -1,0 +1,46 @@
+---
+title: "Architecture"
+description: "The workers a deployment runs, and where each piece of data is kept."
+sidebar:
+  icon: layers
+---
+
+A deployment is six workers and the storage they share, all on your Cloudflare account.
+
+## Workers
+
+| Worker | What it does |
+| --- | --- |
+| `loglane-ingest` | Receives JSON events, OTLP over HTTP and gRPC, and heartbeat pings on `events.`, `otel.` and `otel-grpc.` of your domain |
+| `loglane-api` | The API, the MCP server, sign-in, the query engine, alert checks and retention. No public route: the web worker reaches it through a service binding |
+| `loglane-web` | The app, on your domain. Sends `/api/*` and `/mcp` to the api worker |
+| `loglane-workspace-objects` | Hosts the `DurableWorkspace` Durable Object class: one object per workspace. Never public |
+| `loglane-user-objects` | Hosts the `DurableUser` class: one object per person. Never public |
+| `loglane-alert-objects` | Hosts the `DurableAlert` class: one object per alert rule and per heartbeat. Never public |
+
+The api and ingest workers reach the objects with Durable Object bindings to the other three scripts, so those deploy first.
+
+## Where data lives
+
+| Data | Where |
+| --- | --- |
+| People, sessions, email codes, workspaces, members, invites, API keys, ingest tokens, retention runs | The **core D1 database** (`loglane`) |
+| Everything a workspace owns: saved queries, dashboards and their share links, datasets and ingest rules, alert rules, destinations, heartbeats, incidents, issues, snapshots, markers, the agents that connected over MCP | That workspace's **Durable Object**, in its own SQLite database |
+| A person's preferences and the workspaces they visited last | Their **Durable Object** |
+| Each alert rule's schedule, series counters, last run and error; each heartbeat's pings and up or down | That rule's or heartbeat's own **Durable Object** (`DurableAlert`) |
+| Which workspace holds each public link: dashboard shares, snapshots, heartbeat ping URLs | The **DO index** D1 database (`loglane-do-index`). A public link carries no workspace, so the worker that answers it looks the token up here, then asks that workspace's object |
+| Events | The lake (Iceberg in R2) and Analytics Engine, each event marked with its workspace id. See [Storage and retention](/concepts/storage) |
+| Snapshot results | The `loglane-snapshots` R2 bucket |
+| Settings that ingest reads on every request, and caches | KV (`loglane`) |
+
+Every query names its workspace first, in the lake and in Analytics Engine, so one workspace never reads another's events. Each object row records who created it and who last changed it.
+
+## Alerts
+
+Every alert rule and heartbeat has its own Durable Object, which owns its schedule, so a workspace with many alerts never wakes its workspace object on a timer. A rule's alarm fires every check interval while it is enabled; a heartbeat's fires once, at its deadline, and a ping that brings it up or down queues a check at once. Each sends `{ workspaceId, alertId, kind, at }` to the `loglane-alerts` queue, and the api worker, its consumer, runs that one check. The workspace object is asked only when an incident is open or a series breaches. A disabled rule or heartbeat costs nothing.
+
+The api worker's only cron is retention, daily at 04:17 UTC.
+
+## Secrets
+
+`LOGLANE_SESSION_SECRET` seals what the workspace objects store that must stay secret, such as webhook URLs and share tokens. The api worker and `loglane-workspace-objects` hold the same value; the installer sets both. See [Authentication](/self-host/authentication#encryption-key).

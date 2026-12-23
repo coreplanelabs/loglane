@@ -1,0 +1,14 @@
+---
+title: "Patterns"
+description: "Group millions of log lines into the few messages that matter, with their variable parts masked."
+sidebar:
+  icon: layers
+---
+
+The **Patterns** tab groups events by their message with the variable parts masked: ids, numbers, UUIDs, emails, URLs and quoted values become `<n>`, `<uuid>`, `<*>` and so on. `payment declined for order o_1044` and `payment declined for order o_1045` are one pattern.
+
+Each pattern shows its count over time, so a new or growing pattern stands out. Patterns cover logs and spans: a span's message is its service, name and status.
+
+Open a pattern to see its events, and how each masked part's values are spread: which order ids, which users. Click a value to filter to it.
+
+The masked message is stored on every event as `$metadata.messageTemplate`, and the error as `$metadata.errorTemplate`, so you can filter and group by them in any query. The **Most common errors** suggested query groups by `$metadata.errorTemplate`.

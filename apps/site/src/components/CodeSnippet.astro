@@ -1,0 +1,55 @@
+---
+// A copyable code block: a label and Copy in a header row, the code under it. `lines`, when given,
+// shows that many lines with a Show more button for the rest.
+import Icon from "./Icon.astro";
+
+const { code, label = "", wrap = false, lines } = Astro.props as { code: string; label?: string; wrap?: boolean; lines?: number };
+const clamp = lines ? `max-height: calc(${lines * 1.625}em + 1.25rem)` : undefined;
+---
+<div class="overflow-hidden border border-line bg-elevated" data-snippet>
+  <div class="flex items-center justify-between gap-3 border-b border-line px-3 py-1.5">
+    <span class="min-w-0 truncate font-mono text-[11px] text-dimmed">{label}</span>
+    <button type="button" data-snippet-copy class="inline-flex items-center gap-1 font-mono text-[11px] text-dimmed transition-colors hover:text-highlighted">
+      <Icon name="copy" class="size-3.5" /><span>Copy</span>
+    </button>
+  </div>
+  <div class="relative">
+    <pre data-snippet-body style={clamp} class:list={["px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-highlighted [font-variant-ligatures:none]", wrap ? "whitespace-pre-wrap" : "overflow-x-auto", lines && "overflow-hidden"]}><code>{code}</code></pre>
+    {lines && <div data-snippet-fade class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-elevated to-transparent"></div>}
+  </div>
+  {lines && (
+    <button type="button" data-snippet-more class="flex w-full items-center justify-center gap-1 border-t border-line py-1.5 text-xs text-dimmed transition-colors hover:text-highlighted">
+      <span>Show more</span><Icon name="chevron-down" class="size-3.5" />
+    </button>
+  )}
+</div>
+
+<script>
+  for (const snippet of document.querySelectorAll<HTMLElement>("[data-snippet]")) {
+    if (snippet.dataset.bound) continue;
+    snippet.dataset.bound = "1";
+    const body = snippet.querySelector<HTMLElement>("[data-snippet-body]");
+    const copy = snippet.querySelector<HTMLButtonElement>("[data-snippet-copy]");
+    copy?.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(body?.textContent ?? "");
+      const label = copy.querySelector("span");
+      if (!label) return;
+      label.textContent = "Copied";
+      setTimeout(() => {
+        label.textContent = "Copy";
+      }, 1500);
+    });
+    const more = snippet.querySelector<HTMLButtonElement>("[data-snippet-more]");
+    const fade = snippet.querySelector<HTMLElement>("[data-snippet-fade]");
+    if (!more || !body) continue;
+    const clamp = body.style.maxHeight;
+    more.addEventListener("click", () => {
+      const open = body.style.maxHeight === "";
+      body.style.maxHeight = open ? clamp : "";
+      fade?.toggleAttribute("hidden", !open);
+      const label = more.querySelector("span");
+      if (label) label.textContent = open ? "Show more" : "Show less";
+      more.querySelector("svg")?.classList.toggle("rotate-180", !open);
+    });
+  }
+</script>

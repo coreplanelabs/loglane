@@ -1,0 +1,30 @@
+---
+title: "Heatmaps and outliers"
+description: "See how a number is spread over time, box the slow requests, and find the field that sets them apart."
+sidebar:
+  icon: grid-3x3
+---
+
+An average hides the slow requests, and a percentile tells you they're there but not why. A heatmap shows them, and **Outliers** tells you what they have in common.
+
+## Draw a heatmap
+
+Under **Visualize**, add `HEATMAP` of a number, usually `$metadata.duration`. Each column is a slice of time, each cell a range of values, and the brighter the cell the more events in it. A band of bright cells high up is your slow requests.
+
+The **Request latency** suggested query is a heatmap of entry spans' duration.
+
+## Find what sets them apart
+
+<Steps>
+  <Step title="Box the cells">
+    Drag a box over the cells you want to explain: the slow band, or a spike.
+  </Step>
+  <Step title="Read the ranking">
+    **Outliers** opens under the chart. It compares the events inside the box with the rest of the range, field by field, and ranks every field by how differently its values are spread. The cause usually reads off the top: an endpoint, a region, a version, a customer.
+  </Step>
+  <Step title="Filter to it">
+    Each field shows its top values, inside the box and out. Hover one for the numbers; click it to filter the query to that value.
+  </Step>
+</Steps>
+
+Outliers compares samples of up to 1,000 events on each side. The box is kept in the URL, so a link opens on the same comparison.

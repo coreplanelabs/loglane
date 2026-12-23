@@ -1,0 +1,22 @@
+{
+  "name": "@loglane/site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --port 4400",
+    "build": "astro build",
+    "preview": "astro preview --port 4400",
+    "typecheck": "astro check"
+  },
+  "dependencies": {
+    "@loglane/logos": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.4.14",
+    "lucide-static": "1.89.0",
+    "tailwindcss": "4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "5.9.3"
+  }
+}

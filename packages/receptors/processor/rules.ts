@@ -1,0 +1,300 @@
+import * as logger from "@loglane/core/logger";
+import { type DatasetConfig, type DatasetRule, globToRegExp, type RuleCondition, type ScrubDetector, scrubKeyMatcher } from "@loglane/telemetry/datasets";
+import type { Entry } from "@loglane/telemetry/models";
+
+// A dataset's ingest rules, applied to each event after it is parsed and before it is stored. Rules run in
+// order: a drop, or a sample that leaves the event out, ends the list for that event. Secret values found
+// by the detectors are scrubbed last, so attributes a rule extracted are scrubbed too.
+
+// Patterns only look at the start of long text, so a single huge message cannot stall ingest.
+const MAX_SCAN_CHARS = 16 * 1024;
+const MASK = "*".repeat(16);
+
+type Scalar = string | number | boolean;
+
+// ---------- reading an event ----------
+
+function sourceObject(entry: Entry): Record<string, unknown> | null {
+  return entry._source && typeof entry._source === "object" ? entry._source : null;
+}
+
+function attribute(entry: Entry, key: string): unknown {
+  const source = sourceObject(entry);
+  if (source && key in source) return source[key];
+  return key.startsWith("_") ? undefined : entry[key];
+}
+
+function message(entry: Entry): string | undefined {
+  if (entry._message) return entry._message;
+  if (entry._error) return entry._error;
+  return typeof entry._source === "string" ? entry._source : undefined;
+}
+
+function fieldValue(entry: Entry, condition: RuleCondition): unknown {
+  switch (condition.field) {
+    case "service":
+      return entry._service;
+    case "type":
+      return entry._type;
+    case "level":
+      return entry._logLevel;
+    case "message":
+      return message(entry);
+    case "name":
+      return entry._spanName;
+    case "attribute":
+      return condition.key ? attribute(entry, condition.key) : undefined;
+  }
+}
+
+// ---------- matching ----------
+
+const regexCache = new Map<string, RegExp | null>();
+function cachedRegex(pattern: string, flags = ""): RegExp | null {
+  const key = `${flags}/${pattern}`;
+  if (!regexCache.has(key)) {
+    if (regexCache.size > 500) regexCache.clear();
+    try {
+      regexCache.set(key, new RegExp(pattern, flags));
+    } catch {
+      // Saved rules are validated; a pattern that still fails never matches rather than failing ingest.
+      regexCache.set(key, null);
+    }
+  }
+  return regexCache.get(key) ?? null;
+}
+
+export function conditionMatches(entry: Entry, condition: RuleCondition): boolean {
+  const raw = fieldValue(entry, condition);
+  const present = raw !== undefined && raw !== null && raw !== "";
+  if (condition.operation === "exists") return present;
+  if (condition.operation === "not_exists") return !present;
+  const text = present ? String(raw) : "";
+  const expected = condition.value ?? "";
+  switch (condition.operation) {
+    case "is":
+      return present && text === expected;
+    case "is_not":
+      return text !== expected;
+    case "one_of":
+      return present && expected.split(",").some((option) => option.trim() === text);
+    case "contains":
+      return present && text.toLowerCase().includes(expected.toLowerCase());
+    case "not_contains":
+      return !text.toLowerCase().includes(expected.toLowerCase());
+    case "starts_with":
+      return present && text.startsWith(expected);
+    case "regex":
+      return present && (cachedRegex(expected)?.test(text.slice(0, MAX_SCAN_CHARS)) ?? false);
+  }
+}
+
+export const ruleMatches = (entry: Entry, rule: DatasetRule) => rule.when.every((condition) => conditionMatches(entry, condition));
+
+// The same traces are kept whichever event of them arrives, and in whichever request.
+export function sampleBucket(value: string, rate: number): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) % rate;
+}
+
+// ---------- changing an event ----------
+
+/** Each attribute name of the event: the parsed source's keys and the event's own non-underscore keys. */
+function attributeKeys(entry: Entry): Array<{ key: string; inSource: boolean }> {
+  const keys: Array<{ key: string; inSource: boolean }> = [];
+  const source = sourceObject(entry);
+  if (source) for (const key of Object.keys(source)) keys.push({ key, inSource: true });
+  for (const key of Object.keys(entry)) if (!key.startsWith("_")) keys.push({ key, inSource: false });
+  return keys;
+}
+
+// The columns an adapter filled from an attribute (`_url` from http.url, `_message` from message). Editing the
+// attribute edits the copy too, or the value would still be stored. They are matched by value, since the
+// attribute it came from depends on the adapter; `_service` only by name, as another attribute can hold the
+// same short word.
+const COPIED_FIELDS = ["_message", "_error", "_url", "_path", "_spanName", "_transactionName", "_requestId"] as const;
+const SERVICE_KEYS: ReadonlySet<string> = new Set(["service", "service.name"]);
+
+function editCopies(entry: Entry, key: string, before: unknown, after: unknown) {
+  if (before === undefined || before === null || before === "") return;
+  const text = String(before);
+  for (const field of COPIED_FIELDS) {
+    if (entry[field] !== text) continue;
+    // An error without its text is still an error.
+    entry[field] = after === undefined ? (field === "_error" ? MASK : undefined) : String(after);
+  }
+  // A transaction's name can be made of several attributes.
+  if (text.length >= 4 && entry._transactionName?.includes(text)) entry._transactionName = entry._transactionName.replaceAll(text, () => String(after ?? ""));
+  if (SERVICE_KEYS.has(key) && entry._service === text) entry._service = after === undefined ? undefined : String(after);
+}
+
+function editAttributes(entry: Entry, globs: string[], edit: (value: unknown) => unknown | undefined) {
+  const patterns = globs.map((glob) => globToRegExp(glob.trim()));
+  const source = sourceObject(entry);
+  for (const { key, inSource } of attributeKeys(entry)) {
+    if (!patterns.some((pattern) => pattern.test(key))) continue;
+    const target = inSource && source ? source : (entry as Record<string, unknown>);
+    const before = target[key];
+    const next = edit(before);
+    editCopies(entry, key, before, next);
+    if (next === undefined) delete target[key];
+    else target[key] = next;
+  }
+}
+
+function maskValue(value: unknown): unknown {
+  if (value === null || value === undefined) return value;
+  return MASK.slice(0, Math.max(1, Math.min(MASK.length, String(value).length)));
+}
+
+function extract(entry: Entry, pattern: string) {
+  const text = message(entry);
+  if (!text) return;
+  const groups = cachedRegex(pattern)?.exec(text.slice(0, MAX_SCAN_CHARS))?.groups;
+  if (!groups) return;
+  const source = sourceObject(entry);
+  for (const [key, value] of Object.entries(groups)) {
+    if (value === undefined || key.startsWith("_")) continue;
+    const numeric = /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
+    if (source) source[key] = numeric;
+    else entry[key] = numeric;
+  }
+}
+
+// ---------- secret detectors ----------
+
+function luhn(digits: string): boolean {
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let digit = digits.charCodeAt(i) - 48;
+    if (double) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+const DETECTORS: Record<ScrubDetector, (text: string) => string> = {
+  jwt: (text) => text.replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[REDACTED:jwt]"),
+  bearer: (text) => text.replace(/\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED:credential]"),
+  api_key: (text) =>
+    text.replace(
+      /\b(?:AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|[sr]k_(?:live|test)_[0-9A-Za-z]{16,}|whsec_[0-9A-Za-z]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abposr]-[A-Za-z0-9-]{10,}|sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|cfat_[A-Za-z0-9_-]{20,})\b/g,
+      "[REDACTED:api_key]",
+    ),
+  card: (text) =>
+    text.replace(/\b\d(?:[ -]?\d){12,18}\b/g, (match) => {
+      const digits = match.replace(/[ -]/g, "");
+      return digits.length >= 13 && digits.length <= 19 && luhn(digits) ? "[REDACTED:card]" : match;
+    }),
+  email: (text) => text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED:email]"),
+  ip: (text) =>
+    text.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, "[REDACTED:ip]").replace(/\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/gi, "[REDACTED:ip]"),
+};
+
+export function scrubText(text: string, detectors: readonly ScrubDetector[]): string {
+  if (text.length < 6) return text;
+  const head = text.length > MAX_SCAN_CHARS ? text.slice(0, MAX_SCAN_CHARS) : text;
+  let scrubbed = head;
+  for (const detector of detectors) scrubbed = DETECTORS[detector](scrubbed);
+  return scrubbed === head ? text : scrubbed + text.slice(head.length);
+}
+
+// The event's own text columns. Ids and the service name are left alone: a long number in one can pass for a card.
+const SCRUBBED_FIELDS = ["_message", "_error", "_url", "_path", "_spanName", "_transactionName"] as const;
+
+function scrubEntry(entry: Entry, detectors: readonly ScrubDetector[]) {
+  const scrub = (value: unknown) => (typeof value === "string" ? scrubText(value, detectors) : value);
+  for (const field of SCRUBBED_FIELDS) if (entry[field]) entry[field] = scrubText(entry[field], detectors);
+  if (typeof entry._source === "string") entry._source = scrubText(entry._source, detectors);
+  const source = sourceObject(entry);
+  if (source) for (const key of Object.keys(source)) source[key] = scrub(source[key]);
+  for (const key of Object.keys(entry)) if (!key.startsWith("_")) entry[key] = scrub(entry[key]);
+}
+
+// The values of a dataset's own scrubbed keys, masked like the built-in ones (password, token…).
+function maskScrubKeys(entry: Entry, matches: (name: string) => boolean) {
+  const source = sourceObject(entry);
+  for (const { key, inSource } of attributeKeys(entry)) {
+    if (!matches(key)) continue;
+    const target = inSource && source ? source : (entry as Record<string, unknown>);
+    const before = target[key];
+    target[key] = maskValue(before);
+    editCopies(entry, key, before, target[key]);
+  }
+}
+
+// ---------- applying a dataset ----------
+
+export interface RulesOutcome {
+  kept: Entry[];
+  dropped: number;
+}
+
+/** Runs a dataset's rules and scrubbing over parsed events, changing the kept ones in place. */
+// `scrubKeys` is optional: settings cached before it existed have none.
+export function applyDatasetRules(
+  config: Pick<DatasetConfig, "enabled" | "scrub" | "scrubDetectors" | "rules"> & { scrubKeys?: readonly string[] },
+  entries: Entry[],
+): RulesOutcome {
+  if (!config.enabled) return { kept: [], dropped: entries.length };
+  const rules = config.rules.filter((rule) => rule.enabled);
+  const detectors = config.scrub ? config.scrubDetectors : [];
+  const keys = config.scrub ? (config.scrubKeys ?? []) : [];
+  if (!rules.length && !detectors.length && !keys.length) return { kept: entries, dropped: 0 };
+  const scrubbedKey = scrubKeyMatcher(keys);
+
+  const kept: Entry[] = [];
+  for (const entry of entries) {
+    try {
+      if (applyRules(rules, entry)) {
+        if (keys.length) maskScrubKeys(entry, scrubbedKey);
+        if (detectors.length) scrubEntry(entry, detectors);
+        kept.push(entry);
+      }
+    } catch (error) {
+      // A rule that throws keeps the event as it is: losing data silently would be worse.
+      logger.error("Dataset rule failed", { dataset: entry._dataset }, error);
+      kept.push(entry);
+    }
+  }
+  return { kept, dropped: entries.length - kept.length };
+}
+
+/** Applies the rules to one event; false when the event is left out. */
+function applyRules(rules: DatasetRule[], entry: Entry): boolean {
+  for (const rule of rules) {
+    if (!ruleMatches(entry, rule)) continue;
+    switch (rule.action) {
+      case "drop":
+        return false;
+      case "sample": {
+        const rate = Math.max(1, Math.floor(rule.rate ?? 1));
+        if (sampleBucket(entry._traceId || entry._insertId || String(entry._timestamp), rate) !== 0) return false;
+        // Counts read from a sampled event stand for the events left out.
+        entry._customerSampleInterval = (entry._customerSampleInterval || 1) * rate;
+        break;
+      }
+      case "mask":
+        editAttributes(entry, rule.keys ?? [], maskValue);
+        break;
+      case "remove":
+        editAttributes(entry, rule.keys ?? [], () => undefined);
+        break;
+      case "extract":
+        if (rule.pattern) extract(entry, rule.pattern);
+        break;
+    }
+  }
+  return true;
+}
+
+export type { Scalar };

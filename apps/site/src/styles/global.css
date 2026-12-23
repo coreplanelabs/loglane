@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/* The design system: Instrument Sans and JetBrains Mono, the logo's flat orange on cool grey neutrals, square corners,
+   and a ruled sheet with two rails. */
+@font-face {
+  font-family: "Instrument Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/instrument-sans-latin-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-variable.woff2") format("woff2");
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --brand: #eb6834;
+  --success: #2f8a2a;
+  --warning: #a28622;
+  --error: #eb4d4f;
+  --bg: #fcfcfd;
+  --bg-muted: #f7f7fa;
+  --bg-elevated: #f1f1f5;
+  --bg-accented: #e4e4ea;
+  --border: #e4e4ea;
+  --border-muted: #ededf2;
+  --border-accented: #cfcfd8;
+  --text-highlighted: #17171c;
+  --text: #33333b;
+  --text-muted: #4b4b55;
+  --text-dimmed: #6f6f7b;
+  --tick: #b4b4c0;
+  --polylane: oklch(79.2% 0.239 144.77);
+}
+
+.dark {
+  --brand: #ff7d47;
+  --success: #5fe37a;
+  --warning: #ffd53c;
+  --error: #ff6163;
+  --bg: #0e0e12;
+  --bg-muted: #121217;
+  --bg-elevated: #15151b;
+  --bg-accented: #1e1e26;
+  --border: #25252e;
+  --border-muted: #1c1c23;
+  --border-accented: #3a3a46;
+  --text-highlighted: #f1f0f5;
+  --text: #e2e1e8;
+  --text-muted: #b0afbb;
+  --text-dimmed: #8a8a96;
+  --tick: #55556a;
+  --polylane: oklch(84.6% 0.24 145.43);
+}
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-canvas: var(--bg);
+  --color-soft: var(--bg-muted);
+  --color-elevated: var(--bg-elevated);
+  --color-accented: var(--bg-accented);
+  --color-line: var(--border);
+  --color-line-muted: var(--border-muted);
+  --color-line-strong: var(--border-accented);
+  --color-highlighted: var(--text-highlighted);
+  --color-body: var(--text);
+  --color-muted: var(--text-muted);
+  --color-dimmed: var(--text-dimmed);
+  --color-brand: var(--brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: 4rem;
+}
+
+::selection {
+  background: #ddd5ff;
+  color: #17171c;
+}
+
+.dark ::selection {
+  background: #43328f;
+  color: #ffffff;
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+/* The sheet: each band draws a full-width rule, and the sheet inside it holds the content between two rails. A tick marks each
+   place where a rail meets a rule. */
+.band {
+  border-top: 1px solid var(--border);
+}
+
+.sheet {
+  position: relative;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+}
+
+@media (min-width: 74rem) {
+  .sheet {
+    border-inline: 1px solid var(--border);
+  }
+
+  .tick-t::before,
+  .tick-b::after {
+    content: "";
+    position: absolute;
+    left: -5px;
+    right: -5px;
+    height: 7px;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--tick), var(--tick)) left 3px top 0 / 1px 7px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) left 0 top 3px / 7px 1px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) right 3px top 0 / 1px 7px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) right 0 top 3px / 7px 1px no-repeat;
+  }
+
+  .tick-t::before {
+    top: -4px;
+  }
+
+  .tick-b::after {
+    bottom: -4px;
+  }
+}
+
+/* The hero field: a grid of dim points, complete before the canvas over it draws. */
+.lattice {
+  background: radial-gradient(circle, var(--border-accented) 1.2px, transparent 1.6px) 0 0 / 14px 14px;
+}
+
+/* The dot field behind the homepage's security heading, fading out from the top. */
+.security-dots {
+  background: radial-gradient(circle, color-mix(in oklab, var(--brand) 55%, transparent) 1px, transparent 1.4px) 0 0 / 9px 9px;
+  mask: radial-gradient(ellipse 50% 70% at 50% 0%, #000, transparent 75%);
+  opacity: 0.55;
+}

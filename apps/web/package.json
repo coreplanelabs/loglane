@@ -1,0 +1,47 @@
+{
+  "name": "@loglane/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "postinstall": "nuxt prepare || true",
+    "typecheck": "nuxt typecheck",
+    "test": "bun test app/utils app/composables server/utils",
+    "preview": "wrangler dev",
+    "deploy": "wrangler deploy -c wrangler.generated.jsonc"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "1.2.151",
+    "@loglane/core": "workspace:*",
+    "@loglane/logos": "workspace:*",
+    "@loglane/telemetry": "workspace:*",
+    "@nuxt/ui": "4.12.0",
+    "@unovis/ts": "1.7.1",
+    "@unovis/vue": "1.7.1",
+    "@vue-flow/background": "1.3.2",
+    "@vue-flow/core": "1.48.2",
+    "@vueuse/core": "15.0.0",
+    "@vueuse/nuxt": "15.0.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "flat": "6.0.1",
+    "html-to-image": "1.11.13",
+    "nuxt": "4.6.4",
+    "reka-ui": "2.11.0",
+    "shiki": "4.6.0",
+    "tailwind-merge": "3.7.0",
+    "tailwindcss": "4.3.4",
+    "vue": "3.5.44",
+    "vue-json-pretty": "2.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261104.1",
+    "@types/bun": "1.4.5",
+    "h3": "1.15.11",
+    "typescript": "5.9.3",
+    "vue-tsc": "2.2.12",
+    "wrangler": "4.157.0"
+  }
+}

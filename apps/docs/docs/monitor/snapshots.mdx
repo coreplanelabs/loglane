@@ -1,0 +1,15 @@
+---
+title: "Snapshots"
+description: "Freeze what a query, trace or request shows behind a link, kept even after the data expires."
+sidebar:
+  icon: camera
+---
+
+A link to a query shows what it returns when it's opened. A **snapshot** shows what it returned when you took it: the charts, the table and an open outliers comparison, frozen.
+
+- In the Explorer, **Share** takes a snapshot of the results.
+- On a trace or a request, **Share** copies its live link, or freezes its events the same way.
+
+A snapshot opens for anyone who has the link, or only for members who sign in, who can also open the query, trace or request in the app.
+
+Snapshots are stored in R2 and kept until the link expires or is deleted, even after [retention](/concepts/storage#retention) removes the events. Manage them in **Settings → Snapshots**.

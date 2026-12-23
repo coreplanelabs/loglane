@@ -1,0 +1,30 @@
+{
+  "name": "@loglane/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --persist-to ../../.wrangler-dev -c wrangler.jsonc -c ../durable-object-proxies/workspace/wrangler.jsonc -c ../durable-object-proxies/user/wrangler.jsonc -c ../durable-object-proxies/alert/wrangler.jsonc",
+    "migrate": "wrangler d1 migrations apply loglane --local --persist-to ../../.wrangler-dev && wrangler d1 migrations apply loglane-do-index --local --persist-to ../../.wrangler-dev",
+    "deploy": "wrangler deploy -c wrangler.generated.jsonc",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cloudflare/codemode": "0.5.6",
+    "@hono/zod-openapi": "1.6.4",
+    "@loglane/basin-sql": "workspace:*",
+    "@loglane/core": "workspace:*",
+    "@loglane/durable-alerts": "workspace:*",
+    "@loglane/durable-users": "workspace:*",
+    "@loglane/durable-workspaces": "workspace:*",
+    "@loglane/internal-events": "workspace:*",
+    "@loglane/receptors": "workspace:*",
+    "@loglane/store": "workspace:*",
+    "@loglane/telemetry": "workspace:*",
+    "@scalar/hono-api-reference": "0.12.17",
+    "arctic": "3.7.0",
+    "hono": "4.13.23",
+    "zod": "4.6.7"
+  }
+}

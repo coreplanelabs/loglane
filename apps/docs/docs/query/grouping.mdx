@@ -1,0 +1,34 @@
+---
+title: "Group, order and limit"
+description: "Split results by keys, sort them, keep the groups that pass a threshold, and cap how many come back."
+---
+
+## Group by
+
+```json
+{ "groupBys": [{ "type": "string", "value": "$metadata.service" }, { "type": "number", "value": "$metadata.statusCode" }] }
+```
+
+Each distinct combination of values is a group: one line on a chart, one row in the table.
+
+## Order by
+
+```json
+{ "orderBy": { "value": "p90($metadata.duration)", "order": "desc" } }
+```
+
+`value` is a calculation's alias, such as `count` or `p90($metadata.duration)`, or a key. `order` is `asc` or `desc`. In the `events` view, events are newest first unless you order them.
+
+## Having
+
+Keep only the groups whose calculation passes a comparison:
+
+```json
+{ "havings": [{ "key": "count", "operation": "gt", "value": 100 }] }
+```
+
+`key` is a calculation's alias; `operation` is one of `eq`, `neq`, `gt`, `gte`, `lt`, `lte`. Havings are in the API, the CLI and the MCP server; the Explorer doesn't show them.
+
+## Limit
+
+`parameters.limit` caps how many groups (or events) come back. With an order, you get the top N: the ten slowest endpoints are ordered by `p99($metadata.duration)` `desc` with a `limit` of 10.

@@ -1,0 +1,100 @@
+---
+title: "OpenTelemetry"
+description: "Send traces, logs and metrics from any OpenTelemetry SDK or the Collector, over HTTP or gRPC."
+sidebar:
+  icon: radio
+---
+
+Loglane is an OTLP endpoint. Any OpenTelemetry SDK, auto-instrumentation agent or Collector can send to it: there's no Loglane SDK to install.
+
+## Configure the exporter
+
+Every OpenTelemetry SDK reads these environment variables:
+
+```bash
+export OTEL_EXPORTER_OTLP_ENDPOINT="https://otel.logs.example.com"
+export OTEL_EXPORTER_OTLP_PROTOCOL="http/protobuf"
+export OTEL_EXPORTER_OTLP_HEADERS="x-loglane-token=lli_...,x-loglane-dataset=prod"
+export OTEL_SERVICE_NAME="checkout"
+```
+
+| Variable | Value |
+| --- | --- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://otel.<domain>`. The SDK appends `/v1/traces`, `/v1/logs` and `/v1/metrics` |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` or `http/json`. Both can be gzipped |
+| `OTEL_EXPORTER_OTLP_HEADERS` | Your ingest token, and the [dataset](/concepts/datasets). Without a dataset, events go to `otel` |
+| `OTEL_SERVICE_NAME` | The service's name, shown as `$metadata.service` |
+
+## Instrument your service
+
+Auto-instrumentation captures incoming and outgoing HTTP requests, database calls and errors with no code changes.
+
+<Tabs syncKey="language">
+  <Tab title="Node.js">
+    ```bash
+    npm install @opentelemetry/api @opentelemetry/auto-instrumentations-node
+    node --require @opentelemetry/auto-instrumentations-node/register app.js
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```bash
+    pip install opentelemetry-distro opentelemetry-exporter-otlp
+    opentelemetry-bootstrap -a install
+    export OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+    opentelemetry-instrument python app.py
+    ```
+  </Tab>
+  <Tab title="Java">
+    ```bash
+    curl -L -O https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/latest/download/opentelemetry-javaagent.jar
+    java -javaagent:opentelemetry-javaagent.jar -jar app.jar
+    ```
+  </Tab>
+  <Tab title="Other languages">
+    Go, .NET, Ruby, PHP, Rust and the rest have official SDKs that read the same variables. Follow the [OpenTelemetry getting started guide](https://opentelemetry.io/docs/languages/) for your language and keep the exporter settings above.
+  </Tab>
+</Tabs>
+
+Run the service with the four variables set, send it a request, and the trace shows in Explorer's **Traces** tab within seconds.
+
+## Through the Collector
+
+If you already run an OpenTelemetry Collector, add Loglane as an exporter:
+
+```yaml otel-collector.yaml
+exporters:
+  otlphttp/loglane:
+    endpoint: https://otel.logs.example.com
+    headers:
+      x-loglane-token: lli_...
+      x-loglane-dataset: prod
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loglane]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loglane]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlphttp/loglane]
+```
+
+## Over gRPC
+
+Send to `https://otel-grpc.<domain>` with the same headers, as gRPC metadata, and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc`.
+
+:::warning
+gRPC needs **Network → gRPC** turned on for your zone in the Cloudflare dashboard.
+:::
+
+## What's stored
+
+- **Spans** keep their attributes, status and kind. Exceptions recorded on a span become `span_event` events and feed [Issues](/monitor/issues).
+- **Logs** keep their attributes, and their trace and span ids, so a trace shows its logs.
+- **Metrics** feed the [Metrics](/monitor/services#metrics) page: gauges, counters and histograms. Exponential histograms have no percentiles, because their buckets aren't stored.

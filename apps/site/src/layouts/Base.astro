@@ -1,0 +1,141 @@
+---
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+import PolylaneLogo from "../components/PolylaneLogo.astro";
+import SetupWith from "../components/SetupWith.astro";
+import ThemeSwitch from "../components/ThemeSwitch.astro";
+import Wordmark from "../components/Wordmark.astro";
+import { CLOUD_URL, DOCS_URL, docs, GITHUB_URL, POLYLANE_URL, PRIVACY_URL, TERMS_URL, TRUST_CENTER_URL } from "../site";
+
+const {
+  title = "Loglane: open-source, OpenTelemetry-native observability",
+  description = "Observability built for agents: logs, traces and metrics your coding agent can query over MCP, built on Cloudflare. Self-host it, or let us run it.",
+  active,
+} = Astro.props as { title?: string; description?: string; active?: string };
+
+const nav = [
+  { key: "product", label: "Product", href: "/#product" },
+  { key: "pricing", label: "Pricing", href: "/#pricing" },
+  { key: "security", label: "Security", href: "/security/" },
+  { key: "docs", label: "Docs", href: DOCS_URL },
+];
+
+type FooterLink = { label: string; href: string; external?: boolean };
+const columns: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Overview", href: "/#product" },
+      { label: "Architecture", href: "/#architecture" },
+      { label: "For agents", href: "/#agents" },
+      { label: "Pricing", href: "/#pricing" },
+      { label: "Security", href: "/security/" },
+    ],
+  },
+  {
+    title: "Developers",
+    links: [
+      { label: "Docs", href: DOCS_URL, external: true },
+      { label: "Quickstart", href: docs("/get-started/quickstart"), external: true },
+      { label: "MCP server", href: docs("/agents/mcp"), external: true },
+      { label: "API", href: docs("/api"), external: true },
+      { label: "auth.md", href: "/auth.md" },
+      { label: "GitHub", href: GITHUB_URL, external: true },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Trust center", href: TRUST_CENTER_URL, external: true },
+      { label: "Privacy policy", href: PRIVACY_URL, external: true },
+      { label: "Terms of service", href: TERMS_URL, external: true },
+      { label: "License", href: `${GITHUB_URL}/blob/main/LICENSE`, external: true },
+      { label: "Report an issue", href: `${GITHUB_URL}/issues`, external: true },
+    ],
+  },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fcfcfd" />
+    <script is:inline>
+      (() => {
+        const dark = matchMedia("(prefers-color-scheme: dark)");
+        const apply = () => {
+          let stored = null;
+          try {
+            stored = localStorage.getItem("theme");
+          } catch {}
+          const theme = stored ?? (dark.matches ? "dark" : "light");
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.style.colorScheme = theme;
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e0e12" : "#fcfcfd");
+        };
+        apply();
+        // A stored choice wins; without one, follow the system as it changes.
+        dark.addEventListener("change", apply);
+      })();
+    </script>
+    <!-- Privacy-friendly analytics by Plausible -->
+    <script is:inline async src="https://plausible.io/js/pa-ynOioJNVtExpgb4mN-Zk0.js"></script>
+    <script is:inline>
+      window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+      plausible.init()
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-canvas">
+    <header class="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-xl">
+      <div class="sheet tick-b flex h-14 items-center gap-4 px-4 sm:px-8">
+        <div class="flex min-w-0 items-center gap-3">
+          <a href="/" aria-label="Loglane home"><Wordmark /></a>
+          <span class="hidden h-5 w-px bg-line-strong sm:block"></span>
+          <a href={POLYLANE_URL} target="_blank" rel="noopener" class="hidden items-center gap-1.5 text-xs text-dimmed transition-colors hover:text-highlighted sm:inline-flex">by <PolylaneLogo class="h-3.5 w-auto text-highlighted" /></a>
+        </div>
+        <div class="ml-auto flex items-center gap-2">
+          {nav.map((item) => (
+            <a href={item.href} class:list={["hidden px-2 text-sm transition-colors hover:text-highlighted md:block", active === item.key ? "text-highlighted" : "text-muted"]} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>
+          ))}
+          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label="Star Loglane on GitHub" class="ml-1 inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-sm font-medium whitespace-nowrap text-highlighted transition-colors hover:bg-elevated">
+            <Icon name="github" class="size-4" />Star<span class="-ml-0.5 hidden xl:inline">on GitHub</span>
+          </a>
+          <SetupWith class="hidden lg:block" />
+          <a href={CLOUD_URL} class="inline-flex h-8 items-center bg-highlighted px-3 text-sm font-medium whitespace-nowrap text-canvas transition-opacity hover:opacity-85">Get started</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex flex-1 flex-col">
+      <slot />
+    </main>
+
+    <footer class="band">
+      <div class="sheet tick-t grid gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1fr_1.6fr]">
+        <div class="flex flex-col items-start gap-4">
+          <Wordmark />
+          <a href={POLYLANE_URL} target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-sm text-dimmed transition-colors hover:text-highlighted">By <PolylaneLogo class="h-4 w-auto text-highlighted" /></a>
+          <p class="max-w-xs text-sm text-dimmed">Observability built for agents. Open source and OpenTelemetry-native. Run it yourself, or let us run it for you.</p>
+          <ThemeSwitch />
+        </div>
+        <div class="grid grid-cols-2 gap-6 text-sm sm:grid-cols-3">
+          {columns.map((column) => (
+            <div class="space-y-2">
+              <p class="font-medium text-highlighted">{column.title}</p>
+              {column.links.map((link) => (
+                <a href={link.href} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener" : undefined} class="block text-muted hover:text-highlighted">{link.label}</a>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

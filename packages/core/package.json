@@ -1,0 +1,20 @@
+{
+  "name": "@loglane/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./logger": "./src/logger.ts",
+    "./http": "./src/http.ts",
+    "./bucketing": "./src/bucketing.ts",
+    "./alert-schedule": "./src/alert-schedule.ts",
+    "./bounded-body": "./src/bounded-body.ts",
+    "./container-host": "./src/container-host.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "sideEffects": false
+}

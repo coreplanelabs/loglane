@@ -1,0 +1,71 @@
+---
+title: "The query"
+description: "The shape of a Loglane query, shared by the Explorer, the API, the CLI and the MCP server."
+sidebar:
+  label: Overview
+---
+
+Every query in Loglane is one JSON object. The Explorer builds it and keeps it in the URL, the API takes it at `POST /api/v1/telemetry/{workspaceId}/query`, and the CLI and MCP server send the same thing. Learn it once and it works everywhere.
+
+```json
+{
+  "view": "calculations",
+  "timeframe": { "from": 1764700000000, "to": 1764703600000 },
+  "parameters": {
+    "datasets": ["prod"],
+    "filters": [{ "key": "$metadata.type", "operation": "eq", "type": "string", "value": "span" }],
+    "calculations": [{ "operator": "p90", "key": "$metadata.duration", "keyType": "number" }],
+    "groupBys": [{ "type": "string", "value": "$metadata.service" }],
+    "orderBy": { "value": "p90($metadata.duration)", "order": "desc" },
+    "limit": 10
+  }
+}
+```
+
+| Field | What |
+| --- | --- |
+| `view` | What comes back: charts, events, traces, requests or patterns. See [Views](/query/views) |
+| `timeframe` | `from` and `to`, in Unix milliseconds. At most 31 days |
+| `parameters.datasets` | The [datasets](/concepts/datasets) to read. All of them when absent |
+| `parameters.filters` | Conditions events must match. See [Filters](/query/filters) |
+| `parameters.filterCombination` | `and` (the default) or `or`, for the top-level filters |
+| `parameters.calculations` | What to compute. See [Calculations](/query/calculations) |
+| `parameters.groupBys` | Split the results by keys. See [Group, order and limit](/query/grouping) |
+| `parameters.havings` | Keep only the groups whose calculation passes a comparison |
+| `parameters.orderBy` | Sort the groups or events |
+| `parameters.needle` | Full-text search. See [Search](/query/search) |
+| `parameters.limit` | How many groups or events |
+| `bucketMs` | The width of each time bucket in a chart. Chosen from the range when absent |
+
+## Try it
+
+<Tabs>
+  <Tab title="curl">
+    ```bash
+    curl https://logs.example.com/api/v1/telemetry/ws_.../query \
+      -H "Authorization: Bearer llk_..." \
+      -H "content-type: application/json" \
+      -d '{"view":"calculations","timeframe":{"from":1764700000000,"to":1764703600000},
+           "parameters":{"calculations":[{"operator":"count"}],
+                         "groupBys":[{"type":"string","value":"$metadata.service"}]}}'
+    ```
+  </Tab>
+  <Tab title="CLI">
+    ```bash
+    loglane query --calc count --group-by '$metadata.service' --last 1h
+    ```
+  </Tab>
+  <Tab title="MCP">
+    ```ts
+    await tools.telemetryQuery({
+      body: {
+        view: "calculations",
+        timeframe: { from: Date.now() - 3_600_000, to: Date.now() },
+        parameters: { calculations: [{ operator: "count" }], groupBys: [{ type: "string", value: "$metadata.service" }] },
+      },
+    });
+    ```
+  </Tab>
+</Tabs>
+
+Keys are the [metadata fields](/concepts/events#metadata-fields) (`$metadata.service`), the [span keys](/concepts/events#span-keys) (`$span.kind`), `dataset`, and attributes as they were sent (`http.route`).

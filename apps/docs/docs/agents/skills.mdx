@@ -1,0 +1,42 @@
+---
+title: "Agent skills"
+description: "Skills that teach coding agents to investigate production, instrument a project and use the CLI."
+sidebar:
+  icon: sparkles
+---
+
+The repository ships three [Agent Skills](https://agentskills.io): instructions an agent loads when a task needs them.
+
+| Skill | Teaches the agent to |
+| --- | --- |
+| `loglane` | Investigate production through the MCP server or the API: the query model, the tools, and a method for finding what broke. And build saved queries, dashboards, alerts and markers |
+| `loglane-instrument` | Send a project's telemetry to Loglane, with OpenTelemetry or JSON events, datasets and deploy markers, and check it arrives |
+| `loglane-cli` | Query and manage a deployment with the `loglane` CLI, from a terminal or CI |
+
+## Install
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude plugin marketplace add coreplanelabs/loglane
+    claude plugin install loglane@loglane
+    ```
+  </Tab>
+  <Tab title="Other agents">
+    ```bash
+    npx skills add coreplanelabs/loglane
+    ```
+
+    Or copy the `skills/*` folders into the agent's skills directory. Cursor, Codex, OpenCode and other agents that read Agent Skills take them as they are.
+  </Tab>
+</Tabs>
+
+Then [connect the MCP server](/agents/mcp): the skills use it.
+
+## What to ask
+
+- "Checkout's error rate jumped after lunch. What broke?"
+- "Which endpoint got slower since yesterday's deploy?"
+- "Add OpenTelemetry to this service and check the traces arrive."
+- "Create an alert when payments' p99 is over 2 seconds for 5 minutes."
+- "Send a deploy marker from our GitHub Actions workflow."

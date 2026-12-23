@@ -1,0 +1,55 @@
+---
+title: "The Explorer"
+description: "Build a query with filters, calculations, group-bys and search, and read it as charts, requests, traces, patterns or raw events."
+sidebar:
+  icon: chart-line
+---
+
+The Explorer is where you ask questions of your events. The query builder sits on the left, the results on the right, and the whole query lives in the URL: share the link and others see the same thing.
+
+A fresh Explorer runs nothing. It offers **suggested queries**, such as request latency as a heatmap, the slowest endpoints, errors by service and the most common errors. Pick one, or build your own.
+
+## Build a query
+
+The builder has six sections, run top to bottom:
+
+| Section | What it does |
+| --- | --- |
+| **Datasets** | Which [datasets](/concepts/datasets) to read. All of them when empty |
+| **Visualize** | The calculations to chart: `COUNT`, `P90` of a duration, `COUNT DISTINCT` of a user id… Each gets its own chart |
+| **Filter** | Keeps the events that match. Filters combine with AND or OR, and can be grouped |
+| **Search** | Full-text search over every field, with match case and regular expressions |
+| **Group by** | Splits the results into one series per value, such as one line per service |
+| **Order by** | Sorts the groups, by a calculation or a key |
+
+Press **Run query** or <kbd>⌘</kbd> <kbd>Enter</kbd>. The eraser in the builder's header clears the query and goes back to the suggestions; so does clicking **Explorer** in the breadcrumb.
+
+Keys complete as you type, from the keys seen in the time range, and so do their values. See [Events and fields](/concepts/events) for what's there, and the [query reference](/query) for every operator.
+
+## Read the results
+
+The same query reads five ways. Switch with the tabs above the results:
+
+| Tab | Shows |
+| --- | --- |
+| **Visualisation** | A chart per calculation, and a table of the groups. A `HEATMAP` calculation draws a [heatmap](/explore/outliers) |
+| **Requests** | The events of each request, grouped by `$metadata.requestId`. See [Traces and requests](/explore/traces#requests) |
+| **Traces** | One row per trace: its root span, services, span count, errors and duration |
+| **Patterns** | The most frequent messages and errors, with their variable parts masked. See [Patterns](/explore/patterns) |
+| **Raw data** | The matching events, newest first. Click one to read all its fields |
+
+On a chart, hover a line to bring it forward and dim the rest, in the tooltip and the legend too. Hover a row of the table to find its line. Drag across a chart to zoom into that time range.
+
+In **Raw data**, each value in an event has a menu that filters on it, excludes it, groups by it or charts it.
+
+## Time range
+
+The picker at the top right sets the range: the last 15 minutes up to 31 days, or any absolute range. The range you pick is kept as you move between pages. The refresh button runs the query again.
+
+:::tip[Short windows are fast]
+Charts read the [fast path](/concepts/storage#the-fast-path) and stay fast over long ranges. Raw data, traces and search read the lake: start with the last hour and widen it.
+:::
+
+## Share
+
+**Share** at the top right copies a link to the query. A **snapshot** freezes the results instead, so the link shows the same thing even after the data has changed or expired. See [Snapshots](/monitor/snapshots).

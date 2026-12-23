@@ -1,0 +1,58 @@
+---
+title: "Audit trail"
+description: "Every action anyone takes in a workspace, and every action Loglane takes on its own, is an event in the loglane-audit dataset."
+---
+
+Every action in a workspace is recorded as an event: someone creating a dashboard, an API key being revoked, an agent running a query over MCP, an alert rule opening an incident. The events go to the workspace's own **`loglane-audit`** dataset, so you search, chart and alert on them like any other telemetry.
+
+## Finding events
+
+Open **Settings → Audit log**: it opens the explorer on the workspace's audit trail, the `loglane-audit` dataset, where you filter, chart and alert as anywhere else. The audit trail is kept apart from your telemetry: it isn't listed with your datasets, queries over all datasets leave it out, and its errors don't become [issues](/monitor/issues). Over the API or MCP, name the `loglane-audit` dataset to read it.
+
+Each event's `message` is who did it and what happened, such as `ada@example.com dashboard.deleted`, and its fields say the rest:
+
+| Field | What it holds |
+| --- | --- |
+| `event.type` | What happened, as `<resource>.<past-tense verb>`: `api_key.created`, `incident.opened` |
+| `event.origin` | Where it came from: `web`, `api`, `cli`, `mcp`, `oauth`, `public` (a public link), or `system:alerts`, `system:ingest`, `system:cron` for Loglane's own work |
+| `actor.type` | `user`, `api_key`, `anonymous` (someone opening a public link) or `system` |
+| `actor.id`, `actor.email` | The person, or the API key (`actor.userId` is the person who made it) |
+| `resource.type`, `resource.id` | What it happened to: `dashboard` and its id |
+| `context.clientIp`, `context.country`, `context.userAgent` | Where the request came from |
+| `data.*` | The resource as it was after the action, and for updates the names of the fields that changed (`data.changes`) |
+| `level` | `warn` for refused sign-ins and agent tool calls, `error` for failed notifications, evaluations and retention runs |
+
+For example, `event.type = "api_key.created"` lists every API key made, and who made it. An alert on `event.type = "user.login_failed"` grouped by `context.clientIp` warns you about password guessing.
+
+Events reach the dataset within about ten seconds. Secret scrubbing, rules and retention apply to it as to any dataset.
+
+## What is recorded
+
+| Area | Events |
+| --- | --- |
+| Accounts | `user.created`, `user.updated`, `user.deleted`, `user.email_verified`, `user.verification_code_sent`, `user.logged_in`, `user.login_failed`, `user.logged_out`, `user.password_reset_requested`, `user.password_reset`, `user.identity_linked`, `user.session_activity_recorded`, `session.created`, `session.deleted` |
+| Workspace | `workspace.created`, `workspace.updated`, `workspace.deleted`, `workspace.visited`, `workspace.first_telemetry_received`, `workspace_avatar.updated`, `workspace_avatar.deleted`, `workspace_domain.claimed`, `workspace_domain.released` |
+| Members | `workspace_member.created`, `workspace_member.updated`, `workspace_member.deleted`, `invite.created`, `invite.deleted`, `invite.accepted`, `invite.link_resolved` |
+| Keys and tokens | `api_key.created`, `api_key.updated`, `api_key.deleted`, `telemetry_token.created`, `telemetry_token.updated`, `telemetry_token.deleted` |
+| Library | `saved_query.created`, `saved_query.updated`, `saved_query.deleted`, `dashboard.created`, `dashboard.updated`, `dashboard.deleted`, `dashboard_share.created`, `dashboard_share.updated`, `dashboard_share.rotated`, `dashboard_share.deleted`, `dashboard_share.viewed`, `query_snapshot.created`, `query_snapshot.updated`, `query_snapshot.deleted`, `query_snapshot.viewed` |
+| Telemetry | `dataset.created`, `dataset.updated`, `dataset.deleted`, `marker.created`, `marker.updated`, `marker.deleted`, `issue.detected`, `issue.updated`, `issue.resolved`, `issue.archived`, `issue.reopened`, `telemetry.query_executed`, `retention_run.completed`, `retention_run.failed` |
+| Alerts | `alert_rule.created`, `alert_rule.updated`, `alert_rule.deleted`, `alert_rule.previewed`, `alert_rule.evaluated`, `heartbeat.created`, `heartbeat.updated`, `heartbeat.deleted`, `heartbeat.checked`, `destination.created`, `destination.updated`, `destination.deleted`, `incident.opened`, `incident.acknowledged`, `incident.resolved`, `alert_notification.sent`, `alert_notification.failed` |
+| Clients | `page.viewed`, `cli.command_received`, `cli_session.created`, `cli_session.approved`, `cli_session.denied`, `cli_session.token_issued`, `mcp_session.created`, `mcp_tool.executed`, `mcp_tool.denied` |
+
+Secrets never appear in an event: not API key or ingest token secrets, invite and public link tokens, passwords, sign-in codes or webhook secrets. The app reports page paths without their query string, and the CLI reports the names of the flags you passed, never their values. Set `DO_NOT_TRACK=1` to stop the CLI reporting its commands.
+
+A few events belong to no workspace, such as a sign-in with an unknown email or the daily retention run. They aren't in any workspace's trail.
+
+## Product analytics
+
+Self-hosted Loglane sends nothing to Polylane: your events stay in your Cloudflare account.
+
+Loglane Cloud, which Polylane runs, also copies a reduced form of each event to Polylane's own analytics, which shows how Loglane is used so we can improve it. The copy is built from an allow list, and anything not on it is dropped. It keeps Loglane's own ids (workspace, user, dashboard and so on), the event type and origin, enums such as a destination's kind or a member's position, counts, durations, flags, timestamps, the names of fields that changed, the request's country and the build that sent it. Names, emails, IP addresses, cities, user agents, queries, titles, descriptions, services, datasets, paths, messages and URLs are never in it.
+
+## Account emails
+
+Loglane Cloud keeps your name and email address with your account. Polylane, which runs it, uses them to write to you: a welcome, a reminder or two while you set up, and a note to a workspace's owner and admins when someone joins. They are also in Polylane's customer records. You aren't signed up for a newsletter, and every reminder has a link to stop them.
+
+## How it works
+
+Each worker sends its events to the `loglane-internal-events` queue as it acts. The `loglane-ingest` worker reads the queue in batches of up to 100 and writes each workspace's events to its `loglane-audit` dataset through the same processing as any events you send. A batch that can't be written is retried, up to five times.

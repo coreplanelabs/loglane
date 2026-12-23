@@ -1,0 +1,40 @@
+---
+// The footer's theme switch: System, Light, Dark. System clears the stored choice, so the head script in Base.astro follows the OS
+// again; Light and Dark store it. It repaints on "themechange".
+import Icon from "./Icon.astro";
+
+const options = [
+  { value: "system", label: "System theme", icon: "monitor" },
+  { value: "light", label: "Light theme", icon: "sun" },
+  { value: "dark", label: "Dark theme", icon: "moon" },
+] as const;
+---
+<div data-theme-switch role="group" aria-label="Theme" class="inline-flex items-center border border-line">
+  {options.map((option) => (
+    <button
+      type="button"
+      data-theme-value={option.value}
+      aria-label={option.label}
+      title={option.label}
+      aria-pressed="false"
+      class="grid size-8 place-items-center text-dimmed transition-colors hover:text-highlighted aria-pressed:bg-elevated aria-pressed:text-highlighted"
+    >
+      <Icon name={option.icon} class="size-3.5" />
+    </button>
+  ))}
+</div>
+
+<script>
+  import { setTheme, storedTheme } from "../theme";
+
+  for (const group of document.querySelectorAll<HTMLElement>("[data-theme-switch]")) {
+    const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-theme-value]")];
+    const paint = () => {
+      const choice = storedTheme() ?? "system";
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.themeValue === choice));
+    };
+    paint();
+    window.addEventListener("themechange", paint);
+    for (const button of buttons) button.addEventListener("click", () => setTheme(button.dataset.themeValue === "system" ? null : (button.dataset.themeValue ?? "light")));
+  }
+</script>

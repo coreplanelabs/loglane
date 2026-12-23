@@ -1,0 +1,29 @@
+---
+title: "Ingest tokens and API keys"
+description: "Two kinds of credential: ingest tokens send data, API keys read and change everything else."
+---
+
+Loglane has two kinds of credential, and neither can do the other's job. Both belong to one [workspace](/concepts/workspaces).
+
+| | Ingest token | API key |
+| --- | --- | --- |
+| Starts with | `lli_` | `llk_` |
+| Created in | **Settings → Ingest tokens** | **Settings → API keys**, by `loglane login`, or with a workspace created through the API |
+| Belongs to | A workspace: its events land there | A workspace, and the person who made it |
+| Can | Send events | Read and change what its maker can in its workspace, within its scopes, on `/api/v1/*` and `/mcp` |
+| Can't | Read anything | Send events, reach another workspace, or manage API keys |
+| Sent as | `x-loglane-token`, `Authorization: Bearer`, or the `loglane-token` query parameter | `Authorization: Bearer llk_…` |
+
+Only a SHA-256 hash of each token and key is stored: the secret is shown once, when it's created. A revoked token stops working within a minute. Each key records when it was last used.
+
+## API keys act as you
+
+An API key acts as the person who made it, in the workspace it was made in. When you create one you can narrow its scopes (say, `telemetry:read` and `dashboards:read` only); it can never hold a scope you don't. Whatever it creates is recorded as yours. If you leave the workspace, or your position changes, the key follows: it can do no more than you can.
+
+Creating a workspace through the API (`POST /api/v1/workspaces`) returns an API key for it in `apiKey`, with all the owner's scopes, so an agent that sets Loglane up can go on without a browser. Send `createApiKey: false` to get none. A workspace created in the app has no key until you make one.
+
+Members see and revoke their own keys; admins and the owner see and revoke everyone's in the workspace.
+
+Each ingest token is rate limited to 10,000 requests a minute by default. Change it with `tokenRateLimitPerMinute` in `loglane.config.json`.
+
+Signing in to the app itself is covered in [Authentication](/self-host/authentication).
