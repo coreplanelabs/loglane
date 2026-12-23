@@ -4,6 +4,7 @@
 #   LOGLANE_CONFIG        secret: the contents of loglane.config.json
 #   LOGLANE_API_KEY       secret: an API key that can write markers
 #   LOGLANE_WORKSPACE     variable: the id of that key's workspace
+# The Cloudflare account holds two OpenTelemetry destinations, `loglane-self-traces` and `loglane-self-logs`.
 name: Deploy
 
 on:
@@ -52,7 +53,9 @@ jobs:
             echo "::error::Add CLOUDFLARE_API_TOKEN and LOGLANE_CONFIG to the production environment."
             exit 1
           fi
-          printf '%s' "$LOGLANE_CONFIG" > loglane.config.json
+          # Loglane Cloud's own traces and logs go to destinations of their own, whose headers name the `loglane` dataset.
+          printf '%s' "$LOGLANE_CONFIG" |
+            jq '.openTelemetry += { tracesDestination: "loglane-self-traces", logsDestination: "loglane-self-logs" }' > loglane.config.json
           echo "CLOUDFLARE_ACCOUNT_ID=$(jq -er .accountId loglane.config.json)" >> "$GITHUB_ENV"
 
       - name: Build loglane.dev
