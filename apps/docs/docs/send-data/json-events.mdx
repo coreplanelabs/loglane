@@ -1,0 +1,95 @@
+---
+title: "JSON events"
+description: "Send structured events with one POST, from anything that can make an HTTP request."
+sidebar:
+  icon: braces
+---
+
+When there's no OpenTelemetry SDK for your runtime, or you only want logs, `POST` JSON to the events endpoint.
+
+```bash
+curl https://events.logs.example.com/v1/prod/checkout \
+  -H "x-loglane-token: lli_..." \
+  -d '[{"level":"error","message":"payment declined","user.id":42,"duration":120}]'
+```
+
+## The request
+
+| Part | Value |
+| --- | --- |
+| Path | `/v1/<dataset>/<service>`. The service can go in an `x-loglane-service` header instead |
+| Token | `x-loglane-token: lli_…`, `Authorization: Bearer lli_…`, or `?loglane-token=lli_…` |
+| Body | A JSON array of events, a single object, or a line of text. It can be compressed: `Content-Encoding: gzip` or `deflate` |
+
+Each event can have any fields. Nested objects are flattened with dots: `{"user":{"id":42}}` becomes `user.id`.
+
+An accepted request answers `202`. Events whose timestamp is more than two days away from now are left out, and the response says how many in `rejected`.
+
+## Recognised fields
+
+Loglane fills the [metadata fields](/concepts/events#metadata-fields) from the first of these it finds in each event:
+
+| Metadata | Fields |
+| --- | --- |
+| Timestamp | `timestamp`, `@timestamp`, `date`, `datetime`, `ts`, `time`. An ISO 8601 date, or an epoch in seconds, milliseconds, microseconds or nanoseconds. Otherwise, when it arrives |
+| `$metadata.message` | `message`, `msg`, `log`, `content`, `data.message`… |
+| `$metadata.level` | `level`, `lvl`, `logLevel`, `log_level`, `log.level`… |
+| `$metadata.error` | `error`, `error.message`, `err`, `e`… |
+| `$metadata.duration` | `duration`, `durationMS`, `responseTime` (milliseconds) |
+| `$metadata.traceId` | `trace_id`, `traceId`, `trace.id`… |
+| `$metadata.requestId` | `request_id`, `requestId`, `reqId`, `aws_request_id`… |
+| `$metadata.statusCode` | `statusCode`, `status_code`, `http.status_code` |
+| `$metadata.environment` | `deployment.environment.name`, `deployment.environment`, `environment`, `env` |
+| `$metadata.version` | `service.version`, `version`, `app.version`, `release` |
+
+A level of `error`, `err`, `fatal` or `critical` makes the event an error, and it feeds [Issues](/monitor/issues).
+
+:::warning
+Don't send a field named `$metadata`, or an object under that name. Loglane fills `$metadata.*` itself, and the query builder reads that prefix as its own fields, so values you send under it are hard to query and can be mistaken for Loglane's. Put your own fields at the top level, or under a name of your own such as `app`.
+:::
+
+## Group logs by request
+
+Add a `requestId` field to every log and event of one request, and Loglane groups them: the [Requests](/explore/traces#requests) tab shows each request with all of its logs in order, and `$metadata.requestId` filters and groups by it in queries.
+
+In an Express server, make one id per request in a middleware and add it to every log:
+
+```javascript
+import crypto from "node:crypto";
+import express from "express";
+
+const app = express();
+
+app.use((req, res, next) => {
+  // One id per request, shared by every log it writes
+  req.requestId = crypto.randomUUID();
+  next();
+});
+
+app.get("/orders/:id", (req, res) => {
+  console.log(JSON.stringify({ message: "Fetching order", orderId: req.params.id, requestId: req.requestId }));
+  // ...
+});
+```
+
+:::tip
+Most loggers can add the field for you. With pino, `req.log = logger.child({ requestId })` in the middleware puts it on every log of the request.
+:::
+
+:::note
+The id doesn't have to come from an HTTP request. Use the same field to group the logs of a background job, a queue message or a build: anything you want to read as one unit.
+:::
+
+Loglane also reads `request_id`, `reqId`, `aws_request_id` and the other names in [recognised fields](#recognised-fields), so logs from AWS Lambda, API Gateway and Cloudflare Workers are grouped without any change. Services sending OpenTelemetry are grouped by trace instead: see [Traces](/explore/traces#traces).
+
+## Log shippers
+
+Point a log shipper's HTTP output at the events endpoint. Loglane recognises the payload from the user agent, or from a `loglane-data-source` header:
+
+| Shipper | `loglane-data-source` |
+| --- | --- |
+| Vector | Recognised from its user agent, or `vector` |
+| Fluent Bit on Kubernetes | `fluent/k8s` |
+| Fluent Bit on ECS | `fluent/ecs-logs` |
+| Fluent Bit on Docker | `fluent/docker` |
+| Syslog | `syslog` |

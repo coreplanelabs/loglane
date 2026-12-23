@@ -1,0 +1,30 @@
+---
+title: "Storage and retention"
+description: "Where Loglane keeps your events, which queries read which store, and how long data is kept."
+---
+
+Loglane writes every event to two stores on your account, and each query reads the one that answers it best.
+
+## The lake
+
+Every event is stored in full in an **Apache Iceberg table in R2** (Basin Catalog), carried there by Basin Pipelines and queried with Basin SQL. The table is partitioned by ingest day. Each row carries the `workspaceId` of the ingest token that sent it, and every query filters on it first.
+
+Event lists, traces, full-text search, patterns, outliers and the service map read the lake. They're slower over long windows: start with the last hour.
+
+## The fast path
+
+Each event's fixed fields (service, level, message, error, span name, path, status, duration and the span keys) also go to **Analytics Engine**, indexed by workspace. It's sampled to at most 200 points per ingest request, keeping every service and operation, and counts are weighted back to the true totals.
+
+Charts, counts, percentiles, the services pages and alert checks run on the fast path, in milliseconds.
+
+## Retention
+
+Every day at 04:17 UTC, a container deletes everything ingested before the retention cutoff: 30 days by default. The period is the deployment's, the same for every workspace. Whole Parquet files are dropped and nothing is rewritten. Each run is listed in **Settings → General**.
+
+To change the period, set `retentionDays` in `loglane.config.json` and run `loglane deploy`.
+
+Analytics Engine keeps data for three months and can't delete from it, so fast-path queries never start before the retention cutoff, and windows older than three months read the lake.
+
+:::tip[Keep a view past retention]
+A [snapshot](/monitor/snapshots) freezes a query's results behind a link and is kept until the link expires, even after the events are gone.
+:::

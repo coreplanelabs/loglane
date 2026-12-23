@@ -1,0 +1,30 @@
+{
+  "name": "@loglane/logos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Product and technology logos for the Loglane trace views, as Vue components",
+  "exports": {
+    ".": "./index.ts",
+    "./names": "./names.ts",
+    "./svg": "./svg.ts"
+  },
+  "files": [
+    "assets",
+    "index.ts",
+    "names.ts",
+    "svg.ts"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "names": "bun build-names.mjs"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "vue": "3.5.44"
+  },
+  "sideEffects": false
+}

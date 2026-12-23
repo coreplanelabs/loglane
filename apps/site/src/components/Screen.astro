@@ -1,0 +1,11 @@
+---
+// A screenshot of one view of the app, in the theme the site is showing. The app's own toolbar is cropped off, because
+// its buttons looked like this page's. Captured at a 1285px-wide layout and 2.3x, so the UI shows at about its real size
+// and stays sharp on high-density screens.
+const { name, alt, class: className = "" } = Astro.props as { name: string; alt: string; class?: string };
+const img = "block h-auto w-full";
+---
+<div class={className}>
+  <img src={`/screens/light/${name}.webp`} alt={alt} width="2962" height="1410" class:list={[img, "dark:hidden"]} loading="lazy" decoding="async" />
+  <img src={`/screens/dark/${name}.webp`} alt={alt} width="2962" height="1410" class:list={[img, "hidden dark:block"]} loading="lazy" decoding="async" />
+</div>

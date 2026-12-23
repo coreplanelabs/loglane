@@ -1,0 +1,11 @@
+{
+  // Nuxt's generated projects do the type checking. The paths only teach Bun's test runner Nuxt's aliases.
+  "compilerOptions": { "paths": { "~/*": ["./app/*"], "~~/*": ["./*"] } },
+  "files": [],
+  "references": [
+    { "path": "./.nuxt/tsconfig.app.json" },
+    { "path": "./.nuxt/tsconfig.server.json" },
+    { "path": "./.nuxt/tsconfig.shared.json" },
+    { "path": "./.nuxt/tsconfig.node.json" }
+  ]
+}

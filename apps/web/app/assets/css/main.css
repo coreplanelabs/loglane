@@ -1,0 +1,151 @@
+@import "tailwindcss" theme(static);
+@import "@nuxt/ui";
+@import "./theme.css";
+
+@source "../../../../../packages/logos/index.ts";
+
+@theme static {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --container-8xl: 90rem;
+  /* A spring with a slight overshoot (stiffness 380, damping 24), sampled over the 500ms it takes to settle. */
+  --ease-spring: linear(0, 0.071, 0.235, 0.434, 0.628, 0.794, 0.92, 1.007, 1.059, 1.082, 1.085, 1.076, 1.061, 1.043, 1.027, 1.014, 1.004, 0.998, 0.994, 0.993, 0.993, 0.994, 0.995, 0.997, 1);
+}
+
+/* --ui-brand is the logo's orange. On white it is too light for text (3.2:1), so primary steps down to ember-700 in
+   light mode; in dark mode both are the dark logo's orange. Orange is the brand, never a status: what is healthy is
+   --ui-success, because orange beside --ui-error would not read apart.
+   --ui-data draws values that have no color of their own: the bar under a number, a sparkline. It is green, so a
+   table of bars does not look like a column of warnings, or of things to click. */
+:root {
+  --ui-container: var(--container-8xl);
+  --ui-brand: #eb6834;
+  --ui-primary: var(--ui-color-primary-700);
+  --ui-data: oklch(52.1% 0.165 144.75);
+  --ui-success: var(--ui-color-success-700);
+  --ui-info: var(--ui-color-info-600);
+  --ui-warning: var(--ui-color-warning-700);
+  --ui-error: var(--ui-color-error-600);
+  --ui-bg-header: var(--ui-color-neutral-50);
+  --ui-bg-canvas: var(--ui-color-neutral-50);
+  /* A surface raised off the page: the sidebar, a side panel over the diagram. */
+  --ui-bg-raised: #FCFCFC;
+  --ui-bg-hover: var(--ui-color-neutral-100);
+  --ui-header-height: 44px;
+}
+
+/* A control shows that it is interactive with its hover state, not a hand cursor. Only a text link keeps the hand. */
+@layer base {
+  a,
+  button,
+  [role="button"],
+  label,
+  summary {
+    @apply cursor-default;
+  }
+
+  :is(a, button, [role="button"]):is(.underline, .hover\:underline),
+  p a {
+    @apply cursor-pointer;
+  }
+
+  :is(button, [role="button"]):disabled {
+    @apply cursor-not-allowed;
+  }
+}
+
+.vue-flow .vue-flow__edge,
+.vjs-tree .vjs-tree-brackets {
+  cursor: default;
+}
+
+.dark {
+  --ui-brand: #ff7d47;
+  --ui-primary: var(--ui-brand);
+  --ui-data: oklch(84.6% 0.24 145.43);
+  --ui-secondary: var(--ui-color-secondary-500);
+  --ui-success: var(--ui-color-success-500);
+  --ui-info: var(--ui-color-info-500);
+  --ui-warning: var(--ui-color-warning-500);
+  --ui-error: var(--ui-color-error-500);
+  --ui-bg: var(--ui-color-neutral-950);
+  --ui-bg-canvas: var(--ui-bg);
+  --ui-bg-header: var(--ui-color-neutral-900);
+  --ui-bg-raised: var(--ui-color-neutral-900);
+  --ui-bg-hover: var(--ui-color-neutral-900);
+  --ui-bg-elevated: var(--ui-color-neutral-900);
+}
+
+/* A raised surface: the sidebar, the query builder, a side panel over the diagram. Its edge is a separate class
+   (shadow-hairline, or hairline-over). In dark mode what sits on it moves one step up. */
+@utility raised-surface {
+  background-color: var(--ui-bg-raised);
+  &:where(.dark, .dark *) > * {
+    --ui-bg-elevated: var(--ui-color-neutral-800);
+    --ui-bg-hover: var(--ui-color-neutral-800);
+    --accent: var(--ui-color-neutral-800);
+    --secondary: var(--ui-color-neutral-800);
+    --muted: var(--ui-color-neutral-700);
+  }
+}
+
+/* The hairline edge drawn over a surface's content rather than under it. The surface must be positioned. */
+@utility hairline-over {
+  @apply after:pointer-events-none after:absolute after:inset-0 after:z-50 after:rounded-[inherit] after:shadow-hairline;
+}
+
+:root {
+  --vis-tooltip-padding: 0px;
+  --vis-axis-grid-color: rgba(0, 0, 0, 0.1) !important;
+  --vis-tooltip-background-color: #ffffff !important;
+  --vis-tooltip-border-color: rgba(0, 0, 0, 0.15) !important;
+  --vis-tooltip-text-color: rgba(0, 0, 0, 0.6) !important;
+  --vis-axis-tick-label-color: rgba(0, 0, 0, 0.6) !important;
+  --vis-legend-label-color: rgba(0, 0, 0, 0.75) !important;
+  --vis-axis-label-color: rgba(0, 0, 0, 0.6) !important;
+  --vis-dark-axis-grid-color: rgba(255, 255, 255, 0.1) !important;
+  --vis-dark-tooltip-background-color: #222326 !important;
+  --vis-dark-tooltip-border-color: none !important;
+  --vis-dark-tooltip-text-color: rgba(255, 255, 255, 0.5) !important;
+  --vis-dark-axis-tick-label-color: rgba(255, 255, 255, 0.5) !important;
+  --vis-dark-legend-label-color: rgba(255, 255, 255, 0.75) !important;
+  --vis-dark-axis-label-color: rgba(255, 255, 255, 0.5) !important;
+}
+
+/* unovis reads its --vis-dark-* values only under its own .theme-dark class; the app marks dark mode with
+   .dark, so the dark values are set on the ordinary variables here. */
+.dark {
+  --vis-axis-grid-color: rgba(255, 255, 255, 0.08) !important;
+  --vis-axis-domain-color: rgba(255, 255, 255, 0.3) !important;
+  --vis-axis-tick-color: rgba(255, 255, 255, 0.3) !important;
+  --vis-axis-tick-label-color: rgba(255, 255, 255, 0.55) !important;
+  --vis-axis-label-color: rgba(255, 255, 255, 0.55) !important;
+  --vis-legend-label-color: rgba(255, 255, 255, 0.75) !important;
+  --vis-tooltip-background-color: #222326 !important;
+  --vis-tooltip-border-color: rgba(255, 255, 255, 0.1) !important;
+  --vis-tooltip-text-color: rgba(255, 255, 255, 0.7) !important;
+  --vis-crosshair-line-stroke-color: rgba(255, 255, 255, 0.4) !important;
+  --vis-crosshair-circle-stroke-color: #16171a !important;
+}
+
+/* Horizontally scrollable tab bars: hides the scrollbar, swipeable on mobile. */
+.tabs-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  }
+
+  .dark * {
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+  }
+}

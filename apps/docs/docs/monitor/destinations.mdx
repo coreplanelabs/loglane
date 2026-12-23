@@ -1,0 +1,42 @@
+---
+title: "Destinations"
+description: "Send incidents to Slack, Discord, any webhook or email, and verify webhook signatures."
+sidebar:
+  icon: megaphone
+---
+
+A destination is where alerts go. Create them in **Settings → Destinations**, then pick them on each alert rule and heartbeat. **Send test** checks one.
+
+| Type | Setup |
+| --- | --- |
+| **Slack** | A Slack incoming webhook URL |
+| **Discord** | A Discord webhook URL |
+| **Webhook** | Any URL that takes a JSON `POST` |
+| **Email** | An address. Needs Cloudflare Email Service, see below |
+
+URLs and signing secrets are encrypted at rest. Each send is tried up to 3 times.
+
+## Webhooks
+
+A webhook receives a JSON `POST` with these headers:
+
+| Header | Value |
+| --- | --- |
+| `x-loglane-event` | `incident.opened`, `incident.renotified`, `incident.resolved` or `test` |
+| `x-loglane-delivery` | A stable id for the delivery. Use it to drop duplicates |
+| `x-loglane-signature` | The hex HMAC-SHA256 of the raw body, keyed with the destination's signing secret |
+
+The signing secret is shown once, when the destination is created. Check the signature before trusting a delivery:
+
+```ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function verify(rawBody: string, signature: string, secret: string): boolean {
+  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
+  return expected.length === signature.length && timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+}
+```
+
+## Email
+
+Email needs Cloudflare Email Service: add a `send_email` binding named `EMAIL` to the api worker and onboard a sender domain. Mail comes from `alerts@<domain>` unless you set `ALERTS_EMAIL_FROM`. Without the binding, email destinations are unavailable.

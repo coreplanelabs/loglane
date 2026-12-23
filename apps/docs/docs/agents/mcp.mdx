@@ -1,0 +1,88 @@
+---
+title: "MCP server"
+description: "Give coding agents the whole Loglane API as tools, read-only by default."
+sidebar:
+  icon: plug
+---
+
+Every deployment serves an MCP server at `https://<domain>/mcp`, over Streamable HTTP. It is the whole REST API, so an agent can do anything the app can: query telemetry, read issues and incidents, and, when you allow it, build dashboards, alerts and markers.
+
+## Connect
+
+Create an API key (`llk_…`) in **Settings → API keys**, then add the server to your agent:
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude mcp add --scope user --transport http loglane https://logs.example.com/mcp \
+      --header "Authorization: Bearer llk_..."
+    ```
+  </Tab>
+  <Tab title="Cursor, Codex and others">
+    ```json
+    {
+      "mcpServers": {
+        "loglane": {
+          "url": "https://logs.example.com/mcp",
+          "headers": { "Authorization": "Bearer llk_..." }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+Install the [skills](/agents/skills) too: they teach the agent the query model and how to investigate.
+
+## Workspaces
+
+An API key belongs to one [workspace](/concepts/workspaces), and that's the MCP session's workspace: tools fill in the `workspaceId` path parameter when the agent leaves it out, and refuse any other workspace.
+
+Connecting with a signed-in session instead of a key, pick the workspace in the URL, by id or slug: `https://logs.example.com/mcp?workspace=acme`. Without it, the agent lists your workspaces with `workspacesList` and names one (id or slug) in each call.
+
+## Read-only by default
+
+Every session is read-only: an operation that changes something is refused, and the refusal says so. To let the agent create and change saved queries, dashboards, alert rules, markers and the rest, send one more header:
+
+```json
+"headers": { "Authorization": "Bearer llk_...", "x-loglane-allow-writes": "true" }
+```
+
+Every call goes through the API with the agent's own key, so it can't do more than the key can: what its maker can do in its workspace, within its scopes.
+
+## Tools
+
+Every operation of the [API](/api) is a tool, named from its operation id: `telemetryQuery`, `servicesList`, `issuesList`, `dashboardsCreate`, `alertsRulesCreate`, `markersCreate`… Rather than list them all, the server offers five tools to reach them:
+
+| Tool | What it does |
+| --- | --- |
+| `searchTools` | Finds tools by keyword, with their input schemas |
+| `runTool` | Runs one tool. Path and query parameters by name, the request body under `body` |
+| `runCode` | Runs a function where every tool is `await tools.<name>(params)`. Keeps intermediate results out of the conversation |
+| `search` | Runs code over the OpenAPI document |
+| `execute` | Runs code that calls any operation with `codemode.request({ method, path, query, body })` |
+
+```ts
+// What runCode runs: the services with the most errors in the last hour.
+async () => {
+  const now = Date.now();
+  const result = await tools.telemetryQuery({
+    body: {
+      view: "calculations",
+      timeframe: { from: now - 3_600_000, to: now },
+      parameters: {
+        filters: [{ key: "$metadata.level", operation: "eq", type: "string", value: "error" }],
+        calculations: [{ operator: "count" }],
+        groupBys: [{ type: "string", value: "$metadata.service" }],
+      },
+    },
+  });
+  return result.calculations?.[0]?.aggregates;
+};
+```
+
+## Code mode
+
+`runCode`, `search` and `execute` run code in a Cloudflare Dynamic Worker with no network access: its only way out is the API. Each call starts one Dynamic Worker. Workers Paid includes 1,000 a month, then each costs $0.002. `searchTools` and `runTool` start none.
+
+If the code tools say code mode isn't set up, the api worker lacks its `LOADER` binding: `searchTools` and `runTool` still work.

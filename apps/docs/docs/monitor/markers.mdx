@@ -1,0 +1,43 @@
+---
+title: "Markers"
+description: "Record deploys, releases and incidents, and see every chart split at the moment they happened."
+sidebar:
+  icon: git-commit-horizontal
+---
+
+A marker records something that happened: a deploy, a release, an incident, a config change. Markers are drawn on every time chart, in the Explorer, dashboards, services, metrics and issues: a point is a dashed line, a range a shaded band. Hover one for its details.
+
+## From CI
+
+Send one after each deploy. With the [CLI](/agents/cli), in GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel the marker picks up the run's link, commit, ref, repository and actor:
+
+```bash
+LOGLANE_URL=https://logs.example.com LOGLANE_API_KEY=llk_... \
+  loglane markers create --name "Deploy api $GITHUB_SHA" --type deployment --service api
+```
+
+Or with the API:
+
+```bash
+curl -X POST https://logs.example.com/api/v1/markers/ws_... \
+  -H "Authorization: Bearer llk_..." -H "content-type: application/json" \
+  -d '{"name":"Deploy api v42","type":"deployment","service":"api","environment":"production",
+       "release":"v42","repository":"acme/api","commit":"'"$GITHUB_SHA"'","status":"succeeded"}'
+```
+
+Only `name` is required. `startTime` defaults to now; give an `endTime` to make it a range. Both take epoch milliseconds or an ISO 8601 date.
+
+| Field | What |
+| --- | --- |
+| `name` | What happened |
+| `type` | Such as `deployment`, `incident`, `config` |
+| `service` | The service it's about. A service's charts show its own markers and those that name no service |
+| `environment`, `release`, `repository`, `commit`, `ref`, `author` | A deploy's details |
+| `status` | `in_progress`, `succeeded`, `failed` or `rolled_back` |
+| `tags`, `metadata`, `url`, `description` | Anything else |
+
+## A deploy's impact
+
+Open a marker for its panel: requests, error rate and p90 latency before and after, compared with the previous marker of the same service and environment, and the issues and incidents that followed.
+
+Create, edit and delete markers on the **Markers** page.

@@ -1,0 +1,76 @@
+---
+title: "Set up with a coding agent"
+description: "One prompt that has Claude Code, Cursor or Codex instrument your project and connect itself to Loglane."
+sidebar:
+  icon: bot
+---
+
+The fastest way to get a real project sending telemetry is to ask a coding agent to do it. Loglane writes the prompt for you, with your endpoints and keys filled in.
+
+<Steps>
+  <Step title="Open Send data">
+    In Explorer, open the **⋯** menu and choose **Send data**, then pick **Agent**. The prompt carries your ingest endpoints, an ingest token and an API key for the MCP server.
+  </Step>
+  <Step title="Paste it into your agent">
+    Copy the prompt into Claude Code, Cursor, Codex or any other coding agent, in the project you want to instrument.
+  </Step>
+  <Step title="Review the diff">
+    The agent stops before committing and tells you how to see the events.
+  </Step>
+</Steps>
+
+## Start without an account
+
+On Loglane Cloud, the agent can sign you up too. Paste this:
+
+```text
+Set up Loglane for me, following https://loglane.dev/auth.md: sign me up, create my workspace, connect yourself to its MCP server and send this project's telemetry to it.
+```
+
+It asks for your email address, the code Loglane sends you and a name for the workspace. Creating the workspace gives the agent its own API key, so you never copy one. If you already have an account, you approve the agent in your browser instead.
+
+[auth.md](https://loglane.dev/auth.md) lists every request the agent makes. It works on your own deployment too, with your domain in place of `console.loglane.dev`.
+
+## What the agent does
+
+1. Installs the [Loglane skills](/agents/skills), which teach it the query model and how to instrument a project.
+2. Adds the [MCP server](/agents/mcp) to its user-level configuration, so it can query your telemetry.
+3. Finds the project's services and their languages, adds the official OpenTelemetry SDK and auto-instrumentation, and sets the exporter's environment variables. Where no SDK works, it sends structured JSON logs instead.
+4. Starts the service, sends it a request, and checks through the MCP server that the events arrived.
+
+The prompt tells the agent to keep the token and key in the project's existing environment file or secret store, never in a committed file, and to ask before changing any dependency that isn't for telemetry.
+
+## Do it by hand
+
+To set up only the agent's access to Loglane, without instrumenting anything:
+
+<Tabs>
+  <Tab title="Claude Code">
+    ```bash
+    claude plugin marketplace add coreplanelabs/loglane
+    claude plugin install loglane@loglane
+    claude mcp add --scope user --transport http loglane https://logs.example.com/mcp \
+      --header "Authorization: Bearer llk_..."
+    ```
+  </Tab>
+  <Tab title="Other agents">
+    ```bash
+    npx skills add coreplanelabs/loglane
+    ```
+
+    Then add the MCP server to the agent's configuration:
+
+    ```json
+    {
+      "mcpServers": {
+        "loglane": {
+          "url": "https://logs.example.com/mcp",
+          "headers": { "Authorization": "Bearer llk_..." }
+        }
+      }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+Create the API key (`llk_…`) in **Settings → API keys**. It belongs to the workspace you create it in, and the agent sees only that workspace.

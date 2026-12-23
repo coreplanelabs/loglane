@@ -1,0 +1,45 @@
+---
+title: "Ingest rules and scrubbing"
+description: "Drop, sample, mask, remove or extract before events are stored, and scrub secrets."
+sidebar:
+  icon: filter
+---
+
+Each [dataset](/concepts/datasets) can change events before they're stored: cut noise and cost, and keep secrets out. Open **Settings → Datasets** and pick one.
+
+## Ingest rules
+
+Rules run in order on every event. A rule has **conditions**, which must all match, and one **action**.
+
+Conditions test the service, type, level, message, span name or any attribute, with: is, is one of, contains, starts with, matches a regex, exists, and more.
+
+| Action | What it does |
+| --- | --- |
+| **Drop** | The event isn't stored |
+| **Keep a sample** | Keeps one in N. Whole traces are kept or dropped together, and counts are scaled back up so charts stay true |
+| **Mask** | Replaces the values of the named attributes. `*` matches anything, as in `http.request.header.*` |
+| **Remove** | Deletes the named attributes |
+| **Extract** | Runs a regular expression on the message and adds its named groups as attributes |
+
+For example, to keep one in ten health checks:
+
+| Conditions | Action |
+| --- | --- |
+| `$metadata.spanName` is `GET /healthz` | Keep a sample of 1 in 10 |
+
+A kept event counts as N in counts, sums and averages. Percentiles are scaled the same way on the [fast path](/concepts/storage#the-fast-path), but not in queries that read the lake, such as one on an attribute: there each kept event counts once.
+
+## Try it
+
+**Try it** on the dataset page runs a sample event through the settings, saved or not, and shows what would be stored. Check a rule there before saving it.
+
+## Secret scrubbing
+
+**Scrub secrets** is on for every new dataset. It masks:
+
+- the values of keys such as `password`, `token`, `authorization` and `cookie`;
+- values that look like secrets wherever they appear: JSON web tokens, bearer and basic credentials, API keys (AWS, Stripe, GitHub, Slack, OpenAI and similar), and card numbers that pass the Luhn check.
+
+Email and IP address detection can be turned on too. With scrubbing off, events are stored as sent.
+
+Changes apply within about two minutes.

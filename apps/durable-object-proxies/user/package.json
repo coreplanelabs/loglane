@@ -1,0 +1,14 @@
+{
+  "name": "@loglane/user-objects",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:alone": "wrangler dev --port 8791",
+    "deploy": "wrangler deploy -c wrangler.generated.jsonc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@loglane/durable-users": "workspace:*"
+  }
+}

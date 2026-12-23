@@ -1,0 +1,60 @@
+# Contributing to Loglane
+
+## Set up
+
+You need [bun](https://bun.sh).
+
+```sh
+bun install
+cd apps/api && bun run migrate && cd ../..   # once, and after a schema change
+bun run dev                                  # every worker and the app
+```
+
+Open `http://localhost:3000` and sign up with an email and password. No email is sent locally: the verification code is printed in the api worker's output.
+
+Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://docs.loglane.dev/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
+
+## Before you open a pull request
+
+CI runs these on every pull request:
+
+```sh
+bun run lint        # `bun run format` fixes formatting
+bun run typecheck
+bun run test
+bun run build
+```
+
+## Where things are
+
+| Path                          | What                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `apps/ingest`                 | Ingest worker: JSON events, OTLP over HTTP and gRPC, heartbeat pings                       |
+| `apps/api`                    | API worker: query engine, auth, workspaces, alerts, issues, MCP, retention                 |
+| `apps/durable-object-proxies` | The workers that host the Durable Objects: `workspace`, `user` and `alert`                 |
+| `apps/web`                    | The app (Nuxt)                                                                             |
+| `apps/docs`                   | [docs.loglane.dev](https://docs.loglane.dev)                                               |
+| `apps/site`                   | [loglane.dev](https://loglane.dev)                                                         |
+| `packages/telemetry`          | Event model, query types, and redaction of credential-looking attributes                   |
+| `packages/otel`               | OTLP protobuf bindings and the OTLP to event processors                                    |
+| `packages/receptors`          | Shared ingest pipeline: source parsers, lake rows, fast-path points, token checks          |
+| `packages/store`              | D1 schemas (Drizzle), migrations and permissions                                           |
+| `packages/internal-events`    | The events behind the audit trail                                                          |
+| `packages/durable-workspaces` | A workspace's Durable Object: saved queries, dashboards, datasets, alerts, issues, markers |
+| `packages/durable-users`      | A person's Durable Object: preferences and recent workspaces                               |
+| `packages/durable-alerts`     | One Durable Object per alert rule or heartbeat, which owns its schedule                    |
+| `packages/neuron`             | The base class of the Durable Objects                                                      |
+| `packages/basin-sql`          | Basin SQL client                                                                           |
+| `packages/logos`              | Product logos used in the trace view                                                       |
+| `packages/cli`                | The `loglane` CLI and the installer                                                        |
+| `skills`                      | Agent skills; the Claude Code plugin manifest is in `.claude-plugin`                       |
+
+## Database changes
+
+The core D1 schema is in `packages/store/schemas`, and the Durable Object index's in `packages/store/index-schemas`. After changing one, generate a migration and commit it:
+
+```sh
+cd packages/store && bun run drizzle:generate
+```
+
+Read the generated migration before committing it: drizzle-kit 0.31 quotes expression indexes wrongly (the `coalesce` in `dashboard_shares_live_unq` was fixed by hand). `loglane deploy` applies migrations on every deploy.

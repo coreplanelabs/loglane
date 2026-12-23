@@ -1,0 +1,4 @@
+# The composable tests run outside Nuxt, as client code.
+[define]
+"import.meta.client" = "true"
+"import.meta.server" = "false"

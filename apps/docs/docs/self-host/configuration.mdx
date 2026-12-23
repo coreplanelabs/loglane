@@ -1,0 +1,57 @@
+---
+title: "Configuration and limits"
+description: "What loglane.config.json holds, and the limits that apply to a deployment."
+sidebar:
+  icon: settings
+---
+
+The installer writes `loglane.config.json` at the root of your clone. It's gitignored and holds no secrets: account and resource ids, the domain, and the settings below. Change a value and run `loglane deploy` to apply it. `deploy` writes a `wrangler.generated.jsonc` next to each worker's own `wrangler.jsonc` (`apps/api`, `apps/ingest`, `apps/web`, `apps/durable-object-proxies/workspace` and `apps/durable-object-proxies/user`) and deploys with those.
+
+| Key | Default | What |
+| --- | --- | --- |
+| `retentionDays` | `30` | How many days events are kept. See [Storage and retention](/concepts/storage#retention) |
+| `tokenRateLimitPerMinute` | `10000` | Requests a minute per ingest token |
+| `githubClientId` | none | Turns on sign in with GitHub, with the `GITHUB_CLIENT_SECRET` secret. Set it with `loglane auth github` |
+| `googleClientId` | none | Turns on sign in with Google, with the `GOOGLE_CLIENT_SECRET` secret. Set it with `loglane auth google` |
+| `authEmailFrom` | `noreply@<domain>` | The sender of sign-in codes |
+| `legal` | none | `termsUrl` and `privacyUrl`: your terms of service and privacy policy, linked from the sign-in and sign-up pages |
+| `openTelemetry` | none | Exports the deployment's own traces and logs. See [Observe Loglane itself](#observe-loglane-itself) |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Query time range | 31 days |
+| Datasets created by ingest | 100 per workspace. Past that, create them in **Settings → Datasets** |
+| Dataset names | 1 to 64 letters, digits, `.`, `-`, `_` |
+| Groups per alert rule | 50 |
+| Outliers sample | 1,000 events on each side |
+| Service map | The latest 20,000 spans of the range |
+| Fast path sampling | 200 points per ingest request, weighted back to true counts |
+| Fast path history | Three months. Older windows read the lake |
+| API requests | 5,000 a minute per API key or session (`API_RATE_LIMITER`) |
+| Invites | Expire after 14 days |
+| Deleted workspaces | Purged after 60 days |
+| Retention | One period for the whole deployment, every workspace alike |
+| Settings changes reaching ingest | About two minutes |
+
+## Observe Loglane itself
+
+Cloudflare can trace Loglane's workers and [export their traces and logs](https://developers.cloudflare.com/workers/observability/exporting-opentelemetry-data/) over OpenTelemetry. They can go to this same deployment or to any other OpenTelemetry backend.
+
+1. In the Cloudflare dashboard, open **Observability → Destinations** and add one destination for traces and one for logs. To send to Loglane, use `https://otel.<domain>/v1/traces` and `https://otel.<domain>/v1/logs`, each with the headers `x-loglane-token` (an ingest token) and `x-loglane-dataset` (for example `loglane`).
+2. Name them in `loglane.config.json`, then run `loglane deploy`:
+
+```json
+"openTelemetry": {
+  "tracesDestination": "loglane-traces",
+  "logsDestination": "loglane-logs",
+  "sampleRate": 1
+}
+```
+
+`sampleRate` is the share of requests that are traced, from 0 to 1. Query strings are left out of the exported URLs. `loglane-ingest` and `loglane-workspace-objects` export nothing: they handle what arrives, so exporting to the same deployment would make each export cause another.
+
+## Email
+
+Sign-in codes and alert emails go through the api worker's `send_email` binding named `EMAIL`, which the installer adds. Onboard the sender domain in Cloudflare Email Service. Sign-in codes come from `authEmailFrom`, and alert emails from `alerts@<domain>` unless you set `ALERTS_EMAIL_FROM`.

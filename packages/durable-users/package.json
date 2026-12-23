@@ -1,0 +1,27 @@
+{
+  "name": "@loglane/durable-users",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./do": "./do.ts",
+    "./stub": "./stub.ts",
+    "./schemas": "./schemas/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "drizzle:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "@loglane/neuron": "workspace:*",
+    "agents": "0.35.1",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11"
+  },
+  "sideEffects": false
+}

@@ -1,0 +1,22 @@
+---
+title: "Search"
+description: "Full-text search across every field of every event."
+---
+
+```json
+{ "needle": { "value": "connection refused", "matchCase": false, "isRegex": false } }
+```
+
+The needle matches events that contain the text in any field: the message, the error, or any attribute's value. Search combines with filters: both must match.
+
+| Field | What |
+| --- | --- |
+| `value` | The text to find |
+| `matchCase` | Match upper and lower case exactly. Off by default |
+| `isRegex` | Treat `value` as a regular expression |
+
+Search reads the lake, so keep the window short. From the CLI:
+
+```bash
+loglane search "connection refused" --last 6h
+```

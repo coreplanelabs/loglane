@@ -1,0 +1,16 @@
+{
+  "name": "@loglane/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/openapi.ts && blume dev",
+    "build": "bun scripts/openapi.ts && blume build",
+    "preview": "blume preview",
+    "doctor": "blume doctor",
+    "validate": "blume validate",
+    "openapi": "bun scripts/openapi.ts"
+  },
+  "dependencies": {
+    "blume": "2.2.7"
+  }
+}

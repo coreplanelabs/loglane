@@ -1,0 +1,46 @@
+---
+// How to connect an agent, as on the Loglane app's MCP page: a prompt any agent can follow, or the
+// setup for one agent, each a tab.
+import { AGENT_PROMPT, CODING_AGENTS, MCP_KEY_PLACEHOLDER, MCP_URL } from "../data/agents";
+import CodeSnippet from "./CodeSnippet.astro";
+
+const { class: className = "" } = Astro.props as { class?: string };
+const tabs = [{ id: "prompt", name: "Prompt" }, ...CODING_AGENTS];
+---
+<div class:list={["overflow-hidden border border-line", className]}>
+  <div class="flex overflow-x-auto border-b border-line bg-elevated/50" role="tablist" aria-label="Coding agent">
+    {tabs.map((item, index) => (
+      <button
+        type="button"
+        role="tab"
+        id={`agent-${item.id}`}
+        aria-controls={`agent-panel-${item.id}`}
+        aria-selected={index === 0 ? "true" : "false"}
+        class="-mb-px flex shrink-0 items-center gap-2 border-b-2 border-transparent px-4 py-3 text-sm text-muted transition-colors hover:text-highlighted aria-selected:border-highlighted aria-selected:bg-canvas aria-selected:text-highlighted"
+      >
+        {"logo" in item && (item.lightLogo ? (
+          <>
+            <img src={item.logo} alt="" class="hidden size-4 dark:block" />
+            <img src={item.lightLogo} alt="" class="block size-4 dark:hidden" />
+          </>
+        ) : <img src={item.logo} alt="" class="size-4" />)}
+        {item.name}
+      </button>
+    ))}
+  </div>
+  <div class="p-4">
+    <div role="tabpanel" id="agent-panel-prompt" aria-labelledby="agent-prompt">
+      <CodeSnippet code={AGENT_PROMPT} wrap lines={5} />
+      <p class="mt-3 text-sm text-muted">Paste the prompt into your coding agent. It signs you up, creates your workspace and gets its own API key, following <a href="/auth.md" class="text-body underline underline-offset-4 hover:text-highlighted">auth.md</a>.</p>
+    </div>
+    {CODING_AGENTS.map((agent) => (
+      <div role="tabpanel" id={`agent-panel-${agent.id}`} aria-labelledby={`agent-${agent.id}`} hidden>
+        <CodeSnippet label={agent.file} code={agent.snippet} />
+        <p class="mt-3 text-sm text-muted">
+          Replace <code class="font-mono text-xs text-body">{MCP_KEY_PLACEHOLDER}</code> with an API key, then ask “Which service had the most errors in the last hour?”
+        </p>
+      </div>
+    ))}
+    <p class="mt-1.5 text-sm text-dimmed">Self-hosting? Use your own domain instead of <code class="font-mono text-xs">{new URL(MCP_URL).host}</code>.</p>
+  </div>
+</div>

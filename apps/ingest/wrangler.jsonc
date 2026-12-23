@@ -1,0 +1,38 @@
+// Local development config. `loglane install` writes wrangler.generated.jsonc with your
+// account's resource ids and custom domains, and deploys with that file.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-ingest",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "observability": { "enabled": true, "head_sampling_rate": 0.01 },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "loglane", "database_id": "local", "migrations_dir": "../../packages/store/drizzle" },
+    // Heartbeat pings find their workspace by token here.
+    { "binding": "DO_INDEX", "database_name": "loglane-do-index", "database_id": "local-do-index", "migrations_dir": "../../packages/store/drizzle-index" }
+  ],
+  "kv_namespaces": [{ "binding": "KV", "id": "local" }],
+  // Issues and datasets are written to the workspace's Durable Object, hosted by loglane-workspace-objects.
+  "durable_objects": {
+    "bindings": [
+      { "name": "DurableWorkspace", "class_name": "DurableWorkspace", "script_name": "loglane-workspace-objects" },
+      // Heartbeat pings go to the heartbeat's own object.
+      { "name": "DurableAlert", "class_name": "DurableAlert", "script_name": "loglane-alert-objects" },
+    ],
+  },
+  "pipelines": [{ "binding": "TELEMETRY_PIPELINE", "stream": "loglane_telemetry_stream" }],
+  // Internal events: ingest emits some (datasets made, issues detected) and consumes them all, writing each to its
+  // workspace's loglane-audit dataset.
+  "queues": {
+    "producers": [{ "binding": "INTERNAL_EVENTS", "queue": "loglane-internal-events" }],
+    "consumers": [{ "queue": "loglane-internal-events", "max_batch_size": 100, "max_batch_timeout": 10, "max_retries": 5 }]
+  },
+  "analytics_engine_datasets": [
+    { "binding": "TELEMETRY_EVENTS", "dataset": "loglane_telemetry_events" },
+    { "binding": "RECEPTOR_METRICS", "dataset": "loglane_receptor_metrics" }
+  ],
+  "ratelimits": [{ "name": "TOKEN_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 10000, "period": 60 } }]
+}

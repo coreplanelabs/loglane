@@ -1,0 +1,19 @@
+// Local development config for the worker that hosts DurableWorkspace (one Durable Object per
+// workspace). `loglane install` writes wrangler.generated.jsonc with your account's resource ids.
+// The api and ingest workers bind to the class with script_name "loglane-workspace-objects".
+{
+  "$schema": "../../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-workspace-objects",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  "durable_objects": { "bindings": [{ "name": "DurableWorkspace", "class_name": "DurableWorkspace" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DurableWorkspace"] }],
+  // The object imports its drizzle migrations as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "kv_namespaces": [{ "binding": "KV", "id": "local" }],
+  "d1_databases": [{ "binding": "DO_INDEX", "database_name": "loglane-do-index", "database_id": "local-do-index", "migrations_dir": "../../../packages/store/drizzle-index" }],
+  "vars": { "WORKER_NAME": "loglane-workspace-objects" }
+}

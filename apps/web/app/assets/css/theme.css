@@ -1,0 +1,171 @@
+@source "../../components/ui";
+
+@theme static {
+  --color-ember-50: oklch(98% 0.014 41);
+  --color-ember-100: oklch(95% 0.036 41);
+  --color-ember-200: oklch(89.5% 0.075 41);
+  --color-ember-300: oklch(82.5% 0.125 41);
+  --color-ember-400: oklch(73.1% 0.173 41);
+  --color-ember-500: oklch(67.1% 0.175 41);
+  --color-ember-600: oklch(61.5% 0.172 41);
+  --color-ember-700: oklch(55.5% 0.163 41);
+  --color-ember-800: oklch(47.5% 0.139 41);
+  --color-ember-900: oklch(39.5% 0.111 41);
+  --color-ember-950: oklch(27.5% 0.076 41);
+
+  --color-loglane-grey-50: #FAFAFA;
+  --color-loglane-grey-100: #F4F5F6;
+  --color-loglane-grey-200: #E5E5E8;
+  --color-loglane-grey-300: #D1D2D6;
+  --color-loglane-grey-400: #A7A9B1;
+  --color-loglane-grey-500: #777A7E;
+  --color-loglane-grey-600: #47484D;
+  --color-loglane-grey-700: #35363A;
+  --color-loglane-grey-800: #222326;
+  --color-loglane-grey-900: #1B1C1F;
+  --color-loglane-grey-950: #131416;
+
+  --color-loglane-purple-50: #FDDCFF;
+  --color-loglane-purple-100: #FBB9FF;
+  --color-loglane-purple-200: #DD9BFF;
+  --color-loglane-purple-300: #CE8CFF;
+  --color-loglane-purple-400: #BF7DFF;
+  --color-loglane-purple-500: #AB69EB;
+  --color-loglane-purple-600: #9755D7;
+  --color-loglane-purple-700: #683C92;
+  --color-loglane-purple-800: #39244C;
+  --color-loglane-purple-900: #2B2237;
+  --color-loglane-purple-950: #1C1624;
+
+  --color-loglane-success-50: #E4FFC8;
+  --color-loglane-success-100: #CAFF92;
+  --color-loglane-success-200: #ACFF74;
+  --color-loglane-success-300: #9DFF65;
+  --color-loglane-success-400: #8EFF56;
+  --color-loglane-success-500: #7AEC42;
+  --color-loglane-success-600: #66D82E;
+  --color-loglane-success-700: #4A9626;
+  --color-loglane-success-800: #2F541E;
+  --color-loglane-success-900: #1D3015;
+  --color-loglane-success-950: #131F0E;
+
+  --color-loglane-info-50: #C8FFFF;
+  --color-loglane-info-100: #90FFFF;
+  --color-loglane-info-200: #72EAFF;
+  --color-loglane-info-300: #63DBFF;
+  --color-loglane-info-400: #54CCFF;
+  --color-loglane-info-500: #40B8FF;
+  --color-loglane-info-600: #2CA4EB;
+  --color-loglane-info-700: #2474A2;
+  --color-loglane-info-800: #1C435A;
+  --color-loglane-info-900: #132834;
+  --color-loglane-info-950: #0C1A22;
+
+  --color-loglane-warning-50: #FFFFC6;
+  --color-loglane-warning-100: #FFFF8C;
+  --color-loglane-warning-200: #FFFF6E;
+  --color-loglane-warning-300: #FFF45F;
+  --color-loglane-warning-400: #FFE950;
+  --color-loglane-warning-500: #FFD53C;
+  --color-loglane-warning-600: #EBC128;
+  --color-loglane-warning-700: #A28622;
+  --color-loglane-warning-800: #594C1C;
+  --color-loglane-warning-900: #322C15;
+  --color-loglane-warning-950: #201D0E;
+
+  --color-loglane-critical-50: #FFD8D9;
+  --color-loglane-critical-100: #FFB1B3;
+  --color-loglane-critical-200: #FF9395;
+  --color-loglane-critical-300: #FF8486;
+  --color-loglane-critical-400: #FF7577;
+  --color-loglane-critical-500: #FF6163;
+  --color-loglane-critical-600: #EB4D4F;
+  --color-loglane-critical-700: #A23A3C;
+  --color-loglane-critical-800: #592728;
+  --color-loglane-critical-900: #321A1B;
+  --color-loglane-critical-950: #201112;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+/* While Nuxt UI is still on the page, the shadcn roles read its values so old
+   and new components render the same colours. Declared on .light and .dark too
+   so a nested theme scope re-resolves them. */
+:root,
+.light,
+.dark {
+  --background: var(--ui-bg);
+  --foreground: var(--ui-text);
+  --card: var(--ui-bg);
+  --card-foreground: var(--ui-text);
+  --popover: var(--ui-bg);
+  --popover-foreground: var(--ui-text);
+  --primary: var(--ui-primary);
+  --primary-foreground: var(--ui-text-inverted);
+  --secondary: var(--ui-bg-elevated);
+  --secondary-foreground: var(--ui-text);
+  --muted: var(--ui-bg-muted);
+  --muted-foreground: var(--ui-text-muted);
+  --accent: var(--ui-bg-elevated);
+  --accent-foreground: var(--ui-text);
+  --destructive: var(--ui-error);
+  --border: var(--ui-border);
+  --input: var(--ui-border-accented);
+  --ring: var(--ui-border-inverted);
+}
+
+/* In dark mode a floating surface (a menu, a hover card) sits one step above the page, on the active
+   tab's colour, so it reads as lifted rather than cut out of the page. An item highlighted on it steps
+   up once more, to the accented surface, so a control's outline (--input) steps up past that. */
+.dark {
+  --popover: var(--ui-bg-elevated);
+  --input: var(--ui-color-neutral-600);
+}
+
+/* Elevation, on Tailwind's own names: shadow-xs lifts a control off the page (a contact line and a
+   faint lift kept under it by the negative spread), shadow-md floats a menu over it. Borders stay
+   shadow-hairline, a separate layer. */
+@theme {
+  --shadow-xs: 0 1px 1px 0 rgb(0 0 0 / 0.05), 0 4px 8px -3px rgb(0 0 0 / 0.03);
+  --shadow-md: 0 1px 1px 0 rgb(0 0 0 / 0.04), 0 3px 9px 0 rgb(0 0 0 / 0.04), 0 6px 18px 0 rgb(0 0 0 / 0.02);
+}
+
+/* Loglane's own tokens carry the --pl- prefix, apart from shadcn's roles. --pl-line is the one colour a line
+   is drawn in: a hairline outline, a divider, a separator. It sits a step above every surface it can lie on, the
+   dark mode card included. Form controls draw their outline in --input instead. */
+:root,
+.light,
+.dark {
+  --pl-line: var(--ui-border-accented);
+  --pl-shadow-border: inset 0 0 0 1px var(--pl-line);
+  --pl-shadow-border-focus: inset 0 0 0 1px var(--ring);
+}
+
+/* A border drawn as an inset shadow: no layout shift, and it sits in Tailwind's
+   inset-ring layer so shadow-* and focus rings stack on top of it. */
+@utility shadow-hairline {
+  @apply inset-ring;
+  --tw-inset-ring-shadow: var(--pl-shadow-border);
+  &:focus-visible {
+    --tw-inset-ring-shadow: var(--pl-shadow-border-focus);
+  }
+}

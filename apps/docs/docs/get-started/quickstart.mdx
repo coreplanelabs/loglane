@@ -1,0 +1,111 @@
+---
+title: "Quickstart"
+description: "Send your first events, then query them, alert on them and put them on a dashboard."
+sidebar:
+  icon: rocket
+---
+
+This page takes one running example from the first event to a query, an alert and a dashboard. Each part builds on the one before and takes a couple of minutes.
+
+You need a deployed Loglane. If you don't have one yet, [deploy it](/get-started/deploy) first: one command, about five minutes. The examples use `logs.example.com`; use your own domain.
+
+## 1. Send your first events
+
+<Steps>
+  <Step title="Create an ingest token">
+    In Loglane, open **Settings → Ingest tokens** and create a token. Copy it: it starts with `lli_` and is shown only once.
+  </Step>
+  <Step title="Send events">
+    Send three events from the `checkout` service to the `prod` dataset:
+
+    ```bash
+    curl https://events.logs.example.com/v1/prod/checkout \
+      -H "x-loglane-token: $LOGLANE_TOKEN" \
+      -d '[
+        {"level":"info","message":"order placed","order.id":"o_1042","duration":84},
+        {"level":"info","message":"order placed","order.id":"o_1043","duration":97},
+        {"level":"error","message":"payment declined","order.id":"o_1044","duration":412}
+      ]'
+    ```
+
+    | Part | What it is |
+    | --- | --- |
+    | `events.logs.example.com` | The JSON events endpoint, on the `events.` subdomain of your domain |
+    | `/v1/prod/checkout` | `/v1/<dataset>/<service>`. A dataset is created the first time an event names it |
+    | `x-loglane-token` | Your ingest token. `Authorization: Bearer lli_…` works too |
+
+    A `2xx` response means the events are accepted.
+  </Step>
+  <Step title="See them arrive">
+    Open **Explorer** and pick the **Raw data** tab. Your events show within a few seconds, newest first. Click one to read all its fields.
+  </Step>
+</Steps>
+
+:::tip[Sending real telemetry]
+This quickstart uses `curl` so nothing needs installing. For a real service, point any OpenTelemetry SDK at Loglane with four environment variables: see [OpenTelemetry](/send-data/opentelemetry). Or let a [coding agent](/get-started/agents) do it.
+:::
+
+## 2. Query your events
+
+Explorer opens on a set of suggested queries. Build your own in the query builder on the left:
+
+<Steps>
+  <Step title="Count errors by service">
+    Under **Visualize** keep `COUNT`. Under **Filter**, add `$metadata.level` `=` `error`. Under **Group by**, add `$metadata.service`. Press **Run query** (or <kbd>⌘</kbd> <kbd>Enter</kbd>).
+
+    The chart shows errors over time, one line per service, and the table under it the total for each.
+  </Step>
+  <Step title="Add a latency percentile">
+    Remove the filter, and under **Visualize** add `P90` of `$metadata.duration` (a JSON event's `duration` field lands there). Each calculation gets its own chart. Hover a line to bring it forward; hover a row of the table to find its line.
+  </Step>
+  <Step title="Save it">
+    Choose **Save query** and name it `Checkout health`. Saved queries are shared with everyone who can sign in, and open from the **Queries** page or the search box at the top of the builder.
+  </Step>
+</Steps>
+
+Every key that starts with `$metadata.` is a field every event has: the service, level, message, duration, trace id and more. Everything else is an attribute, named as you sent it. See [Events and fields](/concepts/events).
+
+## 3. Alert on it
+
+<Steps>
+  <Step title="Add a destination">
+    In **Settings → Destinations**, add where alerts go: a Slack or Discord incoming webhook, any webhook, or email. Send a test to check it.
+  </Step>
+  <Step title="Create a rule">
+    In **Settings → Alert rules**, create a rule: count events where `$metadata.level` is `error`, grouped by `$metadata.service`, over the last 5 minutes, above `10`. Pick your destination.
+
+    The last step, **Preview**, runs the query now and shows each service's value against the threshold.
+  </Step>
+</Steps>
+
+Each rule is checked on its own interval. An incident opens after two breaching checks in a row and resolves after two healthy ones. See [Alerts](/monitor/alerts).
+
+## 4. Put it on a dashboard
+
+<Steps>
+  <Step title="Create a dashboard">
+    Open **Dashboards** and create one called `Checkout`.
+  </Step>
+  <Step title="Add widgets">
+    Choose **Add widget**, start from the `Checkout health` saved query, and pick how it's drawn: a line chart, bars by group, a big number, a table or a list. Add a second widget with a big number of `COUNT`.
+  </Step>
+</Steps>
+
+Every widget runs over the dashboard's time range, which is kept in the URL. **Share…** makes a public read-only link. See [Dashboards](/monitor/dashboards).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Instrument a real service" href="/send-data/opentelemetry" icon="send">
+    OpenTelemetry SDKs and the Collector, over HTTP or gRPC.
+  </Card>
+  <Card title="Find what's slow" href="/explore/outliers" icon="grid-3x3">
+    Heatmaps and outliers, from a slow cell to its cause.
+  </Card>
+  <Card title="Track deploys" href="/monitor/markers" icon="git-commit-horizontal">
+    Send a marker from CI and see every chart split at the deploy.
+  </Card>
+  <Card title="Connect an agent" href="/agents/mcp" icon="plug">
+    Let your coding agent query production through the MCP server.
+  </Card>
+</CardGroup>

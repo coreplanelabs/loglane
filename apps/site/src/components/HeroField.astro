@@ -1,0 +1,159 @@
+---
+// The hero graphic: a grid of dim points with some of them lit. Here the lit points are a
+// request-duration heatmap that moves left one column at a time. Fast requests sit along the bottom; every so often a run of slow ones
+// lifts off, and a box closes around it, as when you drag one in the Explorer to find outliers. The dim points are a CSS background,
+// so the field is complete before the canvas draws.
+---
+<div class="lattice relative overflow-hidden" aria-hidden="true" data-hero-field>
+  <canvas class="absolute inset-0 size-full"></canvas>
+  <span class="absolute bottom-3 left-4 bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-dimmed">duration · checkout</span>
+</div>
+
+<script>
+  const SPACING = 14;
+  const STEP_MS = 420;
+  const PERIOD = 34;
+  const SLOW_LENGTH = 9;
+  // Chance that each row above the floor holds requests, from the bottom up.
+  const FLOOR = [0.98, 0.95, 0.88, 0.72, 0.5, 0.3, 0.14, 0.05];
+
+  type Column = { cells: Map<number, number>; slow: number | null };
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-hero-field]")) {
+    const canvas = root.querySelector("canvas");
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) continue;
+
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let width = 0;
+    let height = 0;
+    let cols = 0;
+    let rows = 0;
+    let lit = "";
+    let ink = "";
+    let columns: Column[] = [];
+    let made = 0;
+    let timer = 0;
+    let visible = true;
+
+    const readColors = () => {
+      const style = getComputedStyle(root);
+      lit = style.getPropertyValue("--brand").trim();
+      ink = style.getPropertyValue("--text-highlighted").trim();
+    };
+
+    // One column of the heatmap: rows count up from the bottom, and each lit cell has a strength from 0 to 1.
+    const makeColumn = (): Column => {
+      const index = made++;
+      const cells = new Map<number, number>();
+      FLOOR.forEach((chance, row) => {
+        if (Math.random() < chance) cells.set(row, 0.3 + Math.random() * 0.7 * (1 - row / FLOOR.length));
+      });
+      if (Math.random() < 0.06) cells.set(FLOOR.length + Math.floor(Math.random() * 3), 0.25);
+      const phase = index % PERIOD;
+      const episode = phase >= PERIOD - SLOW_LENGTH ? Math.floor(index / PERIOD) : null;
+      if (episode !== null) {
+        const low = Math.round(rows * 0.54);
+        const high = Math.round(rows * 0.74);
+        for (let row = low; row <= high; row++) if (Math.random() < 0.52) cells.set(row, 0.6 + Math.random() * 0.4);
+      }
+      return { cells, slow: episode };
+    };
+
+    const paint = () => {
+      context.clearRect(0, 0, width, height);
+      const x = (col: number) => SPACING / 2 + col * SPACING;
+      const y = (row: number) => height - SPACING / 2 - (row + 1) * SPACING;
+      context.fillStyle = lit;
+      columns.forEach((column, col) => {
+        for (const [row, strength] of column.cells) {
+          if (row >= rows - 1) continue;
+          context.globalAlpha = strength;
+          context.beginPath();
+          context.arc(x(col), y(row), 1.9, 0, Math.PI * 2);
+          context.fill();
+        }
+      });
+      context.globalAlpha = 1;
+
+      // Box the slow run once all of it is on screen, clear of the edges.
+      const first = columns.findIndex((column) => column.slow !== null);
+      if (first < 1) return;
+      const episode = columns[first]?.slow;
+      let last = first;
+      while (columns[last + 1]?.slow === episode) last++;
+      if (last >= cols - 2) return;
+      let top = 0;
+      let bottom = rows;
+      for (let col = first; col <= last; col++) {
+        for (const row of columns[col]?.cells.keys() ?? []) {
+          if (row < FLOOR.length + 3) continue;
+          top = Math.max(top, row);
+          bottom = Math.min(bottom, row);
+        }
+      }
+      if (top === 0) return;
+      const left = Math.round(x(first) - SPACING / 2) + 0.5;
+      const right = Math.round(x(last) + SPACING / 2) + 0.5;
+      const upper = Math.round(y(top) - SPACING / 2) + 0.5;
+      const lower = Math.round(y(bottom) + SPACING / 2) + 0.5;
+      context.strokeStyle = ink;
+      context.lineWidth = 1;
+      context.strokeRect(left, upper, right - left, lower - upper);
+      context.fillStyle = ink;
+      context.fillRect(left - 3, upper - 3, 7, 7);
+    };
+
+    const fill = () => {
+      made = 0;
+      columns = Array.from({ length: cols }, makeColumn);
+      // Start, and stay when motion is reduced, with a slow run boxed in the middle of the field.
+      const target = Math.max(1, Math.floor((cols - SLOW_LENGTH) / 2));
+      while (columns.findIndex((column) => column.slow !== null) !== target) {
+        columns.shift();
+        columns.push(makeColumn());
+        if (made > 400) break;
+      }
+    };
+
+    const resize = () => {
+      const box = canvas.getBoundingClientRect();
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      width = box.width;
+      height = box.height;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      const nextCols = Math.ceil(width / SPACING);
+      const nextRows = Math.floor(height / SPACING);
+      if (nextCols !== cols || nextRows !== rows) {
+        cols = nextCols;
+        rows = nextRows;
+        fill();
+      }
+      paint();
+    };
+
+    const step = () => {
+      columns.shift();
+      columns.push(makeColumn());
+      paint();
+    };
+
+    const run = () => {
+      clearInterval(timer);
+      timer = !still && visible ? window.setInterval(step, STEP_MS) : 0;
+    };
+
+    readColors();
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? true;
+      run();
+    }).observe(root);
+    new MutationObserver(() => {
+      readColors();
+      paint();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  }
+</script>

@@ -1,0 +1,41 @@
+---
+title: "Alerts"
+description: "Threshold rules on any calculation query, and the incidents they open."
+sidebar:
+  icon: siren
+---
+
+An alert rule runs a calculation query on a schedule and opens an **incident** when the result crosses a threshold. Each rule is checked on its own schedule, every check interval.
+
+## Create a rule
+
+In **Settings → Alert rules**, create a rule. The editor has four steps:
+
+<Steps>
+  <Step title="Query">
+    What to measure: any calculation query, in the same builder as the Explorer. The rule compares the first calculation with the threshold.
+  </Step>
+  <Step title="Condition">
+    When it breaches: the window (the last N minutes), the comparison (above, at or above, below, at or below, equal or not equal) and the threshold. Then how many breaching checks in a row open an incident (2 by default), and how many healthy ones resolve it (2 by default).
+  </Step>
+  <Step title="Details">
+    Its name, and the [destinations](/monitor/destinations) that are notified.
+  </Step>
+  <Step title="Preview">
+    Runs the query now and shows each group's value against the threshold, before you save.
+  </Step>
+</Steps>
+
+## Groups
+
+With a group-by, each group (up to 50) is its own series with its own incident. A rule on errors by service tells you which service, and two failing services are two incidents.
+
+## No data
+
+When the query returns nothing, a rule can skip the check, count it as 0, or count it as breaching. Count it as breaching to hear when something stops sending.
+
+## Incidents
+
+**Incidents** lists them, open and resolved. While an incident is open, it's notified again every 60 minutes unless someone acknowledges it. An incident resolved by hand while it's still breaching stays quiet until the rule is healthy once, for 24 hours at most.
+
+Disabling a rule resolves its open incidents. When it is enabled again, it starts from a clean count.

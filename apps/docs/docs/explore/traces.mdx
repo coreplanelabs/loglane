@@ -1,0 +1,22 @@
+---
+title: "Traces and requests"
+description: "Follow one request through every service it touched, with a waterfall, a service diagram and its logs."
+sidebar:
+  icon: list-tree
+---
+
+## Traces
+
+The **Traces** tab lists one row per trace: its root span, the services it touched, its span count, errors and duration. Filters apply to the spans, so `$metadata.service` `=` `payments` lists the traces that touched payments.
+
+Open a trace to see:
+
+- a **waterfall** of its spans over time, nested by parent, with errors marked;
+- a **service diagram** of which services called which, with the logo of each product a span touches: Postgres, Redis, OpenAI, Lambda, Workers, Next.js and more;
+- each span's attributes and events, and the logs that carry its trace id.
+
+A trace opens in a side panel over the page you're on, and has its own page with a link to share.
+
+## Requests
+
+The **Requests** tab groups events by `$metadata.requestId` instead: every log and span of one request, in order. It's the view for services that log rather than trace, as long as each log carries a request id. See [recognised fields](/send-data/json-events#recognised-fields).

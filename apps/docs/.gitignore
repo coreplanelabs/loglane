@@ -1,0 +1,6 @@
+node_modules/
+.blume/
+dist/
+.env.local
+# Written from the api worker by scripts/openapi.ts before every build.
+openapi.json

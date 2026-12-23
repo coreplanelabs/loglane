@@ -1,0 +1,162 @@
+---
+// /security: what Loglane stores, who can read it and where it lives. In order:
+// hero, compliance, where data lives, sign-in, credentials, what is kept, agents, questions and disclosure.
+// Copy and its sources: src/data/security.ts and src/data/trust.ts.
+import Icon from "../components/Icon.astro";
+import { SECURITY_PAGE as page } from "../data/security";
+import { TRUST_ITEMS } from "../data/trust";
+import Base from "../layouts/Base.astro";
+import { ADVISORY_URL, SECURITY_EMAIL, TRUST_CENTER_URL } from "../site";
+
+const H2 = "text-3xl leading-[1.1] font-normal tracking-[-0.03em] text-highlighted";
+const P = "mt-4 text-base leading-relaxed text-muted";
+const before = [page.signIn];
+const after = [page.stored, page.agents];
+---
+<Base title="Security · Loglane" description={page.hero.body} active="security">
+  <section>
+    <div class="sheet px-4 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
+      <h1 class="max-w-4xl text-5xl leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">{page.hero.heading}</h1>
+      <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">{page.hero.body}</p>
+      <div class="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a href={TRUST_CENTER_URL} target="_blank" rel="noopener" class="inline-flex h-11 items-center gap-1.5 bg-highlighted px-6 text-sm font-medium text-canvas transition-opacity hover:opacity-85">View the trust center<Icon name="arrow-up-right" class="size-3.5" /></a>
+        <a href="#disclosure" class="inline-flex items-center gap-1 text-sm text-muted hover:text-highlighted">Report a vulnerability<Icon name="arrow-right" class="size-3.5" /></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <div class="grid grid-cols-1 border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3">
+        {TRUST_ITEMS.map((item) => (
+          <div class="flex items-start gap-4 border-r border-b border-line px-5 py-4">
+            {item.logo ? (
+              <img src={item.logo.src} srcset={item.logo.src2x ? `${item.logo.src} 1x, ${item.logo.src2x} 2x` : undefined} alt={item.logo.alt} class:list={["size-9 shrink-0 object-contain", item.logo.invertInLight && "invert dark:invert-0"]} />
+            ) : (
+              <span class="grid size-9 shrink-0 place-items-center"><Icon name="check" class="size-4 text-success" /></span>
+            )}
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-highlighted">{item.title}</p>
+              <p class="mt-0.5 text-sm text-muted">{item.body}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div>
+        <h2 class={H2}>{page.where.heading}</h2>
+        <p class={P}>{page.where.body}</p>
+      </div>
+      <div class="divide-y divide-line self-start border border-line">
+        {page.where.rows.map((row) => (
+          <div class="px-5 py-3.5">
+            <p class="text-sm font-medium text-highlighted">{row.title}</p>
+            <p class="mt-0.5 text-sm text-muted">{row.body}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {before.map((section) => (
+    <section class="band">
+      <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+        <div>
+          <h2 class={H2}>{section.heading}</h2>
+          <p class={P}>{section.body}</p>
+        </div>
+        <div class="divide-y divide-line self-start border border-line">
+          {section.cells.map((cell) => (
+            <div class="px-5 py-3.5">
+              <p class="text-sm font-medium text-highlighted">{cell.title}</p>
+              <p class="mt-0.5 text-sm text-muted">{cell.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="band">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <h2 class={H2}>{page.credentials.heading}</h2>
+      <p class="mt-2 text-base text-muted">{page.credentials.body}</p>
+      <div class="mt-10 overflow-x-auto border border-line">
+        <table class="w-full min-w-[44rem] text-left text-sm">
+          <thead class="bg-elevated/50 text-dimmed">
+            <tr class="border-b border-line">
+              <th class="px-5 py-3 font-normal">{page.credentials.labels.name}</th>
+              <th class="px-5 py-3 font-normal">{page.credentials.labels.can}</th>
+              <th class="px-5 py-3 font-normal">{page.credentials.labels.cannot}</th>
+              <th class="px-5 py-3 font-normal">{page.credentials.labels.stored}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            {page.credentials.rows.map((row) => (
+              <tr class="align-top">
+                <td class="px-5 py-3.5">
+                  <p class="font-medium text-highlighted">{row.name}</p>
+                  {row.prefix && <p class="font-mono text-[11px] text-dimmed">{row.prefix}…</p>}
+                </td>
+                <td class="px-5 py-3.5 text-muted">{row.can}</td>
+                <td class="px-5 py-3.5 text-muted">{row.cannot}</td>
+                <td class="px-5 py-3.5 text-muted">{row.stored}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-sm text-dimmed">{page.credentials.note}</p>
+    </div>
+  </section>
+
+  {after.map((section) => (
+    <section class="band">
+      <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+        <div>
+          <h2 class={H2}>{section.heading}</h2>
+          <p class={P}>{section.body}</p>
+        </div>
+        <div class="divide-y divide-line self-start border border-line">
+          {section.cells.map((cell) => (
+            <div class="px-5 py-3.5">
+              <p class="text-sm font-medium text-highlighted">{cell.title}</p>
+              <p class="mt-0.5 text-sm text-muted">{cell.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <section class="band">
+    <div class="sheet tick-t px-4 py-16 sm:px-8">
+      <h2 class="text-xl font-normal tracking-[-0.02em] text-highlighted">Questions</h2>
+      <div class="mt-3 max-w-3xl divide-y divide-line border-y border-line">
+        {page.faqs.map((item) => (
+          <div class="py-4">
+            <h3 class="text-base font-medium text-highlighted">{item.q}</h3>
+            <p class="mt-1.5 text-base leading-relaxed text-muted">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="disclosure" class="band scroll-mt-16">
+    <div class="sheet tick-t px-4 py-10 sm:px-8">
+      <div class="flex flex-col gap-3 border border-line px-5 py-4 sm:flex-row sm:items-center sm:gap-5">
+        <Icon name="shield" class="size-4 shrink-0 text-highlighted" />
+        <p class="min-w-0 flex-1 text-sm text-muted"><span class="text-highlighted">{page.disclosure.heading}</span> {page.disclosure.body}</p>
+        <span class="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <a href={ADVISORY_URL} target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-highlighted hover:underline">Report on GitHub<Icon name="arrow-up-right" class="size-3.5" /></a>
+          <a href={`mailto:${SECURITY_EMAIL}`} class="font-mono text-[13px] text-muted hover:text-highlighted">{SECURITY_EMAIL}</a>
+        </span>
+      </div>
+    </div>
+  </section>
+</Base>

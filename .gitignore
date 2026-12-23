@@ -1,0 +1,20 @@
+node_modules
+.turbo
+dist
+.output
+.nuxt
+.wrangler
+.dev.vars
+.env
+*.log
+.DS_Store
+loglane.config.json
+apps/*/wrangler.generated.jsonc
+apps/durable-object-proxies/*/wrangler.generated.jsonc
+__pycache__
+.wrangler-dev
+apps/*/wrangler.remote.jsonc
+apps/durable-object-proxies/*/wrangler.remote.jsonc
+
+# Cloudflare credentials for a dev account
+.env.*

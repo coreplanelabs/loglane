@@ -1,0 +1,236 @@
+{
+  "fields": [
+    {
+      "name": "workspaceId",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "dataset",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "type",
+      "type": "string",
+      "required": true
+    },
+    {
+      "name": "timestamp",
+      "type": "timestamp",
+      "required": true
+    },
+    {
+      "name": "service",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "level",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "message",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "error",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "messageTemplate",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "errorTemplate",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "fingerprint",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "issueId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "traceId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "spanId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "parentSpanId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "spanName",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "transactionName",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "requestId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "url",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "path",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "method",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "metricName",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "insertId",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "statusCode",
+      "type": "int32",
+      "required": false
+    },
+    {
+      "name": "durationMs",
+      "type": "float64",
+      "required": false
+    },
+    {
+      "name": "traceDurationMs",
+      "type": "float64",
+      "required": false
+    },
+    {
+      "name": "kind",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "route",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "spanMethod",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "targetType",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "system",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "environment",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "version",
+      "type": "string",
+      "required": false
+    },
+    {
+      "name": "isError",
+      "type": "bool",
+      "required": false
+    },
+    {
+      "name": "sampleInterval",
+      "type": "int32",
+      "required": false
+    },
+    {
+      "name": "startTime",
+      "type": "timestamp",
+      "required": false
+    },
+    {
+      "name": "endTime",
+      "type": "timestamp",
+      "required": false
+    },
+    {
+      "name": "attrNames",
+      "type": "list",
+      "required": false,
+      "items": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "attrValues",
+      "type": "list",
+      "required": false,
+      "items": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "numAttrNames",
+      "type": "list",
+      "required": false,
+      "items": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "numAttrValues",
+      "type": "list",
+      "required": false,
+      "items": {
+        "type": "float64"
+      }
+    },
+    {
+      "name": "truncated",
+      "type": "bool",
+      "required": false
+    }
+  ]
+}

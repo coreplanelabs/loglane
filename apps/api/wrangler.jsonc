@@ -1,0 +1,54 @@
+// Local development config. `loglane install` writes wrangler.generated.jsonc with your
+// account's resource ids, and deploys with that file. The api worker has no public route:
+// the web worker reaches it through a service binding. `bun run dev` here also runs the two
+// workers that host the Durable Objects (see the dev script), so bindings, D1, KV and the
+// alerts queue are shared in one local session.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "observability": { "enabled": true },
+  // Alert ticks: each workspace's Durable Object queues `{ workspaceId, at }` every minute while it has an
+  // enabled rule or heartbeat; this worker runs the tick. (The retention cron is added at install.)
+  // Every action is an internal event on loglane-internal-events, which loglane-ingest consumes.
+  "queues": {
+    "consumers": [{ "queue": "loglane-alerts", "max_batch_size": 50, "max_batch_timeout": 5, "max_retries": 2 }],
+    "producers": [{ "binding": "INTERNAL_EVENTS", "queue": "loglane-internal-events" }]
+  },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "loglane", "database_id": "local", "migrations_dir": "../../packages/store/drizzle" },
+    // Which workspace holds a public link's token. The workspace objects write it.
+    { "binding": "DO_INDEX", "database_name": "loglane-do-index", "database_id": "local-do-index", "migrations_dir": "../../packages/store/drizzle-index" }
+  ],
+  "kv_namespaces": [{ "binding": "KV", "id": "local" }],
+  "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "loglane-snapshots" }],
+  // One Durable Object per workspace and one per person, hosted by their own workers.
+  "durable_objects": {
+    "bindings": [
+      { "name": "DurableWorkspace", "class_name": "DurableWorkspace", "script_name": "loglane-workspace-objects" },
+      { "name": "DurableUser", "class_name": "DurableUser", "script_name": "loglane-user-objects" },
+      // One per alert rule and heartbeat: each owns its schedule and queues its evaluations on loglane-alerts.
+      { "name": "DurableAlert", "class_name": "DurableAlert", "script_name": "loglane-alert-objects" }
+    ]
+  },
+  // Dynamic Workers that run the MCP server's code mode (search, execute, runCode).
+  "worker_loaders": [{ "binding": "LOADER" }],
+  "ratelimits": [
+    { "name": "LOGIN_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SHARE_RATE_LIMITER", "namespace_id": "1003", "simple": { "limit": 300, "period": 60 } },
+    { "name": "API_RATE_LIMITER", "namespace_id": "1004", "simple": { "limit": 5000, "period": 60 } }
+  ],
+  "vars": {
+    "LOGLANE_DOMAIN": "localhost",
+    "INGEST_URL": "http://localhost:8788",
+    "CLOUDFLARE_ACCOUNT_ID": "",
+    "LAKE_BUCKET": "loglane-telemetry",
+    "TELEMETRY_EVENTS_DATASET": "loglane_telemetry_events",
+    "RECEPTOR_METRICS_DATASET": "loglane_receptor_metrics",
+    "RETENTION_DAYS": "30"
+  }
+}

@@ -1,0 +1,30 @@
+import { defineConfig } from "blume";
+import { openapi } from "blume/reference";
+
+// The Loglane docs: one quickstart that runs from a first event to a query, an alert
+// and a dashboard; guides by what you do; a separate query reference; the API reference drawn from the api
+// worker's own OpenAPI document (scripts/openapi.ts writes it before every build).
+export default defineConfig({
+  title: "Loglane",
+  description: "Logs, traces and metrics on your own Cloudflare account. OpenTelemetry in, a query engine, traces, dashboards, alerts and an MCP server.",
+  logo: { image: { light: "/logo-light.svg", dark: "/logo-dark.svg", alt: "Loglane" }, text: "", href: "/" },
+  github: { owner: "coreplanelabs", repo: "loglane", branch: "main", dir: "apps/docs/docs" },
+  theme: {
+    // Fern, the app's green: its darker step on white, the brand itself on dark.
+    accent: { light: "oklch(55.5% 0.163 41)", dark: "#ff7d47" },
+    radius: "md",
+    mode: "system",
+    fonts: { display: "dm-sans", body: "dm-sans", mono: "jetbrains-mono" },
+  },
+  navigation: {
+    tabs: [
+      { label: "Guides", path: "/" },
+      { label: "Query reference", path: "/query" },
+      { label: "API reference", path: "/api" },
+    ],
+  },
+  reference: [openapi({ spec: "./openapi.json", route: "/api", codeSamples: ["curl", "js", "python"] })],
+  markdown: { imageZoom: true },
+  lastModified: "git",
+  feedback: { comments: false },
+});

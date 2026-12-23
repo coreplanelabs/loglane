@@ -1,0 +1,54 @@
+---
+title: "Dashboards"
+description: "Charts side by side over one time range, shared with a public link or embedded in another page."
+sidebar:
+  icon: layout-dashboard
+---
+
+A dashboard is a grid of widgets over one time range. Each widget holds its own copy of a calculation query and draws it one way.
+
+## Add widgets
+
+On a dashboard, **Add widget** opens an explorer over the dashboard: build the query, or start from a saved one, pick how it's drawn and its width, and add it. **Edit** on a widget reopens it the same way.
+
+| Widget | Shows |
+| --- | --- |
+| **Line chart** | Each calculation over time, a line per group |
+| **Bars by group** | A bar per group |
+| **Big number** | One number for the whole range |
+| **Table** | The groups and their values |
+| **List** | Events, traces or patterns, scrolling inside the widget |
+
+Widgets are a third, half or full width. From the Explorer, **Add to dashboard** puts a copy of the current query on any dashboard.
+
+Widgets don't point at saved queries: changing or deleting a saved query never changes a dashboard.
+
+## Time range
+
+Every widget runs over the dashboard's time range, which is kept in the URL, so a link opens on the same window.
+
+## Share a dashboard
+
+**Share…** turns on a public, read-only link (`/share/<token>`). Anyone with it sees the dashboard's data without signing in, can pick a time range up to 30 days and turn on auto-refresh, but never sees the queries. Copy the link again, set it to expire, replace it (the old link stops working at once) or turn it off.
+
+## Embed a chart
+
+**Embed…** in a widget's menu makes a link for that widget alone, and an iframe snippet:
+
+```html
+<iframe src="https://logs.example.com/share/<token>?embed=1&theme=dark&range=24h&refresh=60"
+  width="100%" height="300" frameborder="0"></iframe>
+```
+
+| Parameter | Values |
+| --- | --- |
+| `embed` | `1` shows only the chart, on a transparent background |
+| `theme` | `light` or `dark` |
+| `range` | `15m`, `1h`, `6h`, `24h`, `7d` or `30d` |
+| `refresh` | `0`, or 30 to 900 seconds |
+
+Only `/share/*` pages can be framed. Public data is cached for 30 seconds and rate limited per visitor and link. Deleting a dashboard or a widget turns off its links.
+
+## Edits
+
+Dashboards are shared by everyone who can sign in. If two people edit the same one, the second save is refused with a prompt to reload, instead of overwriting the first.

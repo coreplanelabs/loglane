@@ -1,0 +1,56 @@
+---
+title: "Workspaces"
+description: "Everything in Loglane belongs to a workspace: its events, queries, dashboards, alerts, members and keys."
+---
+
+A **workspace** is where a team's telemetry and everything built on it lives: the events sent with its ingest tokens, and its saved queries, dashboards, alerts, issues, datasets, markers and snapshots. People see a workspace's data only if they're a member of it, and one deployment holds as many workspaces as people create.
+
+## Your first workspace
+
+Signing up makes a workspace for you, and you're its owner. It's named after your company when you sign up with a work address (`jane@acme.com` gets **Acme**), and after you otherwise (**Jane's Workspace**). Rename it any time in **Settings → General**.
+
+Before making one, Loglane checks two things, in order:
+
+1. **Invites.** If someone invited your email address, you join their workspace instead.
+2. **Company domain.** If a workspace has claimed your email's domain and turned on auto-join, you join it as a member. Personal addresses (Gmail, Outlook…) never auto-join anything.
+
+Make more workspaces from the workspace menu, or at `/new`. Each one is separate: its data, members and keys are its own.
+
+## Slugs
+
+Every workspace has a **slug**, the short name in its URLs: `https://logs.example.com/acme/explore`. A slug is 3 to 64 lowercase letters, digits, `-` and `_`, and can't be a word the app uses, such as `settings` or `login`. It's made from the name and you can change it in **Settings → General**; old links then stop working.
+
+The API names a workspace by its id (`ws_…`), right after the resource: `GET /api/v1/dashboards/{workspaceId}`. `GET /api/v1/workspaces/by-slug/{slug}` finds the id for a slug.
+
+## Members and positions
+
+Each member has a position:
+
+| Position | Can |
+| --- | --- |
+| **Owner** | Everything, including deleting the workspace. Each workspace has one owner |
+| **Admin** | Everything but deleting the workspace: rename it, invite people, change positions, remove members, delete datasets, and see and revoke everyone's API keys |
+| **Member** | Query and build: saved queries, dashboards, alerts, issues, markers, snapshots, datasets (but not delete them) and ingest tokens. See and revoke only their own API keys |
+
+Manage members in **Settings → Members**.
+
+## Invites
+
+Admins and the owner invite people by email from **Settings → Members**, choosing the position they'll have. The invite email links to the sign-up page, which says who invited them and to which workspace. An invite is for that address only and expires after 14 days; revoke it before then from the same page.
+
+Someone who already has an account joins when they open the link and sign in.
+
+## Company domain
+
+An admin can claim the workspace's email domain (`acme.com`) and turn on **auto-join** in **Settings → General**. From then on, anyone who signs up with a verified address on that domain joins as a member instead of getting a workspace of their own.
+
+## Deleting a workspace
+
+Only the owner can delete a workspace, from **Settings → General**. It disappears for everyone straight away, its ingest tokens, API keys, public links and heartbeat URLs stop working, and its slug stays taken. Its dashboards, queries, alerts, snapshots, members and settings are purged 60 days later, which also frees the slug. Events already in the lake are removed by [retention](/concepts/storage#retention).
+
+## Keys belong to a workspace
+
+- An **API key** belongs to one workspace and acts as the person who made it, within the scopes chosen when it was made, which can never be more than that person holds. If they leave the workspace or lose a permission, the key loses it too. It can't reach any other workspace.
+- An **ingest token** sends to one workspace: every event sent with it is stored as that workspace's.
+
+See [Ingest tokens and API keys](/concepts/tokens-and-keys).

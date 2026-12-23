@@ -1,0 +1,101 @@
+---
+title: "Authentication"
+description: "User accounts with GitHub, Google or an email and password, and API keys for the CLI, CI and agents."
+sidebar:
+  icon: lock
+---
+
+People sign in to the app with their own account. Email and password is always available; sign in with GitHub and Google is on when you set up an OAuth app for them.
+
+Anyone who can reach your Loglane URL can create an account. A new account gets a [workspace](/concepts/workspaces) of its own, unless an invite or its company domain puts it in an existing one, and people see only the workspaces they're members of.
+
+## Sessions
+
+Signing in sets a `loglane_session` cookie: HttpOnly, 30 days, and renewed when it's used, so someone who uses Loglane stays signed in. Users, sessions and email codes are stored in your core D1 database. The cookie holds a random token; D1 keeps only its SHA-256 hash, and passwords only as PBKDF2 hashes.
+
+Sign-in, sign-up and email code requests are rate limited per IP and per email address.
+
+## Email and password
+
+Signing up asks for an email and a password of at least 8 characters, with a lowercase and an uppercase letter, a number and a symbol. Loglane emails a 6-digit code to verify the address. The code expires after 15 minutes, and an account can't sign in until its address is verified. **Forgot password** emails a code to choose a new password.
+
+### Sending codes
+
+Codes go through Cloudflare Email Service, from the api worker's `EMAIL` binding, which the installer adds. They're sent from `noreply@<your domain>`; the installer asks for another address if you want one, saved as `authEmailFrom` in `loglane.config.json`.
+
+The sender's domain must be onboarded to Email Service in the Cloudflare dashboard. Until it is, sending fails and nobody can verify an address.
+
+Without an `EMAIL` binding, as in [local development](/self-host/local-development), the code is written to the api worker's logs instead:
+
+```bash
+cd apps/api && bunx wrangler tail -c wrangler.generated.jsonc
+```
+
+## Sign in with GitHub
+
+<Steps>
+  <Step title="Create an OAuth app">
+    On GitHub, open **Settings → Developer settings → OAuth Apps → New OAuth App**, or the same page in an organization's settings. Fill in:
+
+    | Field | Value |
+    | --- | --- |
+    | Homepage URL | `https://logs.example.com` |
+    | Authorization callback URL | `https://logs.example.com/api/auth/github/callback` |
+  </Step>
+  <Step title="Copy the credentials">
+    Register the app, copy the **Client ID**, then **Generate a new client secret** and copy it.
+  </Step>
+  <Step title="Give them to Loglane">
+    Answer yes to **Sign in with GitHub?** in the installer, or run:
+
+    ```bash
+    bun run loglane auth github
+    ```
+
+    It saves the client ID in `loglane.config.json`, stores the secret as the `GITHUB_CLIENT_SECRET` worker secret, and deploys the api worker.
+  </Step>
+</Steps>
+
+Loglane asks GitHub for `read:user` and `user:email`, and uses the primary verified email of the account.
+
+## Sign in with Google
+
+<Steps>
+  <Step title="Set up the consent screen">
+    In the [Google Cloud console](https://console.cloud.google.com), pick or create a project, open **Google Auth Platform** and fill in the app name and support email. Choose **External** to let any Google account sign in, or **Internal** to limit it to your Google Workspace.
+  </Step>
+  <Step title="Create an OAuth client">
+    Open **Clients → Create client**, choose **Web application**, and add an authorized redirect URI:
+
+    ```
+    https://logs.example.com/api/auth/google/callback
+    ```
+  </Step>
+  <Step title="Give the credentials to Loglane">
+    Copy the client ID and secret, and answer yes to **Sign in with Google?** in the installer, or run:
+
+    ```bash
+    bun run loglane auth google
+    ```
+
+    The secret is stored as the `GOOGLE_CLIENT_SECRET` worker secret.
+  </Step>
+</Steps>
+
+Loglane asks Google for `openid`, `profile` and `email`.
+
+### Linked accounts
+
+Signing in with GitHub or Google for the first time creates an account, or, when the provider says the email is verified, links to the account that already has that email. One person can then sign in either way.
+
+To turn a provider off, run `loglane auth github --off` or `loglane auth google --off`.
+
+## Encryption key
+
+`LOGLANE_SESSION_SECRET` is a worker secret the installer generates once and sets on two workers: `loglane-api` and `loglane-workspace-objects`, which hosts the workspaces' Durable Objects. It encrypts secrets the workspaces store, such as webhook URLs and share tokens. Don't change it on an existing deployment, and keep the two the same: what's stored could no longer be decrypted.
+
+Wrangler can't read a secret back, so when `loglane deploy` finds `loglane-workspace-objects` without one (an install made before workspaces), it makes a new secret and sets it on both workers.
+
+## API keys
+
+API keys (`llk_…`) are for the CLI, CI and agents. They're sent as `Authorization: Bearer llk_…`. Each belongs to one workspace and acts as the person who made it, within the scopes chosen for it; it can't manage API keys, which needs a signed-in session. Create one in **Settings → API keys**, or with `loglane login`. Creating a workspace through the API returns one too. The MCP server accepts a session or an API key. See [Ingest tokens and API keys](/concepts/tokens-and-keys).

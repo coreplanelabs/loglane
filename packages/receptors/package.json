@@ -1,0 +1,30 @@
+{
+  "name": "@loglane/receptors",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./processor": "./processor/index.ts",
+    "./processor/fast-path": "./processor/fast-path.ts",
+    "./processor/templates": "./processor/templates.ts",
+    "./telemetry-tokens": "./telemetry-tokens.ts",
+    "./metrics": "./metrics.ts",
+    "./processor/preview": "./processor/preview.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "@loglane/durable-workspaces": "workspace:*",
+    "@loglane/internal-events": "workspace:*",
+    "@loglane/store": "workspace:*",
+    "@loglane/telemetry": "workspace:*",
+    "dayjs": "1.11.23",
+    "flat": "6.0.1",
+    "relaxed-json": "1.0.3"
+  },
+  "sideEffects": false
+}

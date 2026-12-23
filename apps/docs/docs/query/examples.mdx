@@ -1,0 +1,84 @@
+---
+title: "Examples"
+description: "Queries for the questions you'll ask most, ready to paste."
+---
+
+Each example is the `parameters` of a `calculations` query unless it says otherwise. Add a `view` and a `timeframe` to run it.
+
+## Error rate by service
+
+```json
+{
+  "filters": [{ "key": "$metadata.level", "operation": "eq", "type": "string", "value": "error" }],
+  "calculations": [{ "operator": "count" }],
+  "groupBys": [{ "type": "string", "value": "$metadata.service" }]
+}
+```
+
+## The ten slowest endpoints
+
+Entry spans only: the requests a service received.
+
+```json
+{
+  "filters": [
+    { "key": "$metadata.type", "operation": "eq", "type": "string", "value": "span" },
+    { "key": "$span.kind", "operation": "in", "type": "string", "value": "server,consumer" }
+  ],
+  "calculations": [{ "operator": "p99", "key": "$metadata.duration", "keyType": "number" }, { "operator": "count" }],
+  "groupBys": [{ "type": "string", "value": "$metadata.transactionName" }],
+  "orderBy": { "value": "p99($metadata.duration)", "order": "desc" },
+  "limit": 10
+}
+```
+
+## Requests by status code
+
+```json
+{
+  "filters": [{ "key": "$metadata.type", "operation": "eq", "type": "string", "value": "span" }],
+  "calculations": [{ "operator": "count" }],
+  "groupBys": [{ "type": "number", "value": "$metadata.statusCode" }]
+}
+```
+
+## The slowest calls to databases and APIs
+
+```json
+{
+  "filters": [{ "key": "$span.kind", "operation": "in", "type": "string", "value": "client,producer" }],
+  "calculations": [{ "operator": "p95", "key": "$metadata.duration", "keyType": "number" }],
+  "groupBys": [{ "type": "string", "value": "$metadata.spanName" }],
+  "orderBy": { "value": "p95($metadata.duration)", "order": "desc" },
+  "limit": 10
+}
+```
+
+## The most common errors
+
+```json
+{
+  "filters": [{ "key": "$metadata.errorTemplate", "operation": "exists", "type": "string" }],
+  "calculations": [{ "operator": "count" }],
+  "groupBys": [{ "type": "string", "value": "$metadata.errorTemplate" }],
+  "orderBy": { "value": "count", "order": "desc" },
+  "limit": 10
+}
+```
+
+## Users affected by an error
+
+```json
+{
+  "filters": [{ "key": "$metadata.error", "operation": "includes", "type": "string", "value": "payment declined" }],
+  "calculations": [{ "operator": "uniq", "key": "user.id", "keyType": "string" }]
+}
+```
+
+## One trace's events
+
+With `"view": "events"`:
+
+```json
+{ "filters": [{ "key": "$metadata.traceId", "operation": "eq", "type": "string", "value": "4bf92f3577b34da6a3ce929d0e0e4736" }] }
+```

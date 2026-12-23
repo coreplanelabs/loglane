@@ -1,0 +1,38 @@
+---
+title: "Services, service map and metrics"
+description: "Rate, errors and latency per service and endpoint, a map of which services call which, and OTLP metrics."
+sidebar:
+  icon: server
+---
+
+These pages are built from your OpenTelemetry spans and metrics with nothing to configure. Every number on them opens the matching query in the Explorer.
+
+## Services
+
+**Services** lists every service sending spans, with its throughput, error rate and p90 latency. They're measured on entry spans: server and consumer spans, or root spans.
+
+A service's page has request, error and latency charts (p50, p90 and p99), and three breakdowns:
+
+| Breakdown | What |
+| --- | --- |
+| **Endpoints** | The routes it serves, by route and method |
+| **Operations** | Its spans, by name |
+| **Dependencies** | What it calls: databases, queues, RPC and HTTP hosts |
+
+Click a row for its own charts and slowest traces.
+
+## Service map
+
+**Service map** draws which services call which, from the latest 20,000 spans of the range, joined on parent spans within each trace. Nodes are laid out left to right by call depth and coloured by health. Service numbers cover the whole range; edges come from the sample.
+
+**Share** copies a link to the map with its filters, exports the graph as JSON, or downloads it as a PNG.
+
+## Metrics
+
+**Metrics** lists your OTLP metrics with their type. Pick one to chart it:
+
+- gauges and sums: avg, sum, min, max or count, by attribute;
+- counters: their rate or increase, with restarts handled;
+- explicit-bucket histograms: percentiles.
+
+Exponential histograms have no percentiles, because their buckets aren't stored.

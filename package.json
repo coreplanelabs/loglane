@@ -1,0 +1,58 @@
+{
+  "name": "loglane",
+  "private": true,
+  "description": "Open-source, OpenTelemetry-native observability built for agents: logs, traces and metrics on your own Cloudflare account",
+  "keywords": [
+    "observability",
+    "opentelemetry",
+    "otlp",
+    "logs",
+    "logging",
+    "tracing",
+    "distributed-tracing",
+    "metrics",
+    "monitoring",
+    "error-tracking",
+    "alerting",
+    "self-hosted",
+    "cloudflare",
+    "cloudflare-workers",
+    "iceberg",
+    "mcp",
+    "ai-agents",
+    "cli"
+  ],
+  "homepage": "https://loglane.dev",
+  "bugs": "https://github.com/coreplanelabs/loglane/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreplanelabs/loglane.git"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "apps/durable-object-proxies/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "deploy": "turbo run deploy",
+    "loglane": "bun packages/cli/src/index.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.5",
+    "@cloudflare/workers-types": "5.20261104.1",
+    "@types/bun": "1.4.5",
+    "@types/node": "26.6.11",
+    "turbo": "2.11.10",
+    "typescript": "5.9.3",
+    "wrangler": "4.157.0"
+  },
+  "packageManager": "bun@1.4.4"
+}

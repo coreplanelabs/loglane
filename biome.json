@@ -1,0 +1,28 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.5/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!**/worker-configuration.d.ts",
+      "!**/.output",
+      "!**/.nuxt",
+      "!packages/otel/generated",
+      "!packages/store/drizzle",
+      "!packages/logos/vue",
+      "!**/wrangler.jsonc"
+    ]
+  },
+  "assist": { "actions": { "source": { "organizeImports": "off" } } },
+  "css": { "parser": { "tailwindDirectives": true }, "linter": { "enabled": false }, "formatter": { "enabled": false } },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 180 },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": { "noUnusedImports": "error" },
+      "complexity": { "noForEach": "off" }
+    }
+  },
+  "overrides": [{ "includes": ["apps/web/**/*.vue", "apps/site/**/*.astro"], "linter": { "rules": { "correctness": { "noUnusedImports": "off", "noUnusedVariables": "off" } } } }]
+}

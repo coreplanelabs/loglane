@@ -1,0 +1,49 @@
+{
+  "name": "loglane",
+  "version": "0.1.0",
+  "description": "Query logs, traces and metrics from the terminal, and self-host Loglane, OpenTelemetry-native observability, on your own Cloudflare account",
+  "keywords": [
+    "observability",
+    "opentelemetry",
+    "otlp",
+    "logs",
+    "logging",
+    "tracing",
+    "distributed-tracing",
+    "metrics",
+    "monitoring",
+    "error-tracking",
+    "alerting",
+    "self-hosted",
+    "cloudflare",
+    "cloudflare-workers",
+    "iceberg",
+    "mcp",
+    "ai-agents",
+    "cli"
+  ],
+  "homepage": "https://docs.loglane.dev/agents/cli",
+  "bugs": "https://github.com/coreplanelabs/loglane/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/coreplanelabs/loglane.git",
+    "directory": "packages/cli"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "bin": {
+    "loglane": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "schemas"
+  ],
+  "scripts": {
+    "build": "bun build src/index.ts --target node --outfile dist/index.js",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0"
+  }
+}

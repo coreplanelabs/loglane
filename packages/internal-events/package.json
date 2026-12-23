@@ -1,0 +1,25 @@
+{
+  "name": "@loglane/internal-events",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./defer": "./src/defer.ts",
+    "./analytics-record": "./src/analytics-record.ts",
+    "./audit": "./src/audit.ts",
+    "./consumer": "./src/consumer.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@loglane/core": "workspace:*",
+    "@loglane/durable-alerts": "workspace:*",
+    "@loglane/durable-workspaces": "workspace:*",
+    "@loglane/store": "workspace:*",
+    "@loglane/telemetry": "workspace:*"
+  },
+  "sideEffects": false
+}

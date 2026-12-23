@@ -1,0 +1,72 @@
+---
+title: "Loglane"
+description: "Logs, traces and metrics that run on your own Cloudflare account."
+sidebar:
+  label: Introduction
+  icon: house
+---
+
+Loglane takes OpenTelemetry and JSON events, stores them in R2 on **your own Cloudflare account**, and gives you a query engine, trace views, dashboards, alerts and an MCP server on top. Run it yourself and the data never leaves your account, or use Loglane Cloud, the same app run by Polylane.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" href="/get-started/quickstart" icon="rocket">
+    Send your first events, then query them, alert on them and chart them, in about ten minutes.
+  </Card>
+  <Card title="Deploy Loglane" href="/get-started/deploy" icon="cloud">
+    One command creates the storage and deploys the workers on your account.
+  </Card>
+  <Card title="Send data" href="/send-data" icon="send">
+    OpenTelemetry over HTTP or gRPC, or plain JSON events from anything that can make a request.
+  </Card>
+  <Card title="Set up a coding agent" href="/get-started/agents" icon="bot">
+    Give Claude Code, Cursor or Codex one prompt: it instruments your project and connects to the MCP server.
+  </Card>
+</CardGroup>
+
+## What you get
+
+<CardGroup cols={3}>
+  <Card title="Explorer" href="/explore/explorer" icon="chart-line">
+    Filters, group-bys, calculations and full-text search over every event.
+  </Card>
+  <Card title="Heatmaps and outliers" href="/explore/outliers" icon="grid-3x3">
+    Box the slow requests on a heatmap and see which field sets them apart.
+  </Card>
+  <Card title="Traces" href="/explore/traces" icon="list-tree">
+    A waterfall and a service diagram for every request.
+  </Card>
+  <Card title="Services and metrics" href="/monitor/services" icon="server">
+    Rate, errors and latency per service, a service map, and OTLP metrics.
+  </Card>
+  <Card title="Issues" href="/monitor/issues" icon="bug">
+    Errors grouped by fingerprint, with regressions reopened for you.
+  </Card>
+  <Card title="Alerts" href="/monitor/alerts" icon="siren">
+    Threshold rules on any query, heartbeats for cron jobs, and Slack, Discord, webhook or email.
+  </Card>
+  <Card title="Dashboards" href="/monitor/dashboards" icon="layout-dashboard">
+    Charts side by side over one time range, shareable and embeddable.
+  </Card>
+  <Card title="MCP server" href="/agents/mcp" icon="plug">
+    The whole API as tools, so an agent can investigate production.
+  </Card>
+  <Card title="CLI" href="/agents/cli" icon="terminal">
+    A command for nearly everything in the UI, from a terminal or CI.
+  </Card>
+</CardGroup>
+
+## How it works
+
+```txt
+  events.<domain>    ┐
+  otel.<domain>      ├─▶ ingest worker ─▶ Basin Pipelines ─▶ Basin Catalog (Iceberg in R2)
+  otel-grpc.<domain> ┘         │                                     ▲
+                               └─▶ Analytics Engine                  │ Basin SQL
+                                         ▲                           │
+  <domain> ─▶ web worker ──service binding──▶ api worker ────────────┘
+                                              ├─ D1: people, workspaces, members, keys
+                                              ├─ a Durable Object per workspace: dashboards, alerts, issues…
+                                              └─ lake-ops container: daily retention
+```
+
+The **ingest worker** receives events on three subdomains and writes each one twice: in full to an Apache Iceberg table in R2, and as a sampled point to Analytics Engine, each marked with the workspace of the token that sent it. The **api worker** answers queries from whichever store fits: charts, counts and percentiles from Analytics Engine in milliseconds, event lists, traces and full-text search from the lake. The **web worker** serves the app. Everything a team builds lives in its [workspace](/concepts/workspaces). Read more in [Architecture](/self-host/architecture) and [Storage and retention](/concepts/storage).

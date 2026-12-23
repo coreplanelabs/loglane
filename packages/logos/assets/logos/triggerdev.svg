@@ -1,0 +1,9 @@
+<svg width="119" height="103" viewBox="0 0 119 103" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M35.664 41.3949L59.4114 0.26865L118.264 102.194H0.558823L24.3062 61.0665L41.1046 70.7643L34.157 82.7971H84.6657L59.4114 39.0612L52.4637 51.094L35.664 41.3949Z" fill="url(#triggerdev_linear)"/>
+<defs>
+<linearGradient id="triggerdev_linear" x1="95.8593" y1="102.194" x2="94.7607" y2="30.2381" gradientUnits="userSpaceOnUse">
+<stop stop-color="#41FF54"/>
+<stop offset="1" stop-color="#E7FF52"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,12 @@
+// The Loglane web worker: the Nuxt app, and a proxy for /api/* and /mcp to the api worker over a service binding.
+// The installer generates wrangler.generated.jsonc (routes, account) from this file; `bun run deploy` uses that one.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "loglane-web",
+  "main": ".output/server/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": ".output/public", "binding": "ASSETS" },
+  "services": [{ "binding": "API", "service": "loglane-api" }],
+  "observability": { "enabled": true }
+}
