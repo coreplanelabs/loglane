@@ -1,6 +1,6 @@
 import { ApiClient, enc, type FetchLike } from "./client";
 import { ApiError, CLIError, ExitCode } from "./errors";
-import { type Column, renderKeyValue, renderTable, type Styles, styles } from "./output";
+import { type Column, plain, renderKeyValue, renderTable, type Styles, styles } from "./output";
 import { type ConfigFile, readConfigFile, type ResolvedProfile, writeConfigFile } from "./profiles";
 
 export interface Writer {
@@ -179,7 +179,8 @@ export class Context {
   }
 
   printJson(data: unknown): void {
-    this.out(JSON.stringify(data, null, 2));
+    // JSON.stringify leaves DEL and the C1 control characters raw, and a terminal can act on them.
+    this.out(JSON.stringify(data, null, 2).replace(/(?!\n)\p{Cc}/gu, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`));
   }
 
   /** JSON as-is, or whatever the text renderer makes of it. */
@@ -202,7 +203,7 @@ export class Context {
   /** A one-line confirmation in text mode, the response in JSON mode. */
   done(data: unknown, message: string): void {
     if (this.json) this.printJson(data);
-    else this.out(message);
+    else this.out(plain(message));
   }
 }
 

@@ -4,7 +4,7 @@ import type { ApiClient } from "../client";
 import type { OptionDef } from "../command";
 import type { Context } from "../context";
 import { CLIError, ExitCode } from "../errors";
-import { type Column, formatDateTime, formatDuration, formatNumber, renderTable, truncate } from "../output";
+import { type Column, formatDateTime, formatDuration, formatNumber, plain, renderTable, truncate } from "../output";
 import type { QueryFlags } from "../query";
 
 export const TIME_OPTIONS: OptionDef[] = [
@@ -145,7 +145,7 @@ export function renderQueryResult(ctx: Context, result: QueryResult): string {
         { header: calc.alias, value: (a: Aggregate) => formatNumber(a.value), align: "right" as const },
         { header: "Count", value: (a: Aggregate) => a.count, align: "right" as const },
       ];
-      parts.push(calc.aggregates.length ? renderTable(calc.aggregates, columns, ctx.s) : `${calc.alias}: no data`);
+      parts.push(calc.aggregates.length ? renderTable(calc.aggregates, columns, ctx.s) : `${plain(calc.alias)}: no data`);
     }
   }
   if (result.events && !result.calculations) {
@@ -166,7 +166,7 @@ export function renderQueryResult(ctx: Context, result: QueryResult): string {
   if (result.invocations) {
     const entries = Object.entries(result.invocations);
     if (!entries.length) parts.push("No invocations match.");
-    for (const [requestId, events] of entries) parts.push(`${ctx.s.bold(requestId)}\n${renderTable(events, EVENT_COLUMNS, ctx.s)}`);
+    for (const [requestId, events] of entries) parts.push(`${ctx.s.bold(plain(requestId))}\n${renderTable(events, EVENT_COLUMNS, ctx.s)}`);
   }
   if (result.patterns) {
     const columns: Array<Column<{ pattern: string; service: string; count: number }>> = [

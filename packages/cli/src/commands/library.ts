@@ -3,7 +3,7 @@ import { enc } from "../client";
 import type { Command } from "../command";
 import type { Context } from "../context";
 import { CLIError, ExitCode } from "../errors";
-import { pick, truncate } from "../output";
+import { pick, plain, truncate } from "../output";
 import { explorerQueryFromFlags, hasQueryFlags, type QueryView, requestFromExplorer, sanitizeExplorerQuery } from "../query";
 import { parseDuration, rangeFromFlags } from "../time";
 import {
@@ -179,7 +179,7 @@ const queries: Command[] = [
     async execute(ctx, args) {
       const saved = await ctx.client().get<SavedQuery>(await ctx.wsPath("queries", positional(args, 0, "id")));
       const result = await runExplorer(ctx, args, saved.query);
-      if (!ctx.json) ctx.note(ctx.s.bold(saved.name));
+      if (!ctx.json) ctx.note(ctx.s.bold(plain(saved.name)));
       printQueryResult(ctx, result);
     },
   },
@@ -312,7 +312,7 @@ const dashboards: Command[] = [
         const result = await runExplorer(ctx, args, { ...widget.query, range: undefined }, fallback);
         results.push({ widget: pick(widget, ["id", "title", "type"]), result });
         if (!ctx.json) {
-          ctx.out(ctx.s.bold(`${widget.title}`));
+          ctx.out(ctx.s.bold(plain(widget.title)));
           printQueryResult(ctx, result);
           ctx.out("");
         }

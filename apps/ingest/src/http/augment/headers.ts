@@ -8,7 +8,7 @@ export function parseHeaders(req: Request): HeadersMetadata {
   return {
     platform: headers["sec-ch-ua-platform"],
     platformModel: headers["sec-ch-ua-model"],
-    library: headers["sec-ch-ua-model"],
+    library: headers.library,
     platformVersion: headers["sec-ch-ua-platform-version"],
     country: req.cf?.country as string,
     city: req.cf?.city as string,

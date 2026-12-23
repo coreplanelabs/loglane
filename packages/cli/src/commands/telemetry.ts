@@ -120,6 +120,8 @@ export function spanTree(spans: Span[]): Array<{ span: Span; depth: number }> {
     for (const kid of kids.sort((a, b) => start(a) - start(b))) walk(kid, depth + 1);
   };
   for (const root of roots.sort((a, b) => start(a) - start(b))) walk(root, 0);
+  // Spans whose parents form a loop hang under no root.
+  for (const span of spans) walk(span, 0);
   return out;
 }
 
@@ -154,9 +156,10 @@ const tracesGet: Command = {
           const m = r.span.$metadata;
           const isSpan = m.type === "span";
           const label = isSpan ? (m.spanName ?? m.transactionName) : `${m.level ?? m.type ?? "log"}: ${m.message ?? m.error ?? ""}`;
-          return `${"  ".repeat(r.depth)}${isSpan ? "" : "· "}${label ?? ""}${m.error && isSpan ? "  ✗" : ""}`;
+          return `${isSpan ? "" : "· "}${label ?? ""}${m.error && isSpan ? "  ✗" : ""}`;
         },
         max: 110,
+        indent: (r) => r.depth * 2,
       },
     ];
     ctx.table(spans, rows, columns, "");

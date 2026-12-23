@@ -76,8 +76,13 @@ export function cell(value: unknown, key = ""): string {
   return JSON.stringify(value);
 }
 
+/** Text from the API without control characters, which could move the cursor, recolor the terminal or write its title. */
+export function plain(text: string): string {
+  return text.replace(/(?![\n\t])\p{Cc}/gu, "\uFFFD");
+}
+
 export function truncate(text: string, max: number): string {
-  const single = text.replace(/\s+/g, " ").trim();
+  const single = plain(text).replace(/\s+/g, " ").trim();
   return single.length > max ? `${single.slice(0, Math.max(1, max - 1))}…` : single;
 }
 
@@ -88,14 +93,18 @@ export interface Column<T> {
   key?: string;
   max?: number;
   align?: "right";
+  /** Spaces before the value, for a tree. */
+  indent?: (row: T) => number;
 }
 
 export function renderTable<T>(rows: T[], columns: Array<Column<T>>, s: Styles = styles(false)): string {
   if (rows.length === 0) return "";
-  const cells = rows.map((row) => columns.map((column) => truncate(cell(column.value(row), column.key ?? column.header), column.max ?? 60)));
+  const cells = rows.map((row) =>
+    columns.map((column) => " ".repeat(column.indent?.(row) ?? 0) + truncate(cell(column.value(row), column.key ?? column.header), column.max ?? 60)),
+  );
   const widths = columns.map((column, i) => Math.max(column.header.length, ...cells.map((line) => (line[i] ?? "").length)));
   const fit = (text: string, i: number) => (columns[i]?.align === "right" ? text.padStart(widths[i] ?? 0) : text.padEnd(widths[i] ?? 0));
-  const head = columns.map((column, i) => s.bold(fit(column.header.toUpperCase(), i))).join("  ");
+  const head = columns.map((column, i) => s.bold(fit(plain(column.header).toUpperCase(), i))).join("  ");
   const body = cells.map((line) =>
     line
       .map((text, i) => fit(text, i))
@@ -144,7 +153,7 @@ function renderKeyValueLines(record: Record<string, unknown>, now: number, depth
 }
 
 export function renderKeyValue(record: Record<string, unknown>, now: number): string {
-  return `${renderKeyValueLines(record, now).join("\n")}\n`;
+  return `${plain(renderKeyValueLines(record, now).join("\n"))}\n`;
 }
 
 /** Picks fields, in order, from an object. Fields may be renamed with `[from, label]`. */
