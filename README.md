@@ -19,7 +19,8 @@
   <a href="https://docs.loglane.dev/get-started/quickstart">Quickstart</a> ·
   <a href="https://docs.loglane.dev/agents/mcp">MCP server</a> ·
   <a href="https://docs.loglane.dev/api">API reference</a> ·
-  <a href="https://console.loglane.dev">Loglane Cloud</a>
+  <a href="https://console.loglane.dev">Loglane Cloud</a> ·
+  <a href="https://ply.link/discord">Discord</a>
 </p>
 
 <picture>
