@@ -10,7 +10,10 @@ const fields = {
     .array(z.string().max(300))
     .max(20)
     .optional()
-    .openapi({ description: "All must hold for the endpoint to be up, in Gatus's syntax: `[STATUS] == 200`, `[RESPONSE_TIME] < 500`, `[BODY].status == UP`.", example: ["[STATUS] == 200"] }),
+    .openapi({
+      description: "All must hold for the endpoint to be up, in Gatus's syntax: `[STATUS] == 200`, `[RESPONSE_TIME] < 500`, `[BODY].status == UP`.",
+      example: ["[STATUS] == 200"],
+    }),
   intervalSeconds: z.number().int().min(30).max(86_400).optional(),
   timeoutSeconds: z.number().int().min(1).max(30).optional(),
   failureThreshold: z.number().int().min(1).max(60).optional().openapi({ description: "Failed checks in a row that open an incident." }),
@@ -21,9 +24,7 @@ const fields = {
 };
 
 export const zCreateEndpoint = z.object(fields).openapi("CreateEndpoint");
-export const zEditEndpoint = z
-  .object({ ...fields, name: fields.name.optional(), url: fields.url.optional(), version: z.number().int().min(1) })
-  .openapi("EditEndpoint");
+export const zEditEndpoint = z.object({ ...fields, name: fields.name.optional(), url: fields.url.optional(), version: z.number().int().min(1) }).openapi("EditEndpoint");
 export const zTestEndpoint = z.object({ url: fields.url, method: fields.method, conditions: fields.conditions, timeoutSeconds: fields.timeoutSeconds }).openapi("TestEndpoint");
 
 export const zEndpointResult = z

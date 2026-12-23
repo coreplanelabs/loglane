@@ -127,7 +127,10 @@ export function registerEndpointRoutes(app: OpenAPIHono<RouteEnv>, { authorize }
       const open = input.enabled === false ? await workspaceStub(c).alerts.listOpenIncidentsFor(id) : [];
       const endpoint = await workspaceStub(c).endpoints.updateEndpoint(id, { ...input, editedBy: actorId(c) });
       await configureEndpoint(c.env, workspaceId(c), endpoint);
-      void emitEvents(c, [{ type: "endpoint.updated", resource: { type: "endpoint", id }, data: { endpoint, changes: changedFields(before, endpoint) } }, ...removedIncidents(open)]);
+      void emitEvents(c, [
+        { type: "endpoint.updated", resource: { type: "endpoint", id }, data: { endpoint, changes: changedFields(before, endpoint) } },
+        ...removedIncidents(open),
+      ]);
       return c.json(toApi(await endpointWithState(c.env, workspaceId(c), endpoint, { results: LIST_RESULTS, hours: false })), 200);
     },
   );

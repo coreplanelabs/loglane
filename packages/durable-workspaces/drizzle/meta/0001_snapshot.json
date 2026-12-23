@@ -89,16 +89,12 @@
       "indexes": {
         "saved_queries_updated_idx": {
           "name": "saved_queries_updated_idx",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         },
         "saved_queries_name_unq": {
           "name": "saved_queries_name_unq",
-          "columns": [
-            "lower(\"name\")"
-          ],
+          "columns": ["lower(\"name\")"],
           "isUnique": true,
           "where": "\"saved_queries\".\"deleted_at\" IS NULL"
         }
@@ -200,9 +196,7 @@
       "indexes": {
         "dashboards_updated_idx": {
           "name": "dashboards_updated_idx",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         }
       },
@@ -333,17 +327,13 @@
       "indexes": {
         "datasets_slug_unique": {
           "name": "datasets_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "isUnique": true,
           "where": "\"datasets\".\"deleted_at\" IS NULL"
         },
         "datasets_generated_idx": {
           "name": "datasets_generated_idx",
-          "columns": [
-            "generated"
-          ],
+          "columns": ["generated"],
           "isUnique": false
         }
       },
@@ -536,10 +526,7 @@
       "indexes": {
         "alert_incident_events_incident_idx": {
           "name": "alert_incident_events_incident_idx",
-          "columns": [
-            "incident_id",
-            "at"
-          ],
+          "columns": ["incident_id", "at"],
           "isUnique": false
         }
       },
@@ -548,12 +535,8 @@
           "name": "alert_incident_events_incident_id_alert_incidents_id_fk",
           "tableFrom": "alert_incident_events",
           "tableTo": "alert_incidents",
-          "columnsFrom": [
-            "incident_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["incident_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -697,27 +680,18 @@
       "indexes": {
         "alert_incidents_open_unq": {
           "name": "alert_incidents_open_unq",
-          "columns": [
-            "source_id",
-            "group_key"
-          ],
+          "columns": ["source_id", "group_key"],
           "isUnique": true,
           "where": "\"alert_incidents\".\"status\" = 'open'"
         },
         "alert_incidents_status_idx": {
           "name": "alert_incidents_status_idx",
-          "columns": [
-            "status",
-            "opened_at"
-          ],
+          "columns": ["status", "opened_at"],
           "isUnique": false
         },
         "alert_incidents_source_idx": {
           "name": "alert_incidents_source_idx",
-          "columns": [
-            "source_id",
-            "opened_at"
-          ],
+          "columns": ["source_id", "opened_at"],
           "isUnique": false
         }
       },
@@ -887,9 +861,7 @@
       "indexes": {
         "alert_rules_updated_idx": {
           "name": "alert_rules_updated_idx",
-          "columns": [
-            "updated_at"
-          ],
+          "columns": ["updated_at"],
           "isUnique": false
         }
       },
@@ -1163,9 +1135,7 @@
       "indexes": {
         "heartbeat_monitors_token_unq": {
           "name": "heartbeat_monitors_token_unq",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "isUnique": true
         }
       },
@@ -1332,39 +1302,27 @@
       "indexes": {
         "issues_fingerprint_unique": {
           "name": "issues_fingerprint_unique",
-          "columns": [
-            "fingerprint"
-          ],
+          "columns": ["fingerprint"],
           "isUnique": true
         },
         "issues_status_last_seen_idx": {
           "name": "issues_status_last_seen_idx",
-          "columns": [
-            "status",
-            "last_seen_at"
-          ],
+          "columns": ["status", "last_seen_at"],
           "isUnique": false
         },
         "issues_status_count_idx": {
           "name": "issues_status_count_idx",
-          "columns": [
-            "status",
-            "count"
-          ],
+          "columns": ["status", "count"],
           "isUnique": false
         },
         "issues_last_seen_idx": {
           "name": "issues_last_seen_idx",
-          "columns": [
-            "last_seen_at"
-          ],
+          "columns": ["last_seen_at"],
           "isUnique": false
         },
         "issues_service_idx": {
           "name": "issues_service_idx",
-          "columns": [
-            "service"
-          ],
+          "columns": ["service"],
           "isUnique": false
         }
       },
@@ -1471,25 +1429,17 @@
       "indexes": {
         "dashboard_shares_token_hash_unique": {
           "name": "dashboard_shares_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         },
         "dashboard_shares_dashboard_idx": {
           "name": "dashboard_shares_dashboard_idx",
-          "columns": [
-            "dashboard_id",
-            "revoked_at"
-          ],
+          "columns": ["dashboard_id", "revoked_at"],
           "isUnique": false
         },
         "dashboard_shares_live_unq": {
           "name": "dashboard_shares_live_unq",
-          "columns": [
-            "dashboard_id",
-            "coalesce(\"widget_id\", '')"
-          ],
+          "columns": ["dashboard_id", "coalesce(\"widget_id\", '')"],
           "isUnique": true,
           "where": "\"dashboard_shares\".\"revoked_at\" IS NULL"
         }
@@ -1675,24 +1625,17 @@
       "indexes": {
         "markers_start_idx": {
           "name": "markers_start_idx",
-          "columns": [
-            "start_time"
-          ],
+          "columns": ["start_time"],
           "isUnique": false
         },
         "markers_end_idx": {
           "name": "markers_end_idx",
-          "columns": [
-            "end_time"
-          ],
+          "columns": ["end_time"],
           "isUnique": false
         },
         "markers_service_start_idx": {
           "name": "markers_service_start_idx",
-          "columns": [
-            "service",
-            "start_time"
-          ],
+          "columns": ["service", "start_time"],
           "isUnique": false
         }
       },
@@ -1808,17 +1751,12 @@
       "indexes": {
         "mcp_clients_caller_client_unq": {
           "name": "mcp_clients_caller_client_unq",
-          "columns": [
-            "caller",
-            "client_name"
-          ],
+          "columns": ["caller", "client_name"],
           "isUnique": true
         },
         "mcp_clients_last_seen_idx": {
           "name": "mcp_clients_last_seen_idx",
-          "columns": [
-            "last_seen_at"
-          ],
+          "columns": ["last_seen_at"],
           "isUnique": false
         }
       },
@@ -1975,17 +1913,12 @@
       "indexes": {
         "query_snapshots_token_hash_unique": {
           "name": "query_snapshots_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         },
         "query_snapshots_created_idx": {
           "name": "query_snapshots_created_idx",
-          "columns": [
-            "revoked_at",
-            "created_at"
-          ],
+          "columns": ["revoked_at", "created_at"],
           "isUnique": false
         }
       },

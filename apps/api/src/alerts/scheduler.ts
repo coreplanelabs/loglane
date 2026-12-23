@@ -423,7 +423,14 @@ export async function checkHeartbeat(env: Bindings, ws: AlertWorkspace, deps: Al
 
 // Checks an endpoint once, records it on its object and moves its incident: enough failures in a row open
 // one, enough passes resolve it, with the same lifecycle as a rule's series.
-export async function checkEndpoint(env: Bindings, ws: AlertWorkspace, deps: AlertDeps, object: AlertStub, current: Extract<AlertState, { kind: "endpoint" }>, now: number): Promise<void> {
+export async function checkEndpoint(
+  env: Bindings,
+  ws: AlertWorkspace,
+  deps: AlertDeps,
+  object: AlertStub,
+  current: Extract<AlertState, { kind: "endpoint" }>,
+  now: number,
+): Promise<void> {
   const { endpoint } = current;
   const alerts = ws.stub.alerts;
   const result = await probe(endpoint, now, deps.fetch);

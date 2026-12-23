@@ -46,7 +46,11 @@ export interface HeartbeatState {
 export type HeartbeatMonitor = HeartbeatDefinition & HeartbeatState;
 
 export type EndpointMonitorRow = typeof endpointMonitors.$inferSelect;
-export type EndpointDefinition = Omit<EndpointMonitorRow, "conditions" | "destinationIds" | SoftDeleteColumns> & { enabled: boolean; conditions: string[]; destinationIds: string[] };
+export type EndpointDefinition = Omit<EndpointMonitorRow, "conditions" | "destinationIds" | SoftDeleteColumns> & {
+  enabled: boolean;
+  conditions: string[];
+  destinationIds: string[];
+};
 // What the endpoint's DurableAlert keeps: how its last check went.
 export interface EndpointState {
   status: HeartbeatStatus;

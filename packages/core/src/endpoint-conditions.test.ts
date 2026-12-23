@@ -1,7 +1,12 @@
 import { expect, test } from "bun:test";
 import { conditionProblem, evaluateCondition, matchesPattern } from "./endpoint-conditions";
 
-const seen = { status: 200, connected: true, responseTimeMs: 120, body: JSON.stringify({ status: "UP", user: { name: "john.doe" }, data: [{ id: 1 }], "a.b": "ok", age: 1, id: 1 }) };
+const seen = {
+  status: 200,
+  connected: true,
+  responseTimeMs: 120,
+  body: JSON.stringify({ status: "UP", user: { name: "john.doe" }, data: [{ id: 1 }], "a.b": "ok", age: 1, id: 1 }),
+};
 const ok = (condition: string, observation = seen) => evaluateCondition(condition, observation).ok;
 
 test("the conditions in Gatus's documentation pass and fail as it says", () => {
@@ -26,7 +31,15 @@ test("the conditions in Gatus's documentation pass and fail as it says", () => {
     "[BODY].id == any(1, 2)",
   ])
     expect([condition, ok(condition)]).toEqual([condition, true]);
-  for (const condition of ["[STATUS] != 200", "[STATUS] > 400", "[RESPONSE_TIME] < 100", "[BODY].status == DOWN", "[BODY].nope == 1", "[BODY].nope > 1", "[BODY].user.name == pat(bob*)"])
+  for (const condition of [
+    "[STATUS] != 200",
+    "[STATUS] > 400",
+    "[RESPONSE_TIME] < 100",
+    "[BODY].status == DOWN",
+    "[BODY].nope == 1",
+    "[BODY].nope > 1",
+    "[BODY].user.name == pat(bob*)",
+  ])
     expect([condition, ok(condition)]).toEqual([condition, false]);
 });
 

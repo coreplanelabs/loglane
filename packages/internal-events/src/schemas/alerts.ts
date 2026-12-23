@@ -1,4 +1,12 @@
-import type { AlertDestination, AlertIncident, AlertRule, AlertRuleDefinition, EndpointDefinition, HeartbeatDefinition, HeartbeatState } from "@loglane/durable-workspaces/models/alerts";
+import type {
+  AlertDestination,
+  AlertIncident,
+  AlertRule,
+  AlertRuleDefinition,
+  EndpointDefinition,
+  HeartbeatDefinition,
+  HeartbeatState,
+} from "@loglane/durable-workspaces/models/alerts";
 import type { Event } from "./event";
 
 export const alertEventTypes = [

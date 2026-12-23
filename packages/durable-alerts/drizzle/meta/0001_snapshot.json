@@ -180,10 +180,7 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "alert_rule_states_rule_id_group_key_pk": {
-          "columns": [
-            "rule_id",
-            "group_key"
-          ],
+          "columns": ["rule_id", "group_key"],
           "name": "alert_rule_states_rule_id_group_key_pk"
         }
       },

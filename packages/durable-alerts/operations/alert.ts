@@ -1,4 +1,12 @@
-import type { AlertRule, AlertRuleDefinition, EndpointDefinition, EndpointMonitor, HeartbeatDefinition, HeartbeatMonitor, HeartbeatState } from "@loglane/durable-workspaces/operations/alerts";
+import type {
+  AlertRule,
+  AlertRuleDefinition,
+  EndpointDefinition,
+  EndpointMonitor,
+  HeartbeatDefinition,
+  HeartbeatMonitor,
+  HeartbeatState,
+} from "@loglane/durable-workspaces/operations/alerts";
 import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import * as schema from "../schemas";
@@ -49,7 +57,13 @@ function toState(row: Row, states: AlertRuleState[]): AlertState {
   }
   if (row.kind === "endpoint") {
     const endpoint = row.definition as EndpointDefinition;
-    return { kind: "endpoint", workspaceId: row.workspaceId, endpoint: { ...endpoint, status: row.status, lastCheckedAt: row.lastEvaluatedAt }, states, openIncidents: row.openIncidents ?? {} };
+    return {
+      kind: "endpoint",
+      workspaceId: row.workspaceId,
+      endpoint: { ...endpoint, status: row.status, lastCheckedAt: row.lastEvaluatedAt },
+      states,
+      openIncidents: row.openIncidents ?? {},
+    };
   }
   const heartbeat = row.definition as StoredHeartbeat;
   const state: HeartbeatState = { status: row.status, lastPingAt: row.lastPingAt, lastFailAt: row.lastFailAt, quietSince: row.quietSince, enabledAt: heartbeat.enabledAt ?? null };
@@ -234,7 +248,11 @@ export const KEEP_HOURS_MS = 30 * 24 * HOUR_MS;
 
 // One check: its result, its hour's totals and the counters that open and resolve incidents, together.
 // False when it was recorded before (the queue may deliver a tick twice) or the endpoint is gone or off.
-export async function recordCheck(db: AlertDB, result: EndpointResult, counters: Pick<AlertRuleState, "consecutiveBreaches" | "consecutiveHealthy" | "quietSince">): Promise<boolean> {
+export async function recordCheck(
+  db: AlertDB,
+  result: EndpointResult,
+  counters: Pick<AlertRuleState, "consecutiveBreaches" | "consecutiveHealthy" | "quietSince">,
+): Promise<boolean> {
   const found = await row(db);
   if (!found || found.kind !== "endpoint" || !(found.definition as EndpointDefinition).enabled) return false;
   if (found.lastEvaluatedAt !== null && result.at <= found.lastEvaluatedAt) return false;

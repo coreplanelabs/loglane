@@ -68,8 +68,17 @@ test("what cannot be checked is refused", async () => {
 
 test("enough failures in a row open one incident and notify; enough passes resolve it", async () => {
   const { send, site, sent, tick, get, create } = await setup();
-  const { destination } = (await (await send("/destinations", "POST", { type: "slack", name: "Slack", url: "https://hooks.slack.com/services/x" })).json()) as { destination: { id: string } };
-  const { id } = await create({ name: "API", url: "https://api.example.com/", conditions: ["[STATUS] == 200"], failureThreshold: 2, successThreshold: 2, destinationIds: [destination.id] });
+  const { destination } = (await (await send("/destinations", "POST", { type: "slack", name: "Slack", url: "https://hooks.slack.com/services/x" })).json()) as {
+    destination: { id: string };
+  };
+  const { id } = await create({
+    name: "API",
+    url: "https://api.example.com/",
+    conditions: ["[STATUS] == 200"],
+    failureThreshold: 2,
+    successThreshold: 2,
+    destinationIds: [destination.id],
+  });
   const incidents = async () => ((await (await send(`/incidents?sourceKind=endpoint&sourceId=${id}`)).json()) as { incidents: { status: string; title: string }[] }).incidents;
   const t0 = Date.now() - 20 * MIN;
   await tick(id, t0);

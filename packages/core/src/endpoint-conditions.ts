@@ -83,7 +83,8 @@ function parse(text: string): Condition {
   if (!match) throw new ConditionError("Write it as `[STATUS] == 200`, with spaces around the operator.");
   const condition: Condition = { left: parseOperand(match[1] as string), operator: match[2] as Operator, right: parseOperand(match[3] as string) };
   for (const side of [condition.left, condition.right])
-    if ((side.kind === "any" || side.kind === "pattern") && condition.operator !== "==" && condition.operator !== "!=") throw new ConditionError("any() and pat() work only with == and !=.");
+    if ((side.kind === "any" || side.kind === "pattern") && condition.operator !== "==" && condition.operator !== "!=")
+      throw new ConditionError("any() and pat() work only with == and !=.");
   if (condition.left.kind === "literal" && condition.right.kind === "literal") throw new ConditionError("Compare something from the response, such as [STATUS] or [BODY].");
   return condition;
 }

@@ -45,7 +45,12 @@ export async function configureEndpoint(env: DurableAlertEnv, workspaceId: strin
   await getAlertStub(env, workspaceId, endpoint.id).configure({ kind: "endpoint", workspaceId, endpoint });
 }
 
-export async function endpointWithState(env: DurableAlertEnv, workspaceId: string, endpoint: EndpointDefinition, options: { results: number; hours: boolean }): Promise<EndpointView> {
+export async function endpointWithState(
+  env: DurableAlertEnv,
+  workspaceId: string,
+  endpoint: EndpointDefinition,
+  options: { results: number; hours: boolean },
+): Promise<EndpointView> {
   const object = getAlertStub(env, workspaceId, endpoint.id);
   const read = () => object.endpointView({ ...options, now: Date.now() });
   let view = await read();
