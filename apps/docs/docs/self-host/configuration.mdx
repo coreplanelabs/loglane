@@ -52,6 +52,22 @@ Cloudflare can trace Loglane's workers and [export their traces and logs](https:
 
 `sampleRate` is the share of requests that are traced, from 0 to 1. Query strings are left out of the exported URLs. `loglane-ingest` and `loglane-workspace-objects` export nothing: they handle what arrives, so exporting to the same deployment would make each export cause another.
 
+## Install count
+
+When `loglane install` or `loglane deploy` ends, it sends one request to Polylane, the company behind Loglane, so we know how many deployments there are. This is all it holds:
+
+| Field | Value |
+| --- | --- |
+| `event` | `loglane.installation` |
+| `installId` | A random id, made by the installer and kept in `loglane.config.json` |
+| `command` | `install` or `deploy` |
+| `outcome` | `completed` or `failed` |
+| `version` | Loglane's version, such as `0.1.0` |
+
+It never holds your domain, account, email address, settings, error messages or telemetry, and the workers you deploy never report anything. The installer says so each time before it starts.
+
+To turn it off, set `LOGLANE_TELEMETRY=0` or `DO_NOT_TRACK=1`. It's also off in CI. A request that fails, or takes over two seconds, is dropped and changes nothing.
+
 ## Email
 
 Sign-in codes and alert emails go through the api worker's `send_email` binding named `EMAIL`, which the installer adds. Onboard the sender domain in Cloudflare Email Service. Sign-in codes come from `authEmailFrom`, and alert emails from `alerts@<domain>` unless you set `ALERTS_EMAIL_FROM`.

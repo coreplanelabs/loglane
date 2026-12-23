@@ -1,6 +1,7 @@
 // Self-hosting on Cloudflare: provisioning, deploys and sign-in providers, run from a Loglane checkout via wrangler.
 import * as p from "@clack/prompts";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Command } from "../command";
@@ -18,6 +19,8 @@ import {
   saveConfig,
   writeWranglerConfigs,
 } from "../config";
+import pkg from "../../package.json";
+import { REPORT_NOTICE, reportInstall, reportsInstalls } from "../install-report";
 import { Wrangler } from "../wrangler";
 
 const REPO_URL = process.env.LOGLANE_REPO ?? "https://github.com/coreplanelabs/loglane.git";
@@ -54,6 +57,10 @@ async function requireRepo(): Promise<string> {
 function bail(message: string): never {
   p.cancel(message);
   process.exit(1);
+  throw new Error(message);
+}
+
+function fail(message: string): never {
   throw new Error(message);
 }
 
@@ -287,7 +294,7 @@ function deployApps(root: string, wrangler: Wrangler, config: LoglaneConfig, opt
     for (const app of apps) {
       const { dir, worker } = APPS[app];
       const cwd = join(root, dir);
-      if (app === "web") await step("Build web", () => sh("bun", ["run", "build"], cwd) || bail("The web build failed."));
+      if (app === "web") await step("Build web", () => sh("bun", ["run", "build"], cwd) || fail("The web build failed."));
       await step(`Deploy ${worker}`, () => {
         const args = ["deploy", "-c", "wrangler.generated.jsonc"];
         const secrets = options.secrets?.[app];
@@ -322,8 +329,25 @@ export function agentInstructions(appHost: string): string {
   ].join("\n");
 }
 
-async function install() {
-  p.intro("Loglane install");
+// Runs an install or a deploy, then reports that it finished or failed (install-report.ts says what is sent). One that
+// is cancelled is not reported. Without reports there is no id, and none is saved.
+async function counted(command: "install" | "deploy", run: (installId: string | undefined) => Promise<void>) {
+  p.intro(`Loglane ${command}`);
+  const root = findRepoRoot(process.cwd());
+  const existing = root ? loadConfig(root) : null;
+  if (!reportsInstalls(process.env, existing)) return run(undefined);
+  p.log.info(REPORT_NOTICE);
+  const installId = existing?.installId ?? randomUUID();
+  let outcome: "completed" | "failed" = "failed";
+  try {
+    await run(installId);
+    outcome = "completed";
+  } finally {
+    await reportInstall({ installId, command, outcome, version: pkg.version });
+  }
+}
+
+async function install(installId: string | undefined) {
   const root = await requireRepo();
   const existing = loadConfig(root);
   const wrangler = new Wrangler(root);
@@ -411,6 +435,7 @@ async function install() {
     polylaneEventsService: existing?.polylaneEventsService,
     legal: existing?.legal,
     openTelemetry: existing?.openTelemetry,
+    installId: installId ?? existing?.installId,
   };
   saveConfig(root, config);
   writeWranglerConfigs(root, config);
@@ -467,10 +492,13 @@ async function promptProvider(provider: Provider, config: Pick<LoglaneConfig, "a
   return { clientId, clientSecret };
 }
 
-async function deploy(onlyFlag: string | undefined) {
-  p.intro("Loglane deploy");
+async function deploy(onlyFlag: string | undefined, installId: string | undefined) {
   const root = findRepoRoot(process.cwd()) ?? bail("Run loglane deploy from your Loglane checkout.");
   const config = loadConfig(root) ?? bail("No loglane.config.json. Run loglane install first.");
+  if (installId && config.installId !== installId) {
+    config.installId = installId;
+    saveConfig(root, config);
+  }
   const only = onlyFlag !== undefined ? (onlyFlag.split(",").filter(Boolean) as AppName[]) : undefined;
   if (only?.some((a) => !APP_NAMES.includes(a))) bail(`--only takes ${APP_NAMES.join(", ")}`);
   if (!config.retentionContainer && !dockerProblem()) {
@@ -541,14 +569,14 @@ export const selfHostCommands: Command[] = [
     name: "install",
     description: "Provision Cloudflare resources and deploy Loglane (interactive)",
     examples: ["loglane install", RUN_FROM],
-    execute: () => guarded(install),
+    execute: () => guarded(() => counted("install", install)),
   },
   {
     name: "deploy",
     description: "Regenerate wrangler configs from loglane.config.json and deploy",
     options: [{ flag: "--only <apps>", description: "Comma-separated: workspace-objects, user-objects, alert-objects, api, ingest, web (default all, in that order)" }],
     examples: ["loglane deploy", "loglane deploy --only api,web", "git pull && loglane deploy"],
-    execute: (_ctx, args) => guarded(() => deploy(typeof args.flags.only === "string" ? args.flags.only : undefined)),
+    execute: (_ctx, args) => guarded(() => counted("deploy", (installId) => deploy(typeof args.flags.only === "string" ? args.flags.only : undefined, installId))),
   },
   ...PROVIDER_LIST.map(
     (provider): Command => ({
