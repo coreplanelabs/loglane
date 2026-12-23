@@ -29,7 +29,7 @@ Give the pull request a [conventional commit](https://www.conventionalcommits.or
 
 ## Releases
 
-Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version, publishes the GitHub release and publishes the CLI to npm as [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane).
+Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version, publishes the GitHub release and publishes the CLI to npm as [`loglane`](https://www.npmjs.com/package/loglane) and, with the same contents, [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane).
 
 ## Where things are
 

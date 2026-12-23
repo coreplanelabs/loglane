@@ -48,7 +48,7 @@ export function installTarget(cwd: string): { path: string; state: "missing" | "
   return { path, state: findRepoRoot(path) === path ? "checkout" : "taken" };
 }
 
-// `bunx @coreplane/loglane install` in any folder: gets the repository, then hands over to the checkout's own installer.
+// `bunx loglane install` in any folder: gets the repository, then hands over to the checkout's own installer.
 // The published CLI can be older than the code it would deploy, so it doesn't provision anything itself.
 async function installFromAnywhere(): Promise<void> {
   for (const [command, url] of [
@@ -587,7 +587,7 @@ export const selfHostCommands: Command[] = [
   {
     name: "install",
     description: "Provision Cloudflare resources and deploy Loglane (interactive)",
-    examples: ["bunx @coreplane/loglane install", RUN_FROM],
+    examples: ["bunx loglane install", RUN_FROM],
     execute: () => guarded(() => (findRepoRoot(process.cwd()) ? counted("install", install) : installFromAnywhere())),
   },
   {

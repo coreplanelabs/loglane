@@ -1,5 +1,5 @@
 # Keeps a release pull request open with the next version and changelog. Merging it tags the commit and publishes the
-# GitHub release, then publishes the CLI to npm as @coreplane/loglane. The `release` environment only accepts main, and holds:
+# GitHub release, then publishes the CLI to npm as loglane and @coreplane/loglane. The `release` environment only accepts main, and holds:
 #   OP_SERVICE_ACCOUNT_TOKEN  secret: a 1Password service account that can read the CI vault
 name: Release
 
@@ -61,21 +61,30 @@ jobs:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile
-      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      # The same package under both of its names: `loglane` is there for the shorter `bunx loglane install`.
+      - run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          npm pkg set name=loglane
+          npm pack --pack-destination "$RUNNER_TEMP"
         working-directory: packages/cli
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-package
-          path: ${{ runner.temp }}/coreplane-loglane-*.tgz
+          path: ${{ runner.temp }}/*loglane-*.tgz
           if-no-files-found: error
 
   # npm trusts this repository, this workflow file and the `release` environment, so there is no npm token. Renaming
-  # any of them breaks publishing until the package's trusted publisher on npmjs.com is changed to match.
+  # any of them breaks publishing until both packages' trusted publishers on npmjs.com are changed to match.
   publish:
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
+    # One job for each name, so that a failed one can run again after the other has published.
+    strategy:
+      fail-fast: false
+      matrix:
+        tarball: [loglane, coreplane-loglane]
     permissions:
       id-token: write # npm exchanges it for a short-lived publish token, and signs the provenance with it
     steps:
@@ -86,4 +95,4 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-package
-      - run: npm publish ./coreplane-loglane-*.tgz --access public
+      - run: npm publish ./${{ matrix.tarball }}-[0-9]*.tgz --access public
