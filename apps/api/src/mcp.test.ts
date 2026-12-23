@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { type ApiKey, createApiKey } from "@loglane/store/api-keys";
 import { ALL_PERMISSIONS } from "@loglane/store/permissions";
+import released from "../../../packages/cli/package.json";
 import { app } from "./app";
 import type { Bindings } from "./bindings";
 import { ALLOW_WRITES_HEADER, budgeted, type CodeExecutor, handleMcp, handleMcpMessage, MCP_SESSION_HEADER, type McpContext, mcpCallerOf } from "./mcp";
@@ -89,6 +90,7 @@ describe("the REST API as tools", () => {
     const session = await signedIn();
     const init = await mcp(session, "initialize", { protocolVersion: "2025-03-26" });
     expect(init.result.protocolVersion).toBe("2025-03-26");
+    expect(init.result.serverInfo).toEqual({ name: "loglane", version: released.version });
     expect(String(init.result.instructions)).toContain("searchTools");
     expect(String(init.result.instructions)).toContain(session.ws);
     const list = await mcp(session, "tools/list");

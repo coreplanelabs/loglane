@@ -18,6 +18,7 @@ import { workspaceParam } from "./routes/openapi";
 import { workspaceStub } from "./workspace";
 import { listRetentionRuns } from "@loglane/store/retention";
 import { readTelemetryIngestedAt } from "@loglane/telemetry/ingestion-signal";
+import { version } from "../package.json";
 import type { Bindings, Variables } from "./bindings";
 import { WaeSqlClient } from "./engine/clients";
 import { assertQueryStoreConfigured, engineDeps } from "./engine/deps";
@@ -216,7 +217,7 @@ const OPENAPI_CONFIG = {
   openapi: "3.0.0",
   info: {
     title: "Loglane API",
-    version: "0.1.0",
+    version,
     description:
       "Query telemetry and manage Loglane. Every workspace route names its workspace in the path (/api/v1/<resource>/{workspaceId}/…) and takes an API key as a bearer token.",
   },
