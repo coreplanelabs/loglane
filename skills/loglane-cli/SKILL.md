@@ -75,4 +75,4 @@ In GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel the marker gets the
 
 ## Self-hosting
 
-`loglane install` sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `loglane deploy` ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.
+`bunx @coreplane/loglane install` downloads Loglane into `./loglane` and sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `bun run loglane deploy` in that folder ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.

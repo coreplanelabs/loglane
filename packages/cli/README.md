@@ -23,10 +23,10 @@ loglane query --calc count --group-by '$metadata.service' --last 24h
 ## Self-host Loglane
 
 ```sh
-loglane install
+bunx @coreplane/loglane install
 ```
 
-The installer clones the repository, creates the storage and deploys the workers. It needs git, [bun](https://bun.sh), Docker and a Cloudflare account on the Workers Paid plan. Read the [deploy guide](https://docs.loglane.dev/get-started/deploy) first.
+The installer downloads Loglane into `./loglane`, creates the storage and deploys the workers. It needs git, [bun](https://bun.sh), Docker and a Cloudflare account on the Workers Paid plan. Read the [deploy guide](https://docs.loglane.dev/get-started/deploy) first.
 
 ## License
 
