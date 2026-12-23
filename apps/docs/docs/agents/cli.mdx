@@ -5,7 +5,14 @@ sidebar:
   icon: terminal
 ---
 
-The `loglane` CLI ships in the repository. Run it with `bun run loglane` from a clone.
+The `loglane` CLI is on npm as [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane). It needs Node.js 22 or later.
+
+```bash
+bun install -g @coreplane/loglane   # or: npm install -g @coreplane/loglane
+loglane --help
+```
+
+To run it once without installing it, use `bunx @coreplane/loglane` or `npx @coreplane/loglane`. In a clone of the repository, `bun run loglane` runs the clone's own version.
 
 ## Log in
 
