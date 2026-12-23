@@ -112,10 +112,11 @@ const CI = process.env.CI;
 const CANCEL = Symbol("cancel");
 
 beforeAll(() => {
-  // `docker` and `bun run build` succeed without doing anything.
+  // Programs that write down how they were run and succeed. `git clone` leaves a checkout behind.
   bin = mkdtempSync(join(tmpdir(), "loglane-bin-"));
-  for (const name of ["docker", "bun"]) {
-    writeFileSync(join(bin, name), "#!/bin/sh\nexit 0\n");
+  for (const name of ["docker", "bun", "git"]) {
+    const clone = name === "git" ? `[ "$1" = clone ] && mkdir -p "$5/apps/api" && echo '{ "name": "loglane" }' > "$5/package.json"\n` : "";
+    writeFileSync(join(bin, name), `#!/bin/sh\necho "$(basename "$PWD"): ${name} $*" >> "${bin}/ran"\n${clone}exit 0\n`);
     chmodSync(join(bin, name), 0o755);
   }
 });
@@ -354,8 +355,39 @@ test("what can't go on stops with a reason, and changes nothing", async () => {
     await stops("auth google", "Run loglane deploy first.");
 
     rmSync(join(root, "package.json"));
-    answers = { "This is not a Loglane checkout": false };
-    await stops("install", "Run loglane from a clone of the repository.");
     await stops("deploy", "Run loglane deploy from your Loglane checkout.");
+  });
+});
+
+test("outside a checkout, install gets one into ./loglane once and hands over to its installer", async () => {
+  await inCheckout(async () => {
+    rmSync(join(root, "package.json"));
+    const ran = async () => {
+      rmSync(join(bin, "ran"), { force: true });
+      const finished = await run("install");
+      const lines = readFileSync(join(bin, "ran"), "utf8").trim().split("\n");
+      return { finished, commands: lines.filter((line) => !line.endsWith("--version")) };
+    };
+    answers = { "Download Loglane": false };
+    expect(await ran()).toEqual({ finished: false, commands: [] });
+    expect(existsSync(join(root, "loglane"))).toBe(false);
+
+    answers = { "Download Loglane": true };
+    const handedOver = ["loglane: bun install", "loglane: bun run loglane install"];
+    const first = await ran();
+    expect(first.finished).toBe(true);
+    expect(first.commands[0]).toContain("git clone --depth 1 https://github.com/coreplanelabs/loglane");
+    expect(first.commands.slice(1)).toEqual(handedOver);
+    // The checkout is there now: it is used, and nothing is asked.
+    answers = {};
+    expect(await ran()).toEqual({ finished: true, commands: handedOver });
+
+    // Someone's own ./loglane is left alone.
+    rmSync(join(root, "loglane", "package.json"));
+    expect(await ran()).toEqual({ finished: false, commands: [] });
+    expect(printed).toContain("is not a Loglane checkout");
+    // The published CLI provisions nothing itself.
+    expect(cloud.calls).toBe(0);
+    expect(reports).toEqual([]);
   });
 });
