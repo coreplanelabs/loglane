@@ -64,13 +64,16 @@ function anyValue(value: unknown, max: number): AnyValue | undefined {
   return { stringValue: (JSON.stringify(value) ?? "").slice(0, max) };
 }
 
+// The last whole second whose nanoseconds fit OTLP's uint64, in the year 2554.
+const MAX_SECONDS = 18_446_744_073;
+
 // Seconds since the epoch, or a date. Older SDKs leave the offset out of a date that is in UTC.
 export function unixNano(value: unknown): string | undefined {
   const seconds = typeof value === "number" ? value : typeof value === "string" && /^\d+(\.\d+)?$/.test(value) ? Number(value) : undefined;
-  if (seconds !== undefined) return Number.isFinite(seconds) && seconds > 0 ? `${Math.round(seconds * 1_000_000)}000` : undefined;
+  if (seconds !== undefined) return seconds > 0 && seconds <= MAX_SECONDS ? `${Math.round(seconds * 1_000_000)}000` : undefined;
   if (typeof value !== "string") return undefined;
   const ms = Date.parse(/(z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : `${value}Z`);
-  return Number.isFinite(ms) && ms > 0 ? `${ms}000000` : undefined;
+  return ms > 0 && ms <= MAX_SECONDS * 1000 ? `${ms}000000` : undefined;
 }
 
 const LEVELS: Record<string, { severityText: string; severityNumber: number }> = {
@@ -83,7 +86,7 @@ const LEVELS: Record<string, { severityText: string; severityNumber: number }> =
   error: { severityText: "error", severityNumber: 17 },
   fatal: { severityText: "fatal", severityNumber: 21 },
 };
-const severity = (level: unknown, fallback: string) => LEVELS[String(level).toLowerCase()] ?? LEVELS[fallback];
+const severity = (level: unknown, fallback: string) => LEVELS[text(level)?.toLowerCase() ?? fallback] ?? LEVELS[fallback];
 
 // Tags come as an object, or as a list of pairs.
 function tagsOf(value: unknown): Json {
