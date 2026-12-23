@@ -1,3 +1,4 @@
+import { trimTrailing } from "@loglane/core";
 import type { AlertDestination, AlertIncident, DestinationSecret } from "@loglane/durable-workspaces/operations/alerts";
 import { type DurableWorkspaceEnv, getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { COMPARATOR_SYMBOLS } from "./lifecycle";
@@ -55,7 +56,7 @@ export interface DeliveryOptions {
 
 const DEFAULTS = { attempts: 3, timeoutMs: 10_000, backoffMs: [500, 2_000] };
 
-export const appBaseUrl = (env: Pick<DeliveryEnv, "APP_URL" | "LOGLANE_DOMAIN">) => (env.APP_URL ?? `https://${env.LOGLANE_DOMAIN}`).replace(/\/+$/, "");
+export const appBaseUrl = (env: Pick<DeliveryEnv, "APP_URL" | "LOGLANE_DOMAIN">) => trimTrailing(env.APP_URL ?? `https://${env.LOGLANE_DOMAIN}`, "/");
 
 export function emailFrom(env: Pick<DeliveryEnv, "ALERTS_EMAIL_FROM" | "LOGLANE_DOMAIN">): string {
   return env.ALERTS_EMAIL_FROM ?? `alerts@${env.LOGLANE_DOMAIN}`;

@@ -46,3 +46,12 @@ test("string values keep their quotes, spacing and newlines; colour codes go", a
   expect(escapeSpecialCharacters("reading 'price'\n    at a (x.ts:1:2)" as string)).toBe("reading 'price'\n    at a (x.ts:1:2)");
   expect(escapeSpecialCharacters("\u001b[31mred\u001b[0m" as string)).toBe("red");
 });
+
+test("only trailing backslashes are cut, and a long run of them is quick", async () => {
+  const { escapeSpecialCharacters } = await import("./ingest");
+  expect(escapeSpecialCharacters("C:\\logs\\\\" as string)).toBe("C:\\logs");
+  const hostile = `${"\\".repeat(200_000)}x`;
+  const start = performance.now();
+  expect(escapeSpecialCharacters(hostile)).toBe(hostile);
+  expect(performance.now() - start).toBeLessThan(1_000);
+});

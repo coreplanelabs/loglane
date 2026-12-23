@@ -100,3 +100,11 @@ test("a map in sections moves down with its bundle", () => {
     { line: 5, column: 7 },
   ]);
 });
+
+test("a long run of comments with no directive after it is read quickly", () => {
+  const comments = "/* a **/ // b\n/**/".repeat(2_000);
+  const start = performance.now();
+  expect(injectDebugId(`${comments}var a = 1;`, map, ID).code).toStartWith("!function");
+  expect(injectDebugId(`${comments}'use strict';var a = 1;`, map, ID).code).toStartWith("'use strict';!function");
+  expect(performance.now() - start).toBeLessThan(1_000);
+});

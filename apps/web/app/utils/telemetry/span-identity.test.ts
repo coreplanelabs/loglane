@@ -119,3 +119,13 @@ test("names Cloudflare binding spans and the newer AWS services", () => {
   });
   expect(span({ name: "ListHostedZones", "rpc.system": "aws-api", "rpc.service": "Route 53" }).logo).toBe("AwsRoute53");
 });
+
+test("a host gets a logo only on the provider's own domain", () => {
+  expect(mapNodeLogo("http", "apple.com", null)).toBe("Apple");
+  expect(mapNodeLogo("http", "api.push.apple.com", null)).toBe("Apple");
+  expect(mapNodeLogo("http", "pineapple.com", null)).toBeNull();
+  expect(mapNodeLogo("http", "index.svc.pinecone.io", null)).toBe("Pinecone");
+  expect(mapNodeLogo("http", "pinecone.io.example.com", null)).toBeNull();
+  expect(mapNodeLogo("http", "us-central1-aiplatform.googleapis.com", null)).toBe("GcpVertexai");
+  expect(mapNodeLogo("http", "aiplatform.googleapis.com", null)).toBe("GcpVertexai");
+});

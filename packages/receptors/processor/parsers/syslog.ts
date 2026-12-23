@@ -189,6 +189,22 @@ export function sanitiseLog(event: Record<string, unknown>) {
   return result;
 }
 
+// Reads `<timestamp> [<level>] <message>`. The level ends at the last "] " that has text after it on its line. Senders
+// choose this text, so it is searched by position: one regex for the whole shape takes quadratic time on a hostile line.
+function parseBracketedLine(s: string): { timestamp: string; level: string; message: string } | null {
+  const open = s.search(/\S \[/) + 1;
+  if (open === 0) return null;
+  const level = open + 2;
+  let close = s.lastIndexOf("] ");
+  while (close > level && !/^./.test(s.slice(close + 2, close + 3))) close = s.lastIndexOf("] ", close - 1);
+  if (close <= level) return null;
+  return {
+    timestamp: s.slice(0, open).split(/\s/).at(-1) ?? "",
+    level: s.slice(level, close),
+    message: s.slice(close + 2).split(/[\n\r\u2028\u2029]/, 1)[0] ?? "",
+  };
+}
+
 function tryGetLog(logStr: string, source: string): Record<string, unknown> {
   try {
     return flatten({
@@ -196,18 +212,18 @@ function tryGetLog(logStr: string, source: string): Record<string, unknown> {
       ...JSON.parse(logStr),
     });
   } catch (_e) {
-    const match = logStr.match(/([^\s]+) \[([\s\S]+)\] (.+)/);
-    if (match?.length !== 4) {
-      logger.info("Found key without value", { match, logStr, source });
+    const line = parseBracketedLine(logStr);
+    if (!line) {
+      logger.info("Found key without value", { logStr, source });
       return flatten({
         LogLevel: source === "stderr" ? "ERROR" : "INFO",
         "@message": logStr,
       });
     }
     return flatten({
-      "@timestamp": match[1],
-      LogLevel: match[2],
-      "@message": match[3],
+      "@timestamp": line.timestamp,
+      LogLevel: line.level,
+      "@message": line.message,
     });
   }
 }
