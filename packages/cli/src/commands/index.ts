@@ -8,6 +8,7 @@ import { libraryCommands } from "./library";
 import { markerCommands } from "./markers";
 import { operateCommands } from "./operate";
 import { selfHostCommands } from "./self-host";
+import { sourceMapCommands } from "./source-maps";
 import { telemetryCommands } from "./telemetry";
 
 export const ALL_COMMANDS: Command[] = [
@@ -18,6 +19,7 @@ export const ALL_COMMANDS: Command[] = [
   ...alertCommands,
   ...datasetCommands,
   ...ingestCommands,
+  ...sourceMapCommands,
   ...operateCommands,
   ...selfHostCommands,
 ];

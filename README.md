@@ -24,13 +24,14 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/outliers.webp">
-    <img src="apps/site/public/screens/light/outliers.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
+    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/outliers-dark.webp">
+    <img src=".github/readme/outliers-light.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
   </picture>
 </p>
 
 <p align="center">
   <a href="https://ply.link/discord"><img src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white" alt="Join us on Discord"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
 Loglane is a self-hosted observability platform that runs on Cloudflare Workers. Send it OpenTelemetry or plain JSON, then search logs, follow traces, chart metrics, track errors and set alerts. Events are stored as Apache Iceberg tables in your own R2 bucket.
@@ -39,7 +40,7 @@ Coding agents such as Claude Code, Cursor and Codex get the same access through 
 
 ## Features
 
-- **[Logs, traces and metrics](https://docs.loglane.dev/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`.
+- **[Logs, traces and metrics](https://docs.loglane.dev/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://docs.loglane.dev/send-data/sentry)? Change its DSN.
 - **[Explorer](https://docs.loglane.dev/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://docs.loglane.dev/explore/patterns).
 - **[Heatmaps and outliers](https://docs.loglane.dev/explore/outliers)**: draw a box over the slow requests and see what they have in common.
 - **[Distributed tracing](https://docs.loglane.dev/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.

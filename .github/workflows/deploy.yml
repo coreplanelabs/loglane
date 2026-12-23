@@ -24,11 +24,13 @@ concurrency:
 jobs:
   deploy:
     # A fork's pull request can also come from a branch called main, so the event and the repository are checked too.
+    # The job checks out the head of main, so it runs only if that is the commit CI passed. A newer commit has its own CI run.
     if: >-
       github.repository == 'coreplanelabs/loglane' && (
         (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
         (github.event.workflow_run.conclusion == 'success' &&
          github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_sha == github.sha &&
          github.event.workflow_run.head_repository.full_name == github.repository)
       )
     runs-on: ubuntu-latest
@@ -39,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile

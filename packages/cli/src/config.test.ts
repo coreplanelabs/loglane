@@ -33,6 +33,12 @@ test("ingest serves the three ingest hostnames and writes to the stream", () => 
   expect(ingest.ratelimits[0]?.simple.limit).toBe(5000);
 });
 
+test("the api stores source maps in the bucket that ingest reads", () => {
+  const maps = { binding: "SOURCE_MAPS", bucket_name: "loglane-source-maps" as const };
+  expect(apiWranglerConfig(config).r2_buckets).toContainEqual(maps);
+  expect(ingestWranglerConfig(config).r2_buckets).toEqual([maps]);
+});
+
 test("only an install that names Polylane's events worker is bound to it", () => {
   expect("services" in ingestWranglerConfig(config)).toBe(false);
   expect(ingestWranglerConfig({ ...config, polylaneEventsService: "polylane-events" })).toMatchObject({

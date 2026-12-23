@@ -38,6 +38,7 @@ import { registerEventRoutes } from "./routes/events";
 import { registerServicesRoutes } from "./routes/services";
 import { registerSharesRoutes } from "./routes/shares";
 import { registerSnapshotsRoutes } from "./routes/snapshots";
+import { registerSourceMapsRoutes } from "./routes/source-maps";
 import type { RouteAuth } from "./routes/types";
 import { handleMcp } from "./mcp";
 import { trackQuery } from "./query-events";
@@ -256,6 +257,7 @@ for (const register of [
   registerServicesRoutes,
   registerSharesRoutes,
   registerSnapshotsRoutes,
+  registerSourceMapsRoutes,
   registerCliSessionRoutes,
   registerMarkersRoutes,
   registerEventRoutes,

@@ -6,13 +6,15 @@ import type { Bindings } from "./bindings";
 
 export const DEFAULT_RETENTION_DAYS = 30;
 export const MIN_RETENTION_DAYS = 2;
+// 100 years. A cutoff further back stops being a valid date, and retention would fail instead of keeping everything.
+export const MAX_RETENTION_DAYS = 36_500;
 export const RETENTION_INSTANCE = "retention";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function retentionDays(env: Pick<Bindings, "RETENTION_DAYS">): number {
   const parsed = Number(env.RETENTION_DAYS);
   if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_RETENTION_DAYS;
-  return Math.max(MIN_RETENTION_DAYS, Math.floor(parsed));
+  return Math.min(MAX_RETENTION_DAYS, Math.max(MIN_RETENTION_DAYS, Math.floor(parsed)));
 }
 
 // The oldest event the lake keeps: what the retention job deletes ingested before (UTC midnight `days` days

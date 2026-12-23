@@ -18,3 +18,6 @@ apps/durable-object-proxies/*/wrangler.remote.jsonc
 
 # Cloudflare credentials for a dev account
 .env.*
+
+# Failing examples saved by property tests
+.hegel

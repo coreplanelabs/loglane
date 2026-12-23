@@ -7,6 +7,7 @@ import {
   SEND_DATA_LANGUAGES,
   sendDataSnippet,
   sendDataStatus,
+  sentryDsn,
   servicesInEvents,
   TOKEN_PLACEHOLDER,
   totalCount,
@@ -96,6 +97,12 @@ describe("send data snippets", () => {
     expect(prompt).toContain(`claude mcp add --scope user --transport http loglane https://loglane.example/mcp --header "Authorization: Bearer llk_abc"`);
     expect(prompt).toContain("loglane-instrument skill");
     expect(sendDataSnippet("agent", target).code).toContain("Authorization: Bearer <your-api-key>");
+  });
+
+  test("the Sentry DSN holds the token, the dataset and the service, on any events endpoint", () => {
+    expect(sentryDsn(target)).toBe("https://lli_abc@events.loglane.example/checkout-api/checkout/1");
+    expect(sentryDsn({ ...target, endpoints: { ...endpoints, events: "http://localhost:8788/events/" } })).toBe("http://lli_abc@localhost:8788/events/checkout-api/checkout/1");
+    expect(sendDataSnippet("sentry", target).code).toContain(`dsn: "${sentryDsn(target)}"`);
   });
 
   test("the OpenTelemetry snippet sets the endpoint, the headers and the service name", () => {

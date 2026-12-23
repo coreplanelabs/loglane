@@ -25,7 +25,11 @@
     { "binding": "DO_INDEX", "database_name": "loglane-do-index", "database_id": "local-do-index", "migrations_dir": "../../packages/store/drizzle-index" }
   ],
   "kv_namespaces": [{ "binding": "KV", "id": "local" }],
-  "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "loglane-snapshots" }],
+  "r2_buckets": [
+    { "binding": "SNAPSHOTS", "bucket_name": "loglane-snapshots" },
+    // Written here, read by loglane-ingest.
+    { "binding": "SOURCE_MAPS", "bucket_name": "loglane-source-maps" }
+  ],
   // One Durable Object per workspace and one per person, hosted by their own workers.
   "durable_objects": {
     "bindings": [

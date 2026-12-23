@@ -2,7 +2,7 @@ import { defaultExplorerQuery, type ExplorerQuery, type RequestFilter } from "./
 import { type DemoLog, type DemoRequest, type DemoSpan, demoRequests } from "./demo-requests";
 import type { TelemetryQueryResult } from "./results";
 
-export type SendDataLanguage = "agent" | "bash" | "opentelemetry";
+export type SendDataLanguage = "agent" | "bash" | "opentelemetry" | "sentry";
 export type OtelSetup = "sdk" | "collector";
 
 // Where the ingest workers listen, as GET /api/v1/settings returns them. `otlpGrpc` is null in local development.
@@ -37,7 +37,7 @@ export const TOKEN_HEADER = "x-loglane-token";
 export const DATASET_HEADER = "x-loglane-dataset";
 export const SERVICE_HEADER = "x-loglane-service";
 
-export const SEND_DATA_LANGUAGES: readonly SendDataLanguage[] = ["agent", "bash", "opentelemetry"];
+export const SEND_DATA_LANGUAGES: readonly SendDataLanguage[] = ["agent", "bash", "opentelemetry", "sentry"];
 // The service the test command sends as, so the arrivals tell the test events from an instrumented service.
 export const CURL_TEST_SERVICE = "curl-test";
 export const OTEL_SETUPS: readonly { value: OtelSetup; label: string }[] = [
@@ -49,12 +49,18 @@ const LABELS: Record<SendDataLanguage, string> = {
   agent: "Agent prompt",
   bash: "Bash",
   opentelemetry: "OpenTelemetry",
+  sentry: "Sentry SDK",
 };
 
 const trimSlash = (url: string) => url.replace(/\/+$/, "");
 
 export function eventsUrl(target: Pick<SendDataTarget, "endpoints" | "dataset">): string {
   return `${trimSlash(target.endpoints.events)}/v1/${target.dataset}`;
+}
+
+// The Sentry SDKs take the token as the DSN's key. They want a project number at the end, which Loglane does not use.
+export function sentryDsn(target: Pick<SendDataTarget, "endpoints" | "token" | "dataset" | "service">): string {
+  return `${trimSlash(target.endpoints.events).replace("://", `://${target.token}@`)}/${target.dataset}/${encodeURIComponent(target.service)}/1`;
 }
 
 export function otlpEndpoint(endpoints: Pick<IngestEndpoints, "otlp">): string {
@@ -213,6 +219,14 @@ service:
       exporters: [otlphttp/loglane]`;
 }
 
+function sentry(target: SendDataTarget): string {
+  return `Sentry.init({
+  dsn: "${sentryDsn(target)}",
+  environment: "production",
+  tracesSampleRate: 1,
+});`;
+}
+
 const COLLECTOR = {
   highlight: "yaml",
   instruction: "Add this exporter to your OpenTelemetry Collector configuration and restart the Collector",
@@ -230,6 +244,11 @@ const BUILDERS: Record<SendDataLanguage, { highlight: string; instruction: strin
     highlight: "bash",
     instruction: "Set these variables where your service runs. Every OpenTelemetry SDK reads them to export traces, logs and metrics",
     build: opentelemetry,
+  },
+  sentry: {
+    highlight: "javascript",
+    instruction: "Already on a Sentry SDK? Change its DSN to this one, in any language, and its errors, logs and traces come here",
+    build: sentry,
   },
 };
 

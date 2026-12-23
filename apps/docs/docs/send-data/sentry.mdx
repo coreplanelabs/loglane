@@ -1,0 +1,89 @@
+---
+title: "Sentry SDKs"
+description: "Send errors, logs and traces from the Sentry SDK you already use, by changing its DSN."
+sidebar:
+  icon: bug
+---
+
+If your app already uses a Sentry SDK, keep it and change its DSN. Your errors become [issues](/monitor/issues), and its logs and traces go to Explorer.
+
+## The DSN
+
+```
+https://<ingest token>@events.<domain>/<dataset>/<service>/1
+```
+
+| Part | Value |
+| --- | --- |
+| Ingest token | An [ingest token](/concepts/tokens-and-keys) (`lli_…`), where Sentry has its public key |
+| Dataset | Where the events go. Without one, they go to `sentry` |
+| Service | The service's name. A `service` tag on an event wins over it |
+| `1` | Sentry's project number. The SDKs need a number here, and Loglane doesn't use it |
+
+In the app, **Send data** in Explorer's **⋯** menu has the DSN with your domain and a token filled in.
+
+<Tabs>
+  <Tab title="JavaScript">
+    ```javascript
+    Sentry.init({
+      dsn: "https://lli_...@events.logs.example.com/prod/web/1",
+      environment: "production",
+      release: "web@1.4.0",
+      tracesSampleRate: 1,
+    });
+    ```
+  </Tab>
+  <Tab title="Python">
+    ```python
+    sentry_sdk.init(
+        dsn="https://lli_...@events.logs.example.com/prod/billing/1",
+        environment="production",
+        release="billing@2.0.0",
+        traces_sample_rate=1.0,
+    )
+    ```
+  </Tab>
+</Tabs>
+
+:::warning
+In a browser app, anyone can read the DSN. An ingest token can only send events, never read them, but give each browser app a token of its own, so you can revoke it without stopping anything else.
+:::
+
+## Readable browser stack traces
+
+A browser app is minified, so its stack traces name files like `index-BK3f9a1c.js` and functions like `t`. Upload the build's source maps and Loglane shows the original files, lines and, where it can tell them, function names. Issues are then grouped by the original code, so a new build doesn't open them again as new ones.
+
+Turn source maps on in your bundler, then run this between the build and the deploy, with an API key that has the `source_maps:write` scope:
+
+```bash
+LOGLANE_URL=https://logs.example.com LOGLANE_API_KEY=llk_... \
+  loglane source-maps upload dist --delete-maps
+```
+
+It adds an ID to each JavaScript file in `dist` and to its map, then uploads the maps. `--delete-maps` deletes them from `dist` afterwards, so they aren't deployed.
+
+- **Deploy the files it changed.** The ID is how an error finds its map. If your build compresses files or computes integrity hashes, do that after this step.
+- **Upload before you deploy.** A stack trace is resolved when the error arrives, so errors from before the upload stay minified.
+- **Your source code isn't uploaded.** Only file paths, names and positions are. They are kept until the workspace is deleted, and a map can be up to 15 MB without its source code.
+- **Sentry's bundler plugins work too.** They add the same IDs. Set `sourcemaps: { disable: "disable-upload" }` so they don't upload to Sentry, and still run the command.
+
+## What is stored
+
+| Sentry | Loglane |
+| --- | --- |
+| Errors | A log with `exception.type`, `exception.message` and `exception.stacktrace`, grouped into an issue |
+| Messages | A log at the message's level. At `error` or `fatal`, it's an issue too |
+| Logs | Logs |
+| Transactions and spans | Spans, in the same trace as the errors and logs |
+| Tags, extra and contexts | `tags.*`, `extra.*` and `contexts.*` |
+| User | `user.id`, `user.email`, `user.name` |
+| Breadcrumbs | `sentry.breadcrumbs`, the last 30, one line each |
+| Environment and release | `$metadata.environment` and `$metadata.version` |
+
+The [ingest rules](/send-data/ingest-rules) of the dataset apply, as they do to everything else. The source lines and local variables that some SDKs send with a stack trace are never stored.
+
+## What is not supported
+
+- **Custom fingerprints.** Issues are grouped [Loglane's way](/monitor/issues#how-errors-are-grouped). Yours is kept in `sentry.fingerprint`.
+- **Session replay, profiles, attachments, metrics, cron check-ins, user feedback and release health.** Loglane accepts them, so the SDK carries on, and doesn't store them. For cron jobs, use [heartbeats](/monitor/heartbeats).
+- **Sentry's web API**, and so `sentry-cli`. Upload source maps with [`loglane source-maps upload`](#readable-browser-stack-traces).

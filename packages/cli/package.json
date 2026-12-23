@@ -45,5 +45,8 @@
   },
   "dependencies": {
     "@clack/prompts": "1.9.0"
+  },
+  "devDependencies": {
+    "@loglane/core": "workspace:*"
   }
 }
