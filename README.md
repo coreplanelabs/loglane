@@ -61,6 +61,8 @@ bun run loglane install
 
 The installer signs in to Cloudflare, asks for your domain, creates the storage and deploys the workers. To update later, run `git pull && bun run loglane deploy`. The [deploy guide](https://docs.loglane.dev/get-started/deploy) covers each step, and [configuration](https://docs.loglane.dev/self-host/configuration) lists every setting and limit.
 
+The installer sends an [anonymous install count](https://docs.loglane.dev/self-host/configuration#install-count): a random id, the command, whether it finished and the version. Set `LOGLANE_TELEMETRY=0` to turn it off.
+
 If you'd rather not run it yourself, [Loglane Cloud](https://console.loglane.dev) is the same app, hosted.
 
 ## Send data

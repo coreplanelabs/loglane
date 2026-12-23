@@ -45,7 +45,7 @@ A few events belong to no workspace, such as a sign-in with an unknown email or 
 
 ## Product analytics
 
-Self-hosted Loglane sends nothing to Polylane: your events stay in your Cloudflare account.
+Self-hosted Loglane sends none of these events to Polylane: they stay in your Cloudflare account. The installer reports [that an install or a deploy ran](/self-host/configuration#install-count), with nothing about you or your data.
 
 Loglane Cloud, which Polylane runs, also copies a reduced form of each event to Polylane's own analytics, which shows how Loglane is used so we can improve it. The copy is built from an allow list, and anything not on it is dropped. It keeps Loglane's own ids (workspace, user, dashboard and so on), the event type and origin, enums such as a destination's kind or a member's position, counts, durations, flags, timestamps, the names of fields that changed, the request's country and the build that sent it. Names, emails, IP addresses, cities, user agents, queries, titles, descriptions, services, datasets, paths, messages and URLs are never in it.
 

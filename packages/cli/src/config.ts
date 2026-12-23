@@ -57,12 +57,14 @@ export interface LoglaneConfig {
   /** The sender of sign-in codes (noreply@<domain> when unset). Its domain must be onboarded to Email Service. */
   authEmailFrom?: string;
   /** Loglane Cloud only: the Polylane worker on this same account that takes a reduced copy of each internal event.
-   * Unset, as on every self-hosted install, nothing leaves the deployment. */
+   * Unset, as on every self-hosted install, no event leaves the deployment. */
   polylaneEventsService?: string;
   /** Sends the deployment's own traces and logs to OpenTelemetry destinations made in the Cloudflare dashboard
    * (Observability → Destinations), by name. `sampleRate` is the share of requests traced, 0 to 1 (all by default). Unset, logs stay in Cloudflare
    * and nothing is traced. */
   openTelemetry?: { tracesDestination: string; logsDestination: string; sampleRate?: number };
+  /** A random id, so that a deployment is counted once (install-report.ts). Not made when reports are off. */
+  installId?: string;
   /** Your terms of service and privacy policy, linked from the sign-in and sign-up pages. Unset, no links are shown. */
   legal?: { termsUrl: string; privacyUrl: string };
 }
