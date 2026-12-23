@@ -4,6 +4,7 @@
 import * as alerts from "./alerts";
 import * as dashboards from "./dashboards";
 import * as datasets from "./datasets";
+import * as endpoints from "./endpoints";
 import * as issues from "./issues";
 import * as markers from "./markers";
 import * as mcpClients from "./mcp-clients";
@@ -43,6 +44,7 @@ export const ALERT_OPERATIONS = [
   "updateHeartbeat",
   "deleteHeartbeat",
 ] as const;
+export const ENDPOINT_OPERATIONS = ["listEndpoints", "getEndpoint", "createEndpoint", "updateEndpoint", "deleteEndpoint"] as const;
 export const ISSUE_OPERATIONS = ["recordIssueOccurrences", "listIssues", "getIssue", "listIssueServices", "updateIssueStatus"] as const;
 export const SHARE_OPERATIONS = ["listShares", "createShare", "rotateShare", "setShareExpiry", "revokeShare", "resolveShare", "touchShare"] as const;
 export const SNAPSHOT_OPERATIONS = ["recordSnapshot", "listSnapshots", "updateSnapshot", "revokeSnapshot", "resolveSnapshot", "touchSnapshot"] as const;
@@ -54,6 +56,7 @@ export const WORKSPACE_OPERATIONS = {
   dashboards: { module: dashboards, names: DASHBOARD_OPERATIONS },
   datasets: { module: datasets, names: DATASET_OPERATIONS },
   alerts: { module: alerts, names: ALERT_OPERATIONS },
+  endpoints: { module: endpoints, names: ENDPOINT_OPERATIONS },
   issues: { module: issues, names: ISSUE_OPERATIONS },
   shares: { module: shares, names: SHARE_OPERATIONS },
   snapshots: { module: snapshots, names: SNAPSHOT_OPERATIONS },

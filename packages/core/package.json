@@ -9,6 +9,7 @@
     "./http": "./src/http.ts",
     "./bucketing": "./src/bucketing.ts",
     "./alert-schedule": "./src/alert-schedule.ts",
+    "./endpoint-conditions": "./src/endpoint-conditions.ts",
     "./bounded-body": "./src/bounded-body.ts",
     "./container-host": "./src/container-host.ts"
   },

@@ -35,7 +35,7 @@ function fakeObject(ticks: AlertTickMessage[]) {
     async tick() {
       const state = await ops.getState(db);
       if (!state) return;
-      ticks.push({ workspaceId: state.workspaceId, alertId: state.kind === "rule" ? state.rule.id : state.heartbeat.id, kind: state.kind, at: Date.now() });
+      ticks.push({ workspaceId: state.workspaceId, alertId: ops.alertIdOf(state), kind: state.kind, at: Date.now() });
     },
     async apply(timing: ops.AlertTiming) {
       object.timing = timing;
@@ -68,6 +68,8 @@ function fakeObject(ticks: AlertTickMessage[]) {
       await ops.setQuiet(db, groupKey, at);
       await object.reschedule();
     },
+    recordCheck: (result: ops.EndpointResult, counters: Parameters<typeof ops.recordCheck>[2]) => ops.recordCheck(db, result, counters),
+    endpointView: (options: Parameters<typeof ops.endpointView>[1]) => ops.endpointView(db, options),
     ping: async (params: { fail: boolean; at: number; token?: string }) => {
       const result = await ops.ping(db, params);
       if (!result) return null;

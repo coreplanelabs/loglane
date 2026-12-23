@@ -19,7 +19,8 @@ export type AlertSource =
       threshold: number;
       windowMinutes: number;
     }
-  | { kind: "heartbeat"; id: string; name: string; intervalSeconds: number; graceSeconds: number; lastPingAt: number | null };
+  | { kind: "heartbeat"; id: string; name: string; intervalSeconds: number; graceSeconds: number; lastPingAt: number | null }
+  | { kind: "endpoint"; id: string; name: string; url: string; reason: string | null };
 
 export interface AlertMessage {
   event: AlertEventType;
@@ -112,6 +113,10 @@ export function linesOf(message: AlertMessage): string[] {
   if (source?.kind === "heartbeat") {
     lines.push(source.lastPingAt ? `Last ping ${new Date(source.lastPingAt).toISOString()}` : "No ping received yet");
     lines.push(`Expected every ${source.intervalSeconds} s, with ${source.graceSeconds} s grace`);
+  }
+  if (source?.kind === "endpoint") {
+    lines.push(source.url);
+    if (source.reason) lines.push(source.reason);
   }
   if (incident) lines.push(`Opened ${new Date(incident.openedAt).toISOString()}`);
   if (message.links.incident) lines.push(message.links.incident);

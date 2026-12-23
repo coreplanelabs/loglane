@@ -1,6 +1,6 @@
-import type { AlertRuleState, AlertState } from "@loglane/durable-alerts/operations/alert";
+import type { AlertRuleState, AlertState, EndpointView } from "@loglane/durable-alerts/operations/alert";
 import { type DurableAlertEnv, getAlertStub } from "@loglane/durable-alerts/stub";
-import type { AlertRule, AlertRuleDefinition, HeartbeatDefinition, HeartbeatMonitor } from "@loglane/durable-workspaces/operations/alerts";
+import type { AlertRule, AlertRuleDefinition, EndpointDefinition, HeartbeatDefinition, HeartbeatMonitor } from "@loglane/durable-workspaces/operations/alerts";
 
 // The api's side of each alert's DurableAlert. The workspace's object holds the definition (what a person
 // edits); the alert's object holds its schedule and what every evaluation or ping changes. Routes merge the
@@ -40,7 +40,24 @@ export async function heartbeatWithState(env: DurableAlertEnv, workspaceId: stri
   return mergeHeartbeat(heartbeat, state);
 }
 
-// The rule or heartbeat was deleted: its object stops its schedule and forgets everything.
+// The endpoint's object takes a copy, and checks it straight away when it is new or asks something else.
+export async function configureEndpoint(env: DurableAlertEnv, workspaceId: string, endpoint: EndpointDefinition): Promise<void> {
+  await getAlertStub(env, workspaceId, endpoint.id).configure({ kind: "endpoint", workspaceId, endpoint });
+}
+
+export async function endpointWithState(env: DurableAlertEnv, workspaceId: string, endpoint: EndpointDefinition, options: { results: number; hours: boolean }): Promise<EndpointView> {
+  const object = getAlertStub(env, workspaceId, endpoint.id);
+  const read = () => object.endpointView({ ...options, now: Date.now() });
+  let view = await read();
+  if (!view) {
+    await configureEndpoint(env, workspaceId, endpoint);
+    view = await read();
+  }
+  if (!view) throw new Error(`Endpoint ${endpoint.id} has no object`);
+  return { ...view, endpoint: { ...endpoint, status: view.endpoint.status, lastCheckedAt: view.endpoint.lastCheckedAt } };
+}
+
+// The rule, heartbeat or endpoint was deleted: its object stops its schedule and forgets everything.
 export async function removeAlert(env: DurableAlertEnv, workspaceId: string, alertId: string): Promise<void> {
   await getAlertStub(env, workspaceId, alertId).remove();
 }

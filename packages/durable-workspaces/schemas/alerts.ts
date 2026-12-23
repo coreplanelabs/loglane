@@ -10,7 +10,7 @@ export const NO_DATA_MODES = ["skip", "zero", "alert"] as const;
 export type NoDataMode = (typeof NO_DATA_MODES)[number];
 export const DESTINATION_TYPES = ["webhook", "slack", "discord", "email"] as const;
 export type DestinationType = (typeof DESTINATION_TYPES)[number];
-export const INCIDENT_SOURCES = ["rule", "heartbeat"] as const;
+export const INCIDENT_SOURCES = ["rule", "heartbeat", "endpoint"] as const;
 export type IncidentSource = (typeof INCIDENT_SOURCES)[number];
 export const INCIDENT_STATUSES = ["open", "resolved"] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
@@ -103,8 +103,41 @@ export const heartbeatMonitors = sqliteTable(
   (table) => [uniqueIndex("heartbeat_monitors_token_unq").on(table.token)],
 );
 
-// One incident per breach of a rule's series or a heartbeat being down. `source_id` is the rule or
-// heartbeat id, so a partial unique index can allow only one open incident per (source, group).
+// An HTTP endpoint checked on a schedule (the Status page). Its results, uptime and up/down live in the
+// endpoint's own DurableAlert, which owns its schedule. `conditions` is string[], in the syntax of
+// @loglane/core/endpoint-conditions.
+export const ENDPOINT_METHODS = ["GET", "HEAD", "POST"] as const;
+export type EndpointMethod = (typeof ENDPOINT_METHODS)[number];
+export const endpointMonitors = sqliteTable("endpoint_monitors", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  // The heading it sits under on the Status page; "" for none.
+  group: text("group_name").notNull().default(""),
+  url: text("url").notNull(),
+  method: text("method", { enum: ENDPOINT_METHODS }).notNull().default("GET"),
+  conditions: lenientJson("conditions").notNull(),
+  intervalSeconds: integer("interval_seconds").notNull().default(60),
+  timeoutSeconds: integer("timeout_seconds").notNull().default(10),
+  // Failed checks in a row that open an incident, and passed ones that resolve it.
+  failureThreshold: integer("failure_threshold").notNull().default(3),
+  successThreshold: integer("success_threshold").notNull().default(2),
+  renotifyMinutes: integer("renotify_minutes").notNull().default(60),
+  destinationIds: lenientJson("destination_ids").notNull(),
+  // When it was disabled; null while it is enabled.
+  disabledAt: integer("disabled_at"),
+  // User ids: who created the row and who changed it last (the creator until someone edits it).
+  createdBy: text("created_by"),
+  lastEditedBy: text("last_edited_by"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+  version: integer("version").notNull().default(1),
+  // Deletes are soft: the row stays, set here, and every read leaves it out.
+  deletedAt: integer("deleted_at"),
+  deletedBy: text("deleted_by"),
+});
+
+// One incident per breach of a rule's series, or a heartbeat or endpoint being down. `source_id` is the rule,
+// heartbeat or endpoint id, so a partial unique index can allow only one open incident per (source, group).
 // Deleting (soft) a rule or heartbeat keeps its incidents as history.
 export const alertIncidents = sqliteTable(
   "alert_incidents",

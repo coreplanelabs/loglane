@@ -1,6 +1,6 @@
 import type { NeuronBindings } from "@loglane/neuron";
 
-export type AlertKind = "rule" | "heartbeat";
+export type AlertKind = "rule" | "heartbeat" | "endpoint";
 
 // One message per due evaluation: the api worker's queue consumer runs it, because the query engine and
 // delivery live there.

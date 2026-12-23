@@ -1,0 +1,22 @@
+CREATE TABLE `endpoint_monitors` (
+	`id` text PRIMARY KEY NOT NULL,
+	`name` text NOT NULL,
+	`group_name` text DEFAULT '' NOT NULL,
+	`url` text NOT NULL,
+	`method` text DEFAULT 'GET' NOT NULL,
+	`conditions` text NOT NULL,
+	`interval_seconds` integer DEFAULT 60 NOT NULL,
+	`timeout_seconds` integer DEFAULT 10 NOT NULL,
+	`failure_threshold` integer DEFAULT 3 NOT NULL,
+	`success_threshold` integer DEFAULT 2 NOT NULL,
+	`renotify_minutes` integer DEFAULT 60 NOT NULL,
+	`destination_ids` text NOT NULL,
+	`disabled_at` integer,
+	`created_by` text,
+	`last_edited_by` text,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	`version` integer DEFAULT 1 NOT NULL,
+	`deleted_at` integer,
+	`deleted_by` text
+);

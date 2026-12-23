@@ -8,6 +8,7 @@ import {
   type AlertIncident,
   type AlertRule,
   checkRuleQuery,
+  type EndpointMonitor,
   type HeartbeatMonitor,
   MAX_ALERT_GROUPS,
   type NoDataMode,
@@ -21,6 +22,7 @@ import { engineDeps } from "../engine/deps";
 import { emitSystemEvents, type SystemEventInput } from "../events";
 import { runQuery } from "../engine/run-query";
 import { type AlertEventType, type AlertMessage, type AlertSource, appBaseUrl, type DeliveryResult, deliver } from "./delivery";
+import { failureReason, probe } from "./probe";
 import { type EvaluationStatus, evaluateObservation, planHeartbeat, planLifecycle } from "./lifecycle";
 
 // One alert's evaluation. Each rule and heartbeat has its own DurableAlert, which owns its schedule: a
@@ -71,6 +73,8 @@ export type AlertStub = ReturnType<typeof getAlertStub>;
 export interface AlertDeps {
   query: (request: QueryRequest) => Promise<QueryResult>;
   deliver: typeof deliver;
+  // What endpoint checks call with; the global fetch unless a test swaps it.
+  fetch?: typeof fetch;
 }
 
 // The engine, scoped to one workspace's telemetry.
@@ -149,12 +153,21 @@ const heartbeatSource = (monitor: HeartbeatMonitor): AlertSource => ({
   lastPingAt: monitor.lastPingAt,
 });
 
+const endpointSource = (endpoint: EndpointMonitor, reason: string | null): AlertSource => ({ kind: "endpoint", id: endpoint.id, name: endpoint.name, url: endpoint.url, reason });
+
+// Where each kind of source is shown in the app.
+const SOURCE_PATHS: Record<AlertSource["kind"], (id: string) => string> = {
+  rule: (id) => `/alerts/rules/${id}`,
+  heartbeat: () => "/alerts/heartbeats",
+  endpoint: (id) => `/status?endpoint=${id}`,
+};
+
 // Links into the app, under the workspace's slug: /<slug>/alerts/…
 export function linksFor(env: Pick<Bindings, "APP_URL" | "LOGLANE_DOMAIN">, workspaceSlug: string, incident: AlertIncident | null, source: AlertSource | null) {
   const base = `${appBaseUrl(env)}/${workspaceSlug}`;
   return {
     incident: incident ? `${base}/alerts/incidents/${incident.id}` : null,
-    source: source ? (source.kind === "rule" ? `${base}/alerts/rules/${source.id}` : `${base}/alerts/heartbeats`) : null,
+    source: source ? `${base}${SOURCE_PATHS[source.kind](source.id)}` : null,
   };
 }
 
@@ -406,6 +419,47 @@ export async function checkHeartbeat(env: Bindings, ws: AlertWorkspace, deps: Al
   });
 }
 
+// ---------- endpoints ----------
+
+// Checks an endpoint once, records it on its object and moves its incident: enough failures in a row open
+// one, enough passes resolve it, with the same lifecycle as a rule's series.
+export async function checkEndpoint(env: Bindings, ws: AlertWorkspace, deps: AlertDeps, object: AlertStub, current: Extract<AlertState, { kind: "endpoint" }>, now: number): Promise<void> {
+  const { endpoint } = current;
+  const alerts = ws.stub.alerts;
+  const result = await probe(endpoint, now, deps.fetch);
+  // As with rules, a healthy endpoint with nothing open never wakes the workspace's object.
+  const [open] = Object.keys(current.openIncidents).length > 0 || !result.ok ? await alerts.listOpenIncidentsFor(endpoint.id) : [];
+  const reason = result.ok ? "Every condition holds." : failureReason(result);
+  const plan = planLifecycle({
+    policy: { consecutiveBreaches: endpoint.failureThreshold, consecutiveHealthy: endpoint.successThreshold, renotifyMinutes: endpoint.renotifyMinutes },
+    evaluation: { status: result.ok ? "healthy" : "breached", value: null, reason, fromNoData: false },
+    state: current.states[0] ?? null,
+    openIncident: open ? { openedAt: open.openedAt, lastNotifiedAt: open.lastNotifiedAt, acknowledged: open.acknowledgedAt !== null } : null,
+    now,
+  });
+  // Recorded twice, or turned off or deleted while it was being called: nothing to open.
+  if (!(await object.recordCheck(result, plan.state))) return;
+
+  const source = endpointSource(endpoint, result.ok ? null : reason);
+  if (plan.transition === "opened") {
+    const opened = await alerts.openIncident({ sourceKind: "endpoint", sourceId: endpoint.id, title: endpoint.name, groupKey: "", severity: "critical", at: now, detail: reason });
+    await object.setOpenIncident("", opened.incident.id);
+    if (opened.created) {
+      record(ws, { type: "incident.opened", resource: { type: "incident", id: opened.incident.id }, data: { incident: opened.incident } });
+      await notify(env, ws, deps, opened.incident, "opened", source, endpoint.destinationIds, now);
+    }
+  } else if (open && plan.notify === "renotified") {
+    await notify(env, ws, deps, open, "renotified", source, endpoint.destinationIds, now);
+  } else if (open && plan.transition === "resolved") {
+    const resolved = await alerts.resolveIncident(open.id, { at: now, manual: false, detail: reason });
+    await object.setOpenIncident("", null);
+    if (resolved) {
+      record(ws, { type: "incident.resolved", resource: { type: "incident", id: resolved.id }, data: { incident: resolved, how: "automatic" } });
+      await notify(env, ws, deps, resolved, "resolved", source, endpoint.destinationIds, now);
+    }
+  } else if (!open && Object.keys(current.openIncidents).length > 0) await object.setOpenIncident("", null);
+}
+
 // ---------- one alert ----------
 
 export interface AlertRun {
@@ -435,6 +489,11 @@ export async function runAlert(env: Bindings, run: AlertRun, deps?: AlertDeps): 
     if (state.kind === "heartbeat") {
       await checkHeartbeat(env, ws, using, object, state.heartbeat, run.at);
       await object.recordEvaluation({ at: run.at, error: null });
+      return "evaluated";
+    }
+    if (state.kind === "endpoint") {
+      if (!state.endpoint.enabled) return "skipped";
+      await checkEndpoint(env, ws, using, object, state, run.at);
       return "evaluated";
     }
     if (!state.rule.enabled) return "skipped";
@@ -480,7 +539,7 @@ export async function runAlert(env: Bindings, run: AlertRun, deps?: AlertDeps): 
 
 export type { AlertTickMessage };
 
-// A rule's tick older than this is dropped: its next tick runs soon enough. A heartbeat's is not, since it is
+// A rule's or endpoint's tick older than this is dropped: its next tick runs soon enough. A heartbeat's is not, since it is
 // queued once, when a ping is missed or comes in.
 export const STALE_TICK_MS = 5 * 60_000;
 export const TICK_CONCURRENCY = 8;
@@ -493,7 +552,7 @@ const isTick = (body: unknown): body is AlertTickMessage => {
     body !== null &&
     typeof tick.workspaceId === "string" &&
     typeof tick.alertId === "string" &&
-    (tick.kind === "rule" || tick.kind === "heartbeat") &&
+    (tick.kind === "rule" || tick.kind === "heartbeat" || tick.kind === "endpoint") &&
     typeof tick.at === "number"
   );
 };
@@ -523,7 +582,7 @@ export async function consumeAlertTicks(
   }
   await eachWithConcurrency([...byAlert.values()], TICK_CONCURRENCY, async ({ run, messages: group }) => {
     if (now - run.at > STALE_TICK_MS) {
-      if (run.kind === "rule") {
+      if (run.kind !== "heartbeat") {
         for (const message of group) message.ack();
         return;
       }

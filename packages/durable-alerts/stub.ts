@@ -7,7 +7,7 @@ export interface DurableAlertEnv {
 
 export const alertObjectName = (workspaceId: string, alertId: string) => `${workspaceId}:${alertId}`;
 
-// The object of one alert rule or heartbeat in one workspace.
+// The object of one alert rule, heartbeat or endpoint in one workspace.
 export function getAlertStub(env: DurableAlertEnv, workspaceId: string, alertId: string): NeuronStub<DurableAlert> {
   return decodingStub(getNeuronStub(env.DurableAlert, alertObjectName(workspaceId, alertId)));
 }
