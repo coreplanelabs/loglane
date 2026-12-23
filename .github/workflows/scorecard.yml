@@ -1,25 +1,25 @@
-# Rates the repository's security practices and publishes the score behind the README badge.
-# Scorecard rejects the results if this file sets top-level env or defaults, or if the job runs any other kind of step.
+# Scores the repository's security practices with OpenSSF Scorecard and publishes the result for the README badge.
 name: Scorecard
 
 on:
   push:
     branches: [main]
+  branch_protection_rule:
   schedule:
     - cron: "41 5 * * 1"
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  analyze:
-    name: scorecard
+  analysis:
+    if: github.repository == 'coreplanelabs/loglane' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Scorecard refuses to publish if this job has other steps, `env` or `defaults`.
     permissions:
       contents: read
-      security-events: write
-      id-token: write # Signs the published score.
+      security-events: write # adds the findings to the Security tab
+      id-token: write # signs the published result
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

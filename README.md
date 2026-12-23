@@ -23,8 +23,8 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/outliers.webp">
-  <img src="apps/site/public/screens/light/outliers.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/outliers-dark.webp">
+  <img src=".github/readme/outliers-light.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
 </picture>
 
 <p align="center">
