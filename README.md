@@ -32,6 +32,7 @@
 <p align="center">
   <a href="https://ply.link/discord"><img src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white" alt="Join us on Discord"></a>
   <a href="https://github.com/coreplanelabs/loglane/releases/latest"><img src="https://img.shields.io/github/v/release/coreplanelabs/loglane" alt="Latest release"></a>
+  <a href="https://loglane.polystatus.dev"><img src="https://polystatus.dev/badge/loglane.svg?style=dark&amp;kind=polystatus" alt="Loglane status"></a>
   <a href="https://github.com/coreplanelabs/loglane/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcoreplanelabs%2Floglane%2Fbadges%2Fcoverage.json" alt="Test coverage"></a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
 </p>
