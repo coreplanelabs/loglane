@@ -4,6 +4,7 @@
 #   LOGLANE_CONFIG        secret: the contents of loglane.config.json
 #   LOGLANE_API_KEY       secret: an API key that can write markers
 #   LOGLANE_WORKSPACE     variable: the id of that key's workspace
+#   BROWSER_ERRORS_DSN    variable, optional: the DSN that takes the app's browser errors. Every visitor can read it
 # The Cloudflare account holds two OpenTelemetry destinations, `loglane-self-traces` and `loglane-self-logs`.
 name: Deploy
 
@@ -50,6 +51,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           LOGLANE_CONFIG: ${{ secrets.LOGLANE_CONFIG }}
+          BROWSER_ERRORS_DSN: ${{ vars.BROWSER_ERRORS_DSN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$LOGLANE_CONFIG" ]; then
             echo "::error::Add CLOUDFLARE_API_TOKEN and LOGLANE_CONFIG to the production environment."
@@ -57,7 +59,8 @@ jobs:
           fi
           # Loglane Cloud's own traces and logs go to destinations of their own, whose headers name the `loglane` dataset.
           printf '%s' "$LOGLANE_CONFIG" |
-            jq '.openTelemetry += { tracesDestination: "loglane-self-traces", logsDestination: "loglane-self-logs" }' > loglane.config.json
+            jq '.openTelemetry += { tracesDestination: "loglane-self-traces", logsDestination: "loglane-self-logs" }
+              | if env.BROWSER_ERRORS_DSN == "" then . else .browserErrorsDsn = env.BROWSER_ERRORS_DSN end' > loglane.config.json
           echo "CLOUDFLARE_ACCOUNT_ID=$(jq -er .accountId loglane.config.json)" >> "$GITHUB_ENV"
 
       - name: Build loglane.dev

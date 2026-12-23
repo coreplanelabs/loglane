@@ -16,6 +16,7 @@ The installer writes `loglane.config.json` at the root of your clone. It's gitig
 | `authEmailFrom` | `noreply@<domain>` | The sender of sign-in codes |
 | `legal` | none | `termsUrl` and `privacyUrl`: your terms of service and privacy policy, linked from the sign-in and sign-up pages |
 | `openTelemetry` | none | Exports the deployment's own traces and logs. See [Observe Loglane itself](#observe-loglane-itself) |
+| `browserErrorsDsn` | none | Where the app sends its uncaught browser errors. See [Browser errors](#browser-errors) |
 
 ## Limits
 
@@ -51,6 +52,16 @@ Cloudflare can trace Loglane's workers and [export their traces and logs](https:
 ```
 
 `sampleRate` is the share of requests that are traced, from 0 to 1. Query strings are left out of the exported URLs. `loglane-ingest` and `loglane-workspace-objects` export nothing: they handle what arrives, so exporting to the same deployment would make each export cause another.
+
+### Browser errors
+
+Set `browserErrorsDsn` to collect the errors that the app hits in people's browsers, then run `loglane deploy`. It takes the [DSN](/send-data/sentry#the-dsn) of any Loglane deployment, this one included, or of a Sentry project:
+
+```json
+"browserErrorsDsn": "https://lli_...@events.<domain>/loglane/loglane-browser/1"
+```
+
+Give it an ingest token of its own, because anyone who opens the app can read it. An error is sent with its stack trace, the page's address without its query string, and the browser's name. Share links are sent without their token, and who was signed in is not sent.
 
 ## Install count
 
