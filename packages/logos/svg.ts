@@ -1,11 +1,23 @@
 // Pure string helpers for the logo SVGs, kept apart from the component so they can be tested without Vue or Vite.
 
+function stripComments(svg: string): string {
+  let out = "";
+  let at = 0;
+  for (;;) {
+    const open = svg.indexOf("<!--", at);
+    const close = open === -1 ? -1 : svg.indexOf("-->", open + 4);
+    if (close === -1) return out + svg.slice(at);
+    out += svg.slice(at, open);
+    at = close + 3;
+  }
+}
+
 // A logo fills the box its caller sizes: the artwork's own width and height go, its viewBox stays. The size-full
 // class also opts it out of the icon sizing of a button, tab or badge, which would make it overflow that box.
 export function normalizeSvg(svg: string): string {
   const start = svg.indexOf("<svg");
   if (start === -1) return "";
-  const body = svg.slice(start).replace(/<!--[\s\S]*?-->/g, "");
+  const body = stripComments(svg.slice(start));
   return body.replace(/^<svg\b([^>]*)>/, (_, attrs: string) => {
     const kept = attrs.replace(/\s(width|height)="[^"]*"/g, "");
     return `<svg${kept} width="100%" height="100%" class="size-full" aria-hidden="true" focusable="false">`;

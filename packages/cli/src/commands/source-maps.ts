@@ -15,7 +15,7 @@ const snippet = (id: string) =>
 
 const HASHBANG = /^#!.*\n/;
 // "use strict" and the like count only at the top of a file, so the line put above them repeats them.
-const DIRECTIVES = /^(?:\s|\/\*[\s\S]*?\*\/|\/\/.*\n)*((?:(["'])use [a-z -]+\2\s*;\s*)+)/;
+const DIRECTIVES = /^(?:\s|\/\*[^*]*\*+(?:[^/*][^*]*\*+)*\/|\/\/.*\n)*((?:(["'])use [a-z -]+\2\s*;\s*)+)/;
 const MAP_URL = /^\/\/[#@] ?sourceMappingURL=(\S+)\s*$/gm;
 const UPLOADS_AT_ONCE = 8;
 

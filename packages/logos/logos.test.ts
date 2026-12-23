@@ -23,3 +23,7 @@ test("scopes definition ids and their references", () => {
   const svg = '<svg><defs><clipPath id="a"><rect/></clipPath></defs><g clip-path="url(#a)"><use href="#a"/><use xlink:href="#b"/></g></svg>';
   expect(scopeSvgIds(svg, "x1")).toBe('<svg><defs><clipPath id="x1-a"><rect/></clipPath></defs><g clip-path="url(#x1-a)"><use href="#x1-a"/><use xlink:href="#b"/></g></svg>');
 });
+
+test("comments are removed", () => {
+  expect(normalizeSvg("<!-- a --><svg><!-- b --><g/><!----><!-- c\n --></svg>")).toEndWith('focusable="false"><g/></svg>');
+});

@@ -10,13 +10,19 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
+// The site a favicon request asks about, or null for any other request.
+function faviconSite(url: string): string | null {
+  const { pathname, searchParams } = new URL(url);
+  return pathname === "/faviconV2" ? searchParams.get("url") : null;
+}
+
 // Stands in for Google's favicon service: acme.com has one, nothing else does.
 function fakeFavicons() {
   const asked: string[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     asked.push(url);
-    if (url.includes("faviconV2") && url.includes("acme.com")) {
+    if (faviconSite(url) === "https://acme.com") {
       return new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } });
     }
     return new Response("", { status: 404 });
@@ -31,7 +37,7 @@ test("a work address gets a workspace named after the company, with the company'
   const landing = await resolveLanding(env, user);
   expect(landing).toMatchObject({ kind: "created", workspaceSlug: "acme" });
   // Without fallback_opts=SIZE the service answers 404 for any site with no 128 px icon, which is most.
-  expect(asked.some((url) => url.includes("faviconV2") && url.includes("fallback_opts=SIZE") && url.includes("acme.com"))).toBe(true);
+  expect(asked.some((url) => faviconSite(url) === "https://acme.com" && url.includes("fallback_opts=SIZE"))).toBe(true);
   const icon = await readWorkspaceIcon(env, landing.workspaceId as string);
   expect(icon?.contentType).toBe("image/png");
   expect(new Uint8Array(icon?.body ?? new ArrayBuffer(0))[0]).toBe(137);
