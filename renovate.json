@@ -27,8 +27,27 @@
       "groupName": "npm minor and patch",
       "matchDatasources": ["npm"],
       "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "description": "The container's packages are locked for Python 3.12, so its image stays on 3.12.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/library/python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "Only a deploy builds the container and runs its tests, so a person merges its package updates.",
+      "groupName": "container packages",
+      "matchManagers": ["pip-compile"],
+      "automerge": false
     }
   ],
+  "pip_requirements": {
+    "enabled": false
+  },
+  "pip-compile": {
+    "managerFilePatterns": ["/^apps/api/container/requirements(-test)?\\.txt$/"]
+  },
   "lockFileMaintenance": {
     "enabled": true,
     "automerge": false
