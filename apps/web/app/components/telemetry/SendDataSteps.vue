@@ -18,6 +18,7 @@ const CHOICES: Array<{ value: SendDataLanguage; label: string; prefix?: string; 
   { value: "agent", prefix: "Coding ", label: "agent" },
   { value: "bash", label: "Demo", suffix: " data" },
   { value: "opentelemetry", label: "OpenTelemetry" },
+  { value: "sentry", label: "Sentry", suffix: " SDK" },
 ];
 // Claude Code, Cursor and Codex, from the logos the MCP page uses (Cursor has a dark and a light one).
 const AGENT_LOGOS: Array<{ logo: string; lightLogo?: string }> = [
@@ -29,7 +30,7 @@ const AGENT_LOGOS: Array<{ logo: string; lightLogo?: string }> = [
 // The prompt opens on its first lines, faded out over a "Show more" bar; the bar unfolds the rest in place.
 const promptOpen = ref(false);
 const promptTruncated = computed(() => promptPreview(session.snippet.code) !== session.snippet.code.trim());
-const copyLabel = computed(() => ({ agent: "Prompt copied", bash: "Command copied", opentelemetry: "Code copied" })[session.choice]);
+const copyLabel = computed(() => ({ agent: "Prompt copied", bash: "Command copied", opentelemetry: "Code copied", sentry: "Code copied" })[session.choice]);
 </script>
 
 <template>
@@ -53,6 +54,7 @@ const copyLabel = computed(() => ({ agent: "Prompt copied", bash: "Command copie
               </span>
             </span>
             <Logo v-else-if="choice.value === 'bash'" name="Bash" class="size-4" />
+            <Logo v-else-if="choice.value === 'sentry'" name="Sentry" class="size-4" />
             <Logo v-else name="Opentelemetry" class="size-4" />
             <span><span v-if="choice.prefix" class="hidden sm:inline">{{ choice.prefix }}</span><span :class="choice.prefix && 'max-sm:capitalize'">{{ choice.label }}</span><span v-if="choice.suffix" class="hidden sm:inline">{{ choice.suffix }}</span></span>
           </TabsTrigger>
