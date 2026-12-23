@@ -23,9 +23,13 @@
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/outliers.webp">
-  <img src="apps/site/public/screens/light/outliers.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/outliers-dark.webp">
+  <img src=".github/readme/outliers-light.webp" alt="Loglane's latency heatmap with the slow requests boxed. Outliers shows that 86% of them are in eu-west, against 24% of the rest.">
 </picture>
+
+<p align="center">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
+</p>
 
 Loglane is a self-hosted observability platform that runs on Cloudflare Workers. Send it OpenTelemetry or plain JSON, then search logs, follow traces, chart metrics, track errors and set alerts. Events are stored as Apache Iceberg tables in your own R2 bucket.
 
