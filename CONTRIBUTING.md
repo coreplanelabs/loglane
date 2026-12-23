@@ -25,6 +25,12 @@ bun run test
 bun run build
 ```
 
+Give the pull request a [conventional commit](https://www.conventionalcommits.org) title, such as `fix(ingest): accept empty batches`. Pull requests are squashed, and the titles become the changelog.
+
+## Releases
+
+Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version and publishes the GitHub release.
+
 ## Where things are
 
 | Path                          | What                                                                                       |
