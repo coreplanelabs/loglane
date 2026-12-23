@@ -21,7 +21,7 @@ CI runs these on every pull request:
 ```sh
 bun run lint        # `bun run format` fixes formatting
 bun run typecheck
-bun run test
+bun run test        # CI runs `bun run test:coverage`, the same tests with a coverage table
 bun run build
 ```
 

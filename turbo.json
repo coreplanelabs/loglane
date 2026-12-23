@@ -3,7 +3,7 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".output/**", "vue/**"] },
     "typecheck": { "dependsOn": ["^build"] },
-    "test": {},
+    "test": { "outputs": ["coverage/**"] },
     "dev": { "cache": false, "persistent": true },
     "deploy": { "dependsOn": ["build"], "cache": false }
   }
