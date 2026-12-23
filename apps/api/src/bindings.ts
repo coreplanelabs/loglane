@@ -26,6 +26,8 @@ export type Bindings = {
   SHARE_RATE_LIMITER?: RateLimit;
   /** Shared query results (snapshots). Optional: without it sharing results is unavailable. */
   SNAPSHOTS?: R2Bucket;
+  /** Source maps of browser bundles, which ingest reads. Optional: without it uploading them is unavailable. */
+  SOURCE_MAPS?: R2Bucket;
   /** Dynamic Workers for the MCP server's code mode (search, execute, runCode). Optional: without it those tools say so. */
   LOADER?: WorkerLoader;
 

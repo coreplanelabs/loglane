@@ -33,7 +33,7 @@ Coding agents such as Claude Code, Cursor and Codex get the same access through 
 
 ## Features
 
-- **[Logs, traces and metrics](https://docs.loglane.dev/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`.
+- **[Logs, traces and metrics](https://docs.loglane.dev/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://docs.loglane.dev/send-data/sentry)? Change its DSN.
 - **[Explorer](https://docs.loglane.dev/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://docs.loglane.dev/explore/patterns).
 - **[Heatmaps and outliers](https://docs.loglane.dev/explore/outliers)**: draw a box over the slow requests and see what they have in common.
 - **[Distributed tracing](https://docs.loglane.dev/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.

@@ -51,7 +51,7 @@ bun run loglane install
     | DO index D1 database: which workspace holds each public link | `loglane-do-index` |
     | KV namespace | `loglane` |
     | Queue for alert checks | `loglane-alerts` |
-    | R2 bucket with Basin Catalog, and one for snapshots | `loglane-telemetry`, `loglane-snapshots` |
+    | R2 bucket with Basin Catalog, one for snapshots and one for source maps | `loglane-telemetry`, `loglane-snapshots`, `loglane-source-maps` |
     | Basin Pipelines stream, sink and pipeline | `loglane_telemetry_stream`, `loglane_telemetry_sink`, `loglane_telemetry` |
 
     It turns on catalog compaction and snapshot expiration, writes `loglane.config.json`, applies both databases' migrations and deploys the workers: `loglane-workspace-objects`, `loglane-user-objects` and `loglane-alert-objects` first, since the others bind to their Durable Object classes, then `loglane-api`, `loglane-ingest` and `loglane-web`. It generates `LOGLANE_SESSION_SECRET` and sets it on both the api and `loglane-workspace-objects`.

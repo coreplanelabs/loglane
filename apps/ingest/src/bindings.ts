@@ -13,6 +13,8 @@ export interface IngestBindings {
   DurableWorkspace: DurableWorkspaceEnv["DurableWorkspace"];
   // Heartbeat pings go to the heartbeat's own object.
   DurableAlert: DurableAlertEnv["DurableAlert"];
+  /** Source maps of browser bundles, stored by the api. Optional: without it minified stack traces stay minified. */
+  SOURCE_MAPS?: R2Bucket;
   TELEMETRY_PIPELINE: Pipeline;
   TELEMETRY_EVENTS?: AnalyticsEngineDataset;
   RECEPTOR_METRICS?: AnalyticsEngineDataset;

@@ -112,6 +112,7 @@ export const SCOPE_GROUPS: Array<{ resource: string; label: string; scopes: Arra
   },
   { resource: "snapshots", label: "Snapshots", scopes: crud("snapshots") },
   { resource: "markers", label: "Markers", scopes: crud("markers") },
+  { resource: "source_maps", label: "Source maps", scopes: [{ scope: "source_maps:write", label: "Upload" }] },
   { resource: "telemetry_tokens", label: "Ingest tokens", scopes: crud("telemetry_tokens") },
   { resource: "api_keys", label: "API keys", scopes: crud("api_keys") },
   { resource: "workspace_members", label: "Members", scopes: crud("workspace_members") },
