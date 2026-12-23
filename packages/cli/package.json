@@ -1,5 +1,5 @@
 {
-  "name": "loglane",
+  "name": "@coreplane/loglane",
   "version": "0.1.0",
   "description": "Query logs, traces and metrics from the terminal, and self-host Loglane, OpenTelemetry-native observability, on your own Cloudflare account",
   "keywords": [
@@ -30,6 +30,12 @@
     "directory": "packages/cli"
   },
   "license": "PolyForm-Noncommercial-1.0.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "bin": {
     "loglane": "dist/index.js"
@@ -39,7 +45,8 @@
     "schemas"
   ],
   "scripts": {
-    "build": "bun build src/index.ts --target node --outfile dist/index.js",
+    "build": "bun build src/index.ts --target node --external @clack/prompts --outfile dist/index.js",
+    "prepack": "bun run build && cp ../../LICENSE LICENSE",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },
