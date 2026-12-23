@@ -39,6 +39,7 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test -- --timeout 30000",
+    "test:coverage": "bun run test --coverage --coverage-reporter=lcov && bun scripts/coverage.ts",
     "typecheck": "turbo run typecheck",
     "lint": "biome check .",
     "format": "biome format --write .",
