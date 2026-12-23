@@ -24,7 +24,7 @@
     "@loglane/telemetry": "workspace:*",
     "@scalar/hono-api-reference": "0.12.17",
     "arctic": "3.7.0",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "zod": "4.6.7"
   }
 }
