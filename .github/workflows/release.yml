@@ -6,6 +6,11 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Publish this release to npm again, if its publish failed (such as v1.1.0)
+        required: true
 
 permissions:
   contents: read
@@ -16,12 +21,13 @@ concurrency:
 
 jobs:
   release-please:
-    if: github.repository == 'coreplanelabs/loglane'
+    if: github.repository == 'coreplanelabs/loglane' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
     steps:
       - id: secrets
         uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
@@ -52,12 +58,19 @@ jobs:
   # Builds the package in a job of its own, so the code that runs here never sees the token that can publish.
   package:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: >-
+      !cancelled() && github.repository == 'coreplanelabs/loglane' && (
+        needs.release-please.outputs.release_created == 'true' ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && startsWith(inputs.tag, 'v'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          # The released tag, not this run's commit: when two merges land together, the run for the first one can make the
+          # release of the second.
+          ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
       - run: bun install --frozen-lockfile
@@ -77,6 +90,8 @@ jobs:
   # any of them breaks publishing until both packages' trusted publishers on npmjs.com are changed to match.
   publish:
     needs: package
+    # A run by hand skips release-please, and without this condition GitHub would then skip this job too.
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: release
