@@ -1,0 +1,2 @@
+<!-- The square icon: the mark on the dark canvas. icons.ts renders it. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-11 -11 54 54"><title>Loglane</title><path fill="#0e0e12" d="M-11-11h54v54h-54z"/><g fill="#f4f4f7"><circle cx="5" cy="13" r="4.5"/><circle cx="5" cy="27" r="4.5"/><circle cx="19" cy="27" r="4.5"/></g><path fill="#ff7d47" fill-rule="evenodd" d="M14 0H32V18H14zM23 4a5 5 0 1 0 0 10a5 5 0 1 0 0-10z"/></svg>
