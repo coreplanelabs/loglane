@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/coreplanelabs/loglane/compare/v1.0.0...v1.1.0) (2026-12-23)
+
+
+### Features
+
+* **cli:** publish as loglane too, so bunx loglane install works ([#33](https://github.com/coreplanelabs/loglane/issues/33)) ([011748f](https://github.com/coreplanelabs/loglane/commit/011748f91cc18b2e804e39a7ebd85c68e8466d89))
+* **web:** report the app's browser errors to a Sentry DSN ([#29](https://github.com/coreplanelabs/loglane/issues/29)) ([65e37ef](https://github.com/coreplanelabs/loglane/commit/65e37ef6c23cc4a236c8cd7a2763ab287cb6de49))
+
+
+### Bug Fixes
+
+* **cli:** install Loglane from any folder with one command ([#32](https://github.com/coreplanelabs/loglane/issues/32)) ([22b7c1f](https://github.com/coreplanelabs/loglane/commit/22b7c1ff00febf93f37dd0033d5071be252bb027))
+
 ## [1.0.0](https://github.com/coreplanelabs/loglane/compare/v0.1.0...v1.0.0) (2026-12-23)
 
 
