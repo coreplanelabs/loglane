@@ -211,7 +211,9 @@ export async function deliver(env: DeliveryEnv, workspaceId: string, destination
     const request = buildHttpRequest(destination, secret, message);
     if (!request) return { ok: false, status: null, error: "The destination has no URL.", attempts: 0 };
     if (destination.type === "webhook" && secret.signingSecret) request.headers["x-loglane-signature"] = await signBody(secret.signingSecret, request.body);
-    const http = { timeoutMs: options.timeoutMs ?? DEFAULTS.timeoutMs, fetch: options.fetch ?? fetch };
+    // Wrapped: called as `http.fetch(...)`, the global fetch would get `http` as its receiver, which Workers
+    // refuse ("Illegal invocation").
+    const http = { timeoutMs: options.timeoutMs ?? DEFAULTS.timeoutMs, fetch: options.fetch ?? (((input, init) => fetch(input, init)) as typeof fetch) };
     send = () => attemptHttp(request, http);
   }
   let last: Attempt = { ok: false, status: null, error: null, retryable: true };
