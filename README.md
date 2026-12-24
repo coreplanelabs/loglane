@@ -57,8 +57,8 @@ Send the OpenTelemetry spans your AI SDK already makes, and **[Agents](https://l
 
 It works with OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLMetry and OpenInference.
 
-| Conversations | Models |
-| --- | --- |
+| Conversations                                                                                                                                                                                                                                                                                          | Models                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-conversations-dark.webp"><img src=".github/readme/agent-conversations-light.webp" alt="Loglane's list of agent conversations, the most expensive first. Two runs may be stuck, with 64 model calls each"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-models-dark.webp"><img src=".github/readme/agent-models-light.webp" alt="Cost per model over a day in Loglane, with a deploy marked where the cost goes up"></picture> |
 
 ## Features
