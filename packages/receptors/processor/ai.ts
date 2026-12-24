@@ -1,6 +1,6 @@
 import * as logger from "@loglane/core/logger";
 import { loadAiPrices } from "@loglane/durable-workspaces/operations/ai";
-import { type AiPriceOverride, type AiRecord, type AiSpan, aiAttributes, aiContentOf, aiSpanOf, aiTracePrefix, lastUserText, priceSpan } from "@loglane/telemetry/ai";
+import { type AiPriceOverride, type AiRecord, type AiSpan, aiAttributes, aiContentOf, aiSpanOf, aiTracePrefix, lastUserText, priceSpan, saidInEvents } from "@loglane/telemetry/ai";
 import type { Entry, IngestDataset } from "@loglane/telemetry/models";
 import { truncateUtf8 } from "./fixed-fields";
 import { keepsAiContent } from "./rules";
@@ -55,15 +55,51 @@ function inherit(found: Found[], entries: Entry[]) {
   }
 }
 
+// What wraps a model call often repeats it: a framework around an SDK, a gateway around a provider, an embedding around
+// its request. The one that has the tokens is the call; between two that do, it is the outer one, unless it adds up several.
+// A tool run over MCP is likewise the same tool on both spans.
+function withoutRepeats(found: Found[]): Found[] {
+  const spans = new Map(found.map((item) => [`${item.entry._traceId}/${item.entry._spanId}`, item]));
+  const inside = new Map<Found, Found[]>();
+  const repeats = new Set<Found>();
+  for (const item of found) {
+    const parent = spans.get(`${item.entry._traceId}/${item.entry._parentSpanId}`);
+    if (!parent || parent === item || parent.span.kind !== item.span.kind) continue;
+    if (item.span.kind === "model") inside.set(parent, [...(inside.get(parent) ?? []), item]);
+    if (item.span.kind === "tool" && item.span.tool === parent.span.tool) repeats.add(item);
+  }
+  for (const [outer, calls] of inside) {
+    const counted = calls.filter(({ span }) => span.usage).length;
+    if (counted === 0 || (outer.span.usage && calls.length === 1)) for (const call of calls) repeats.add(call);
+    else repeats.add(outer);
+  }
+  return repeats.size ? found.filter((item) => !repeats.has(item)) : found;
+}
+
+// Messages sent as events of a span rather than on it.
+function eventsOf(entries: Entry[]): Map<string, Record<string, unknown>[]> {
+  const events = new Map<string, Record<string, unknown>[]>();
+  for (const { _type, _traceId, _spanId, _source } of entries) {
+    if (_type !== "span_event" || !_spanId || !_source || typeof _source !== "object") continue;
+    const key = `${_traceId}/${_spanId}`;
+    const list = events.get(key);
+    if (list) list.push(_source);
+    else events.set(key, [_source]);
+  }
+  return events;
+}
+
 export function annotateAi(entries: Entry[], dataset: IngestDataset, prices: readonly AiPriceOverride[]): AiEvent[] {
-  const found = findAiSpans(entries);
-  if (!found.length) return [];
-  inherit(found, entries);
+  const all = findAiSpans(entries);
+  if (!all.length) return [];
+  inherit(all, entries);
+  const found = withoutRepeats(all);
   // When it is not kept, ingest has removed the text from the event as well.
   const keepContent = keepsAiContent(dataset.settings);
+  const events = keepContent ? eventsOf(entries) : new Map<string, Record<string, unknown>[]>();
   return found.map(({ entry, source, span }) => {
     const cost = priceSpan(span, prices);
-    const taken = keepContent ? aiContentOf(source) : null;
+    const taken = keepContent ? aiContentOf({ ...saidInEvents(events.get(`${entry._traceId}/${entry._spanId}`) ?? []), ...source }) : null;
     // First, so that a span with many attributes never loses these to the event's size limit.
     entry._source = { ...aiAttributes(span, cost), ...source };
     const { reportedCost: _reported, ...said } = span;

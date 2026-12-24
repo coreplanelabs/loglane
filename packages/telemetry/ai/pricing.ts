@@ -65,6 +65,23 @@ function row(provider: string, model: string): Row | undefined {
   return models && Object.hasOwn(models, model) ? models[model] : undefined;
 }
 
+// Bedrock's names start with a region and a maker and end with a version (`us.anthropic.claude-…-v1:0`), and what sends
+// a call may leave any of them out. The price without a region comes first: some regions charge more.
+const unversioned = (model: string) => model.replace(/-v\d+(?::\d+)?$/, "");
+let bedrock: Map<string, Row> | undefined;
+function bedrockRow(model: string): Row | undefined {
+  if (!bedrock) {
+    bedrock = new Map();
+    const rows = Object.entries(PRICES["amazon-bedrock"] ?? {}).map(([key, value]) => ({ parts: /^((?:us|eu|au|ca|jp|apac|global)\.)?[a-z0-9-]+\.(.+)$/.exec(key), value }));
+    for (const regional of [false, true])
+      for (const { parts, value } of rows) {
+        const name = parts?.[2];
+        if (name && Boolean(parts[1]) === regional && !bedrock.has(unversioned(name))) bedrock.set(unversioned(name), value);
+      }
+  }
+  return bedrock.get(unversioned(model));
+}
+
 // The names a model may be listed under: as sent, without a path before it, and without a date after it.
 function candidates(model: string): string[] {
   const name = model
@@ -101,7 +118,8 @@ function listed(provider: string | undefined, model: string): Row | undefined {
   }
   for (const candidate of providers) {
     for (const name of names) {
-      const found = row(candidate, name);
+      // Vertex lists Anthropic's models with the version it serves unless asked for another.
+      const found = row(candidate, name) ?? (candidate === "amazon-bedrock" ? bedrockRow(name) : candidate === "google-vertex" ? row(candidate, `${name}@default`) : undefined);
       if (found) return found;
     }
   }

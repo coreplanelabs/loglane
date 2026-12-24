@@ -165,6 +165,7 @@ function messagesOf(text: string | undefined, fallback: AiRole): AiMessage[] {
       return [...(system ? [system] : []), ...parsed.messages.flatMap((item) => messageOf(item, fallback) ?? [])];
     }
     if (Array.isArray(parsed.choices)) return parsed.choices.flatMap((item) => messageOf(item, fallback) ?? []);
+    if (typeof parsed.completion === "string") return [{ role: fallback, parts: [{ type: "text", text: parsed.completion }] }];
     if (typeof parsed.prompt === "string") return [{ role: fallback, parts: [{ type: "text", text: parsed.prompt }] }];
     if (!("role" in parsed) && !("content" in parsed) && !("parts" in parsed) && !("type" in parsed)) return [{ role: fallback, parts: [{ type: "text", text }] }];
     return [messageOf(parsed, fallback)].filter((message) => message !== null);
@@ -239,13 +240,22 @@ export function readExchange(content: AiContent, kind: AiKind): AiExchange {
       input: [],
       output: [],
       tools: [],
-      arguments: pick("gen_ai.tool.call.arguments", "ai.toolCall.args", "input.value", "traceloop.entity.input"),
-      result: pick("gen_ai.tool.call.result", "ai.toolCall.result", "output.value", "traceloop.entity.output"),
+      arguments: pick("gen_ai.tool.call.arguments", "ai.toolCall.args", "openclaw.content.tool_input", "tool_input", "full_command", "input.value", "traceloop.entity.input"),
+      result: pick(
+        "gen_ai.tool.call.result",
+        "ai.toolCall.result",
+        "anthropic.tool_result.content",
+        "openclaw.content.tool_output",
+        "new_context",
+        "output.value",
+        "traceloop.entity.output",
+      ),
     };
   }
   let input = messagesOf(pick("gen_ai.input.messages", "ai.prompt.messages", "gen_ai.prompt", "ai.prompt"), "user");
   if (!input.length) input = indexed(content, /^(?:gen_ai\.prompt|llm\.input_messages)\.(\d+)\./, "user");
-  if (!input.length) input = messagesOf(pick("input.value", "traceloop.entity.input", "ai.value", "ai.values"), "user");
+  if (!input.length)
+    input = messagesOf(pick("input.value", "traceloop.entity.input", "span.input", "user_prompt", "new_context", "ai.request.text", "ai.value", "ai.values"), "user");
 
   let output = messagesOf(pick("gen_ai.output.messages", "gen_ai.completion"), "assistant");
   if (!output.length) output = indexed(content, /^(?:gen_ai\.completion|llm\.output_messages)\.(\d+)\./, "assistant");
@@ -260,9 +270,12 @@ export function readExchange(content: AiContent, kind: AiKind): AiExchange {
     if (Array.isArray(calls)) parts.push(...calls.flatMap((call) => partOf(isRecord(call) ? { ...call, type: "tool-call" } : call)));
     if (parts.length) output = [{ role: "assistant", parts }];
   }
-  if (!output.length) output = messagesOf(pick("output.value", "traceloop.entity.output"), "assistant");
+  if (!output.length) output = messagesOf(pick("output.value", "traceloop.entity.output", "span.output", "response.model_output"), "assistant");
 
-  const system = messagesOf(pick("gen_ai.system_instructions"), "system").map((message) => ({ ...message, role: "system" as const }));
+  const system = messagesOf(pick("gen_ai.system_instructions", "user_system_prompt", "system_prompt_preview"), "system").map((message) => ({
+    ...message,
+    role: "system" as const,
+  }));
   return {
     system: [...system, ...input.filter((message) => message.role === "system")],
     input: input.filter((message) => message.role !== "system"),
