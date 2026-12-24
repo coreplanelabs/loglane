@@ -42,15 +42,9 @@
       "automerge": false
     },
     {
-      "description": "Every check and deploy runs on the tools in bin/, so a person merges their updates.",
-      "matchDatasources": ["hermit"],
-      "automerge": false
-    },
-    {
       "description": "Hermit and packageManager in package.json name the same bun version, so they move together.",
       "groupName": "bun",
-      "matchPackageNames": ["bun"],
-      "automerge": false
+      "matchPackageNames": ["bun"]
     }
   ],
   "pip_requirements": {
