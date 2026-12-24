@@ -3,7 +3,7 @@ title: "SQL"
 description: "Read your events with a read-only SQL query, for joins, funnels, retention and anything else the JSON query can't express."
 ---
 
-`POST /api/v1/telemetry/{workspaceId}/sql` runs one `SELECT` over a table called `events`: your workspace's events in the time window you send. Use it for what the [JSON query](/query) can't express, such as joining events to each other. For counts and percentiles over time, the JSON query is faster, because it reads the [fast path](/concepts/storage#the-fast-path).
+`POST /api/v1/telemetry/{workspaceId}/sql` runs one `SELECT` over a table called `events`: your workspace's events in the time window you send. Use it for what the [JSON query](/query) can't express, such as joining events to each other. In the app, switch the [Explorer](/explore/explorer#write-sql) to **SQL**. For counts and percentiles over time, the JSON query is faster, because it reads the [fast path](/concepts/storage#the-fast-path).
 
 <Tabs>
   <Tab title="curl">
@@ -40,7 +40,7 @@ An API key needs the `telemetry:read` scope.
 | `timeframe` | `from` and `to`, in Unix milliseconds. At most 90 days |
 | `datasets` | The [datasets](/concepts/datasets) to read. All of them when absent, except the [audit trail](/concepts/audit-trail), which you name to read |
 
-The response has `columns` (each with a name and type), `rows` (an object per row), `rowCount`, the `limit` that applied, `limitReached` when there may be more rows, and `statistics` with the time taken and bytes read.
+The response has `columns` (each with a name and type), `rows` (an object per row), `rowCount`, the `limit` that applied, `limitReached` when there may be more rows, and `statistics` with the time taken.
 
 ## The events table
 

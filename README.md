@@ -66,6 +66,7 @@ It works with OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLM
 - **[AI agent observability](https://loglane.dev/docs/monitor/agents)**: conversations, cost, failures and scores for your agents, models and tools.
 - **[Logs, traces and metrics](https://loglane.dev/docs/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://loglane.dev/docs/send-data/sentry)? Change its DSN.
 - **[Explorer](https://loglane.dev/docs/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://loglane.dev/docs/explore/patterns).
+- **[SQL](https://loglane.dev/docs/query/sql)** over your events, with joins, CTEs and window functions, from the Explorer, the API, the CLI or your agent.
 - **[Heatmaps and outliers](https://loglane.dev/docs/explore/outliers)**: draw a box over the slow requests and see what they have in common.
 - **[Distributed tracing](https://loglane.dev/docs/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.
 - **[Services and service map](https://loglane.dev/docs/monitor/services)**: latency, error rate and throughput per service, endpoint and dependency.

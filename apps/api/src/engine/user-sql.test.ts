@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import * as hegel from "@hegeldev/hegel";
 import * as gs from "@hegeldev/hegel/generators";
 import { Exception } from "@loglane/core";
+import { EVENTS_TABLE_COLUMNS } from "@loglane/telemetry/sql";
 import { runSql } from "./run-sql";
 import { compileUserSql, MAX_SQL_CHARS, SQL_COLUMNS, scopedEventsSql } from "./user-sql";
 
@@ -31,6 +32,10 @@ describe("the events a query can see", () => {
     expect(select.match(/ END AS /g)?.length).toBe(SQL_COLUMNS.length);
     expect(SQL_COLUMNS as readonly string[]).not.toContain("workspaceId");
   });
+});
+
+test("the columns the app suggests are the table's", () => {
+  expect(EVENTS_TABLE_COLUMNS.map((column) => column.name).sort()).toEqual([...SQL_COLUMNS].sort());
 });
 
 describe("queries that work", () => {

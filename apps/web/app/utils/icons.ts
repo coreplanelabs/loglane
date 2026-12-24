@@ -29,6 +29,8 @@ export const CloudIcon = "i-lucide-cloud";
 export const CodeXmlIcon = "i-lucide-code-xml";
 export const Copy01Icon = "i-lucide-copy";
 export const CopyIcon = "i-lucide-copy";
+export const FileCsvIcon = "i-lucide-file-spreadsheet";
+export const DownloadIcon = "i-lucide-download";
 export const DatabaseIcon = "i-lucide-database";
 export const Delete02Icon = "i-lucide-trash-2";
 // Lucide has no Discord mark: this one is app/assets/icons/discord.svg.

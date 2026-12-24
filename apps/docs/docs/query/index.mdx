@@ -7,6 +7,8 @@ sidebar:
 
 Every query in Loglane is one JSON object. The Explorer builds it and keeps it in the URL, the API takes it at `POST /api/v1/telemetry/{workspaceId}/query`, and the CLI and MCP server send the same thing. Learn it once and it works everywhere.
 
+For what this shape can't express, such as joining events to each other, write [SQL](/query/sql).
+
 ```json
 {
   "view": "calculations",
