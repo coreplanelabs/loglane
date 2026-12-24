@@ -15,7 +15,13 @@ Open `http://localhost:3000` and sign up with an email and password. No email is
 
 Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://docs.loglane.dev/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
 
+## Report a bug or ask for a feature
+
+Search the [issues](https://github.com/coreplanelabs/loglane/issues) first, then open a new one. Report a vulnerability [privately](SECURITY.md) instead.
+
 ## Before you open a pull request
+
+A new feature comes with tests, and a bug fix comes with a test that fails without it. Tests sit next to the code as `*.test.ts`. For parsers and other code that takes input from outside, prefer a property test with [Hegel](https://github.com/hegeldev/hegel).
 
 `task do` runs what CI runs on every pull request:
 
@@ -32,7 +38,7 @@ Give the pull request a [conventional commit](https://www.conventionalcommits.or
 
 ## Releases
 
-Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version, publishes the GitHub release and publishes the CLI to npm as [`loglane`](https://www.npmjs.com/package/loglane) and, with the same contents, [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane).
+Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version, publishes the GitHub release with signed copies of the packages ([how to verify them](SECURITY.md#verify-a-release)) and publishes the CLI to npm as [`loglane`](https://www.npmjs.com/package/loglane) and, with the same contents, [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane).
 
 ## Where things are
 
