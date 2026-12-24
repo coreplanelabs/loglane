@@ -44,11 +44,12 @@ const labelStyle = computed(() =>
 </script>
 
 <template>
+  <!-- `fill` is inline because the PNG export copies no stylesheet rules into an SVG. -->
   <BaseEdge
     :id="id"
     :path="path"
     :interaction-width="14"
-    :style="{ stroke: data.stroke, strokeWidth: data.width, opacity: data.opacity, transition: 'opacity 150ms, stroke 150ms' }"
+    :style="{ fill: 'none', stroke: data.stroke, strokeWidth: data.width, opacity: data.opacity, transition: 'opacity 150ms, stroke 150ms' }"
   />
   <path :d="arrow" :style="{ fill: data.stroke, opacity: data.opacity, transition: 'opacity 150ms' }" />
   <EdgeLabelRenderer v-if="data.labelAt">
