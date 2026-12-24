@@ -8,7 +8,6 @@ import {
   type AlertIncident,
   type AlertRule,
   checkRuleQuery,
-  type EndpointMonitor,
   type HeartbeatMonitor,
   MAX_ALERT_GROUPS,
   type NoDataMode,
