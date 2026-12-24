@@ -9,7 +9,7 @@ sidebar:
 
 ## Send AI spans
 
-Send traces as [OpenTelemetry](/send-data/opentelemetry). OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLMetry and OpenInference all work as they are.
+Pick your SDK, framework or coding agent in [AI integrations](/send-data/ai) and follow its setup. Any [OpenTelemetry](/send-data/opentelemetry) trace that uses the `gen_ai.*` conventions works too.
 
 Add these attributes to get more out of it:
 
@@ -38,7 +38,7 @@ Every AI span gets `$ai.*` keys, such as `$ai.model`, `$ai.tool`, `$ai.user` and
 Score a conversation from its page, or send your users' ratings with an [API key](/concepts/tokens-and-keys) that has `ai_scores:write`:
 
 ```bash
-curl -X POST https://logs.example.com/api/v1/ai-scores/ws_... \
+curl -X POST https://console.loglane.dev/api/v1/ai-scores/ws_... \
   -H "Authorization: Bearer llk_..." -H "content-type: application/json" \
   -d '{"name":"thumbs","value":1,"conversationId":"conv_123","user":"ada","comment":"Solved it"}'
 ```

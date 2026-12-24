@@ -1,5 +1,6 @@
 import * as logger from "@loglane/core/logger";
 import { type DatasetConfig, type DatasetRule, globToRegExp, type RuleCondition, type ScrubDetector, scrubKeyMatcher } from "@loglane/telemetry/datasets";
+import { saidBy } from "@loglane/telemetry/ai/products";
 import { holdsAiContent, isAiContentKey } from "@loglane/telemetry/ai/span";
 import type { Entry } from "@loglane/telemetry/models";
 import { isBlockedName } from "@loglane/telemetry/operations";
@@ -157,10 +158,11 @@ export function keepsAiContent(settings: { aiContent?: boolean } | undefined): b
 
 /** Removes what was said to and by a model from an event of any kind. */
 export function removeAiContent(entry: Entry) {
+  const said = saidBy(sourceObject(entry) ?? (entry as Record<string, unknown>));
   const remove = (target: Record<string, unknown>, path: string) => {
     for (const [key, value] of Object.entries(target)) {
       if (!path && target === entry && key.startsWith("_")) continue;
-      if (holdsAiContent(path + key)) {
+      if (holdsAiContent(path + key) || said?.(path + key)) {
         editCopies(entry, key, value, undefined);
         delete target[key];
       } else if (value && typeof value === "object" && !Array.isArray(value)) remove(value as Record<string, unknown>, `${path}${key}.`);
@@ -325,7 +327,8 @@ function scrubEntry(entry: Entry, content: ContentScrub) {
   for (const field of SCRUBBED_FIELDS) if (entry[field]) entry[field] = scrubText(entry[field], detectors);
   if (typeof entry._source === "string") entry._source = scrubText(entry._source, detectors);
   const source = sourceObject(entry);
-  if (source) for (const key of Object.keys(source)) source[key] = isAiContentKey(key) ? scrubSaid(source[key], content) : scrub(source[key]);
+  const said = source && saidBy(source);
+  if (source) for (const key of Object.keys(source)) source[key] = isAiContentKey(key) || said?.(key) ? scrubSaid(source[key], content) : scrub(source[key]);
   for (const key of Object.keys(entry)) if (!key.startsWith("_")) entry[key] = scrub(entry[key]);
 }
 

@@ -64,9 +64,37 @@ function agentOf(call: AiRecord, spans: ReadonlyMap<string, AiRecord>): string {
   return "";
 }
 
+// A call can come with the tools it was offered and nothing of what was said.
+function saysSomething({ content, kind }: AiRecord): boolean {
+  if (!content) return false;
+  const { input, output } = readExchange(content, kind);
+  return input.length + output.length > 0;
+}
+
+// The agent runs of a trace whose model calls do not say what was said, as in Anthropic's hosted sessions.
+// Of runs inside one another, only the outermost.
+function saidByRuns(records: readonly AiRecord[], spans: ReadonlyMap<string, AiRecord>): AiRecord[] {
+  const above = function* (record: AiRecord) {
+    const seen = new Set<string>();
+    let parent = record.parentSpanId;
+    while (parent && !seen.has(parent)) {
+      seen.add(parent);
+      const span = spans.get(`${record.traceId}/${parent}`);
+      if (span) yield span;
+      parent = span?.parentSpanId;
+    }
+  };
+  const covered = new Set(records.flatMap((record) => (record.kind === "model" && saysSomething(record) ? [record.traceId] : [])));
+  const runs = new Set(records.filter((record) => record.kind === "agent" && !covered.has(record.traceId) && saysSomething(record)));
+  return [...runs].filter((run) => ![...above(run)].some((span) => runs.has(span)));
+}
+
 export function buildThread(records: readonly AiRecord[]): Thread {
-  const calls = records.filter((record) => record.kind === "model").sort((a, b) => a.startMs - b.startMs || a.spanId.localeCompare(b.spanId));
   const spans = new Map(records.map((record) => [`${record.traceId}/${record.spanId}`, record]));
+  const calls = records
+    .filter((record) => record.kind === "model")
+    .concat(saidByRuns(records, spans))
+    .sort((a, b) => a.startMs - b.startMs || a.spanId.localeCompare(b.spanId));
   const system = new Map<string, string>();
   // Agents talk apart: a sub-agent's prompt says nothing about what the main one has already said.
   const said = new Map<string, string[]>();

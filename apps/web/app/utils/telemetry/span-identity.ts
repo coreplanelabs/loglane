@@ -1,4 +1,4 @@
-import { modelLogo, toolLogo } from "../ai-logos";
+import { frameworkLogo, instrumentationLogo, modelLogo, toolLogo } from "../ai-logos";
 import type { LogoName } from "@loglane/logos/names";
 import { DatabaseZapIcon, GaugeIcon, MailIcon, MonitorIcon } from "~/utils/icons";
 import type { TelemetryEvent } from "./results";
@@ -452,14 +452,29 @@ export function spanIdentity(event: TelemetryEvent): SpanIdentity {
   // Ingest marked it: a model call, an agent or a tool, whatever its SDK calls it.
   const aiKind = text(source, "$ai.kind");
   if (aiKind === "model")
-    return { logo: modelLogo(text(source, "$ai.model"), text(source, "$ai.provider")) ?? "i-lucide-cpu", prefix: "", name: text(source, "$ai.model") || spanName, detail: "" };
+    return {
+      logo: modelLogo(text(source, "$ai.model"), text(source, "$ai.provider")) ?? frameworkLogo(source, spanName) ?? "i-lucide-cpu",
+      prefix: "",
+      name: text(source, "$ai.model") || spanName,
+      detail: "",
+    };
   if (aiKind === "tool") {
     const tool = text(source, "$ai.tool");
-    return { logo: toolLogo(tool) ?? "i-lucide-wrench", prefix: "", name: tool || spanName, detail: argumentsLine(source) };
+    return {
+      logo: toolLogo(tool) ?? (text(source, "mcp.method.name") || tool.startsWith("mcp__") ? "Mcp" : "i-lucide-wrench"),
+      prefix: "",
+      name: tool || spanName,
+      detail: argumentsLine(source),
+    };
   }
-  if (aiKind === "agent") return { logo: "i-lucide-bot", prefix: "", name: text(source, "$ai.agent") || spanName, detail: "" };
+  if (aiKind === "agent") return { logo: frameworkLogo(source, spanName) ?? "i-lucide-bot", prefix: "", name: text(source, "$ai.agent") || spanName, detail: "" };
 
-  const genAi = genAiLogo(text(source, "gen_ai.provider.name", "gen_ai.system").toLowerCase());
+  // A step of a framework that is none of these: its hooks, its waiting, the provider's own request.
+  const instrumentation = instrumentationLogo(source, spanName);
+  if (instrumentation && !method) return { logo: instrumentation, prefix: "", name: spanName, detail: "" };
+
+  const provider = text(source, "gen_ai.provider.name", "gen_ai.system").toLowerCase();
+  const genAi = genAiLogo(provider) ?? modelLogo(null, provider);
   if (genAi)
     return {
       logo: genAi,

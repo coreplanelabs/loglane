@@ -137,6 +137,19 @@ describe("cost", () => {
   test("a gateway's provider/model name finds the maker's price", () => {
     expect(cost(chat({ "gen_ai.provider.name": "my-gateway", "gen_ai.request.model": "anthropic/claude-opus-5-5" }))?.costSource).toBe("calculated");
   });
+  test("a model on Bedrock or Vertex is priced however much of its name was sent", () => {
+    const cost = (provider: string, model: string) => {
+      const span = aiSpanOf(chat({ "gen_ai.provider.name": provider, "gen_ai.request.model": model }));
+      return span && priceSpan(span)?.cost;
+    };
+    const opus = cost("aws.bedrock", "anthropic.claude-opus-5-5");
+    expect(opus).toBeGreaterThan(0);
+    expect(cost("aws.bedrock", "claude-opus-5-5")).toBe(opus as number);
+    expect(cost("aws.bedrock", "claude-opus-5-5-v1:0")).toBe(opus as number);
+    expect(cost("aws.bedrock", "nova-pro")).toBe(cost("aws.bedrock", "amazon.nova-pro-v1:0") as number);
+    expect(cost("aws.bedrock", "someone-elses-model")).toBeUndefined();
+    expect(cost("gcp.vertex_ai", "claude-opus-5-5")).toBeGreaterThan(0);
+  });
   test("stored prices are read defensively", () => {
     expect(sanitizeAiPrices([{ model: "a", input: 1, output: 2, cacheRead: "x" }, { model: "", input: 1, output: 1 }, { model: "b", input: -1, output: 1 }, null])).toEqual([
       { model: "a", input: 1, output: 2, cacheRead: null, cacheWrite: null },

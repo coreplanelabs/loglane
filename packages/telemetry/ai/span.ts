@@ -1,7 +1,9 @@
 // What a span says about a call to a model, an agent run or a tool call, read from the attribute names of the
 // instrumentations people use: OpenTelemetry's GenAI conventions (and their older names), the Vercel AI SDK,
-// OpenInference (Arize) and OpenLLMetry (Traceloop). Ingest writes the result back on the span as `$ai.*`
+// OpenInference (Arize), OpenLLMetry (Traceloop), and the products that send their own (products.ts). Ingest writes the result back on the span as `$ai.*`
 // attributes, so queries, alerts and dashboards read one set of names whatever sent the span.
+
+import { type ProductKind, productOf, saidBy } from "./products";
 
 export const AI_KINDS = ["model", "agent", "tool"] as const;
 export type AiKind = (typeof AI_KINDS)[number];
@@ -56,7 +58,7 @@ function number(attributes: Attributes, ...keys: string[]): number | undefined {
   return undefined;
 }
 
-const AGENT_OPERATIONS = new Set(["invoke_agent", "create_agent", "invoke_workflow", "plan"]);
+const AGENT_OPERATIONS = new Set(["invoke_agent", "create_agent", "invoke_workflow", "plan", "agent_step"]);
 const TOOL_OPERATIONS = new Set(["execute_tool", "retrieval"]);
 const OPENINFERENCE_KINDS: Record<string, AiKind> = {
   LLM: "model",
@@ -71,7 +73,12 @@ const OPENINFERENCE_KINDS: Record<string, AiKind> = {
 };
 const TRACELOOP_KINDS: Record<string, AiKind> = { workflow: "agent", agent: "agent", task: "agent", tool: "tool" };
 
-function kindOf(attributes: Attributes, model: string | undefined, hasUsage: boolean): { kind: AiKind; operation: string } | null {
+const OPERATIONS: Record<AiKind, string> = { model: "chat", agent: "invoke_agent", tool: "execute_tool" };
+
+function kindOf(attributes: Attributes, model: string | undefined, hasUsage: boolean, product: ProductKind | undefined): { kind: AiKind; operation: string } | null {
+  // A product whose spans would be misread by their attributes alone says what each one is.
+  if (product === null) return null;
+  if (product) return { kind: product, operation: OPERATIONS[product] };
   // The AI SDK writes gen_ai.* on some of its spans too, so its own operation id is read first: `ai.generateText`
   // wraps the whole run and repeats the usage of the `ai.generateText.doGenerate` calls inside it.
   const sdk = text(attributes, "ai.operationId");
@@ -82,13 +89,18 @@ function kindOf(attributes: Attributes, model: string | undefined, hasUsage: boo
     return { kind: "agent", operation: "invoke_agent" };
   }
   const operation = text(attributes, "gen_ai.operation.name")?.toLowerCase();
+  const inference = OPENINFERENCE_KINDS[text(attributes, "openinference.span.kind")?.toUpperCase() ?? ""];
+  // MCP names its method, and only this one runs a tool: the others list tools or open the session.
+  const method = text(attributes, "mcp.method.name");
+  if (method) return method === "tools/call" ? { kind: "tool", operation: "execute_tool" } : null;
   if (operation) {
     if (TOOL_OPERATIONS.has(operation)) return { kind: "tool", operation };
     if (AGENT_OPERATIONS.has(operation)) return { kind: "agent", operation };
+    // A step around model calls can carry their operation and tokens. Its kind says that it is not one itself.
+    if (inference === "agent") return { kind: "agent", operation: "invoke_agent" };
     if (model || hasUsage) return { kind: "model", operation };
   }
-  const inference = OPENINFERENCE_KINDS[text(attributes, "openinference.span.kind")?.toUpperCase() ?? ""];
-  if (inference) return { kind: inference, operation: { model: "chat", agent: "invoke_agent", tool: "execute_tool" }[inference] };
+  if (inference) return { kind: inference, operation: OPERATIONS[inference] };
   const traceloop = TRACELOOP_KINDS[text(attributes, "traceloop.span.kind")?.toLowerCase() ?? ""];
   if (traceloop) return { kind: traceloop, operation: traceloop === "tool" ? "execute_tool" : "invoke_agent" };
   if (text(attributes, "gen_ai.tool.name", "gen_ai.tool.call.id")) return { kind: "tool", operation: "execute_tool" };
@@ -124,6 +136,7 @@ function usageOf(attributes: Attributes): AiUsage | undefined {
       attributes,
       "gen_ai.usage.cache_read.input_tokens",
       "gen_ai.usage.cache_read_input_tokens",
+      "gen_ai.usage.input_tokens.cached",
       "llm.token_count.prompt_details.cache_read",
       "llm.usage.cache_read_input_tokens",
       "ai.usage.cachedInputTokens",
@@ -133,6 +146,8 @@ function usageOf(attributes: Attributes): AiUsage | undefined {
       attributes,
       "gen_ai.usage.cache_creation.input_tokens",
       "gen_ai.usage.cache_creation_input_tokens",
+      "gen_ai.usage.cache_write.input_tokens",
+      "gen_ai.usage.input_tokens.cache_write",
       "llm.token_count.prompt_details.cache_write",
       "llm.usage.cache_creation_input_tokens",
     ) ?? 0;
@@ -141,6 +156,8 @@ function usageOf(attributes: Attributes): AiUsage | undefined {
       attributes,
       "gen_ai.usage.reasoning.output_tokens",
       "gen_ai.usage.reasoning_tokens",
+      "gen_ai.usage.output_tokens.reasoning",
+      "gen_ai.usage.details.reasoning_tokens",
       "llm.token_count.completion_details.reasoning",
       "llm.usage.reasoning_tokens",
       "ai.usage.reasoningTokens",
@@ -157,6 +174,8 @@ function finishReasonOf(attributes: Attributes): string | undefined {
     attributes,
     "gen_ai.response.finish_reasons.0",
     "gen_ai.response.finish_reasons",
+    "gen_ai.response.finish_reason",
+    "anthropic.message.stop_reason",
     "ai.response.finishReason",
     "llm.finish_reason",
     "gen_ai.completion.0.finish_reason",
@@ -172,30 +191,53 @@ function finishReasonOf(attributes: Attributes): string | undefined {
 
 function timeToFirstToken(attributes: Attributes): number | undefined {
   // The conventions measure in seconds, the AI SDK in milliseconds.
-  const seconds = number(attributes, "gen_ai.response.time_to_first_chunk", "gen_ai.server.time_to_first_token");
-  return seconds !== undefined ? seconds * 1000 : number(attributes, "ai.response.msToFirstChunk");
+  const seconds = number(attributes, "gen_ai.response.time_to_first_chunk", "gen_ai.client.operation.time_to_first_chunk", "gen_ai.server.time_to_first_token");
+  return seconds !== undefined ? seconds * 1000 : number(attributes, "ai.response.msToFirstChunk", "trace.metadata.openrouter.first_token_ms");
 }
 
-export function aiSpanOf(attributes: Attributes): AiSpan | null {
+// Some senders write 0 for a model they know no price for. A gateway that bills the call itself does know.
+function reportedCostOf(attributes: Attributes, usage: AiUsage | undefined): number | undefined {
+  const cost = number(attributes, "gen_ai.usage.cost", "gen_ai.usage.total_cost", "gen_ai.usage.cost_usd", "gen_ai.cost.total_cost", "llm.cost.total", "llm.usage.total_cost");
+  const spent = usage !== undefined && usage.inputTokens + usage.outputTokens > 0;
+  return cost === 0 && spent && text(attributes, "service.name") !== "openrouter" ? undefined : cost;
+}
+
+// A gateway that could not tell which provider answered says "unknown".
+function providerOf(attributes: Attributes): string | undefined {
+  const named = ["gen_ai.provider.name", "gen_ai.system", "llm.provider", "llm.system"].map((key) => text(attributes, key));
+  // The AI SDK names a provider and its api together: `openai.chat`, `anthropic.messages`.
+  return named.find((name) => name && name.toLowerCase() !== "unknown") ?? text(attributes, "ai.model.provider")?.split(".")[0];
+}
+
+// `tools/call search_docs`, as MCP names its spans; its Python SDK says `MCP send` first.
+const mcpTool = (attributes: Attributes) =>
+  text(attributes, "mcp.method.name") === "tools/call" ? /\btools\/call\s+(\S.*)$/.exec(text(attributes, "name") ?? "")?.[1] : undefined;
+
+/** What an AI span says, or null for any other. `attributes.name` is the span's own name, as ingest puts it there. */
+export function aiSpanOf(sent: Attributes): AiSpan | null {
+  const product = productOf(sent);
+  // The product's own names come under the ones read here, so a name it shares with the conventions keeps its value.
+  const attributes = product?.names ? { ...product.names(sent), ...sent } : sent;
   const responseModel = text(attributes, "gen_ai.response.model", "ai.response.model");
   const requested = text(attributes, "gen_ai.request.model", "ai.model.id", "llm.model_name", "llm.request.model", "embedding.model_name");
   const model = responseModel ?? requested;
   const usage = usageOf(attributes);
-  const found = kindOf(attributes, model, usage !== undefined);
+  const found = kindOf(attributes, model, usage !== undefined, product?.kind(sent));
   if (!found) return null;
   const { kind, operation } = found;
   const entity = text(attributes, "traceloop.entity.name");
   const span: AiSpan = {
     kind,
     operation,
-    // The AI SDK names a provider and its api together: `openai.chat`, `anthropic.messages`.
-    provider: text(attributes, "gen_ai.provider.name", "gen_ai.system", "llm.provider", "llm.system") ?? text(attributes, "ai.model.provider")?.split(".")[0],
+    provider: providerOf(attributes),
     model,
     requestModel: requested !== model ? requested : undefined,
     agent: text(attributes, "gen_ai.agent.name", "agent.name", "ai.telemetry.functionId", "gen_ai.agent.id") ?? (kind === "agent" ? entity : undefined),
-    tool: kind === "tool" ? (text(attributes, "gen_ai.tool.name", "ai.toolCall.name", "tool.name") ?? entity) : undefined,
+    tool: kind === "tool" ? (text(attributes, "gen_ai.tool.name", "ai.toolCall.name", "tool.name") ?? mcpTool(attributes) ?? entity) : undefined,
     conversation: text(
       attributes,
+      // Before the conventions' name, which holds one of the session's threads here.
+      "anthropic.session.id",
       "gen_ai.conversation.id",
       "session.id",
       "langfuse.session.id",
@@ -220,8 +262,7 @@ export function aiSpanOf(attributes: Attributes): AiSpan | null {
     finishReason: kind === "model" ? finishReasonOf(attributes) : undefined,
     timeToFirstTokenMs: kind === "model" ? timeToFirstToken(attributes) : undefined,
     usage: kind === "model" ? usage : undefined,
-    reportedCost:
-      kind === "model" ? number(attributes, "gen_ai.usage.cost", "gen_ai.usage.total_cost", "gen_ai.usage.cost_usd", "llm.cost.total", "llm.usage.total_cost") : undefined,
+    reportedCost: kind === "model" ? reportedCostOf(attributes, usage) : undefined,
   };
   return span;
 }
@@ -254,6 +295,21 @@ const CONTENT_KEYS: ReadonlySet<string> = new Set([
   "output.value",
   "traceloop.entity.input",
   "traceloop.entity.output",
+  "pydantic_ai.all_messages",
+  // The same text again, for one more tool to read.
+  "langfuse.observation.input",
+  "langfuse.observation.output",
+  "langfuse.trace.input",
+  "langfuse.trace.output",
+  "span.input",
+  "span.output",
+  "trace.input",
+  "trace.output",
+  "ai.request.text",
+  "anthropic.tool_result.content",
+  "anthropic.session.outcome_evaluation.explanation",
+  "openclaw.content.tool_input",
+  "openclaw.content.tool_output",
 ]);
 // One attribute per message, as OpenLLMetry and OpenInference write them.
 const CONTENT_PREFIX = /^(?:gen_ai\.(?:prompt|completion)\.\d+\.|llm\.(?:input|output)_messages\.\d+\.|llm\.(?:request\.functions|tools)\.\d+\.)/;
@@ -291,10 +347,12 @@ export function aiContentOf(attributes: Attributes): { content: AiContent; trunc
   const content: AiContent = {};
   let remaining = MAX_AI_CONTENT_CHARS;
   let truncated = false;
+  const said = saidBy(attributes);
   for (const [key, raw] of Object.entries(attributes)) {
-    if (!isAiContentKey(key)) continue;
+    if (!isAiContentKey(key) && !said?.(key)) continue;
     const value = asText(raw);
-    if (!value) continue;
+    // What Claude Code writes in place of text it was not told to send.
+    if (!value || value === "<REDACTED>") continue;
     const kept = value.slice(0, remaining);
     if (kept.length < value.length) truncated = true;
     remaining -= kept.length;

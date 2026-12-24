@@ -8,7 +8,7 @@ description: "Read your events with a read-only SQL query, for joins, funnels, r
 <Tabs>
   <Tab title="curl">
     ```bash
-    curl https://logs.example.com/api/v1/telemetry/ws_.../sql \
+    curl https://console.loglane.dev/api/v1/telemetry/ws_.../sql \
       -H "Authorization: Bearer llk_..." \
       -H "content-type: application/json" \
       -d '{"query":"SELECT service, COUNT(*) AS n FROM events GROUP BY service ORDER BY n DESC",
