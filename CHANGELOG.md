@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.3.0](https://github.com/coreplanelabs/loglane/compare/v1.2.0...v1.3.0) (2026-12-24)
+
+
+### Features
+
+* **docs:** serve the docs at loglane.dev/docs ([#53](https://github.com/coreplanelabs/loglane/issues/53)) ([dbc879b](https://github.com/coreplanelabs/loglane/commit/dbc879b9709531b99520343e88b90a60e6072630))
+* sign every release and attach its packages and provenance ([#43](https://github.com/coreplanelabs/loglane/issues/43)) ([d69ba1c](https://github.com/coreplanelabs/loglane/commit/d69ba1c4cd2e30dd8816cc7c79517cb14b1b6078))
+* **web:** filter by a group from the table under Explorer's charts ([#51](https://github.com/coreplanelabs/loglane/issues/51)) ([b72e959](https://github.com/coreplanelabs/loglane/commit/b72e959cd51a0b2a7e26e5bc4b6267f48145b454))
+
+
+### Bug Fixes
+
+* name Worker logs by their request and fill the page with the trace diagram ([#52](https://github.com/coreplanelabs/loglane/issues/52)) ([8c1ef2d](https://github.com/coreplanelabs/loglane/commit/8c1ef2d154787b846817ea178abe6f6f939b0ecb))
+* **web:** export diagram lines as lines in a PNG ([#54](https://github.com/coreplanelabs/loglane/issues/54)) ([c7fb9c5](https://github.com/coreplanelabs/loglane/commit/c7fb9c571887faa70a875bc814414989b1d5d254))
+
 ## [1.2.0](https://github.com/coreplanelabs/loglane/compare/v1.1.0...v1.2.0) (2026-12-24)
 
 
