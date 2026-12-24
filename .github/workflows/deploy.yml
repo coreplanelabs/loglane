@@ -69,6 +69,8 @@ jobs:
         env:
           PUBLIC_DOCS_URL: https://loglane.dev/docs
           PUBLIC_CLOUD_URL: https://console.loglane.dev
+          # Reads the star count in the header.
+          GITHUB_TOKEN: ${{ github.token }}
         run: bun run build
       - name: Build loglane.dev/docs
         working-directory: apps/docs
