@@ -28,6 +28,8 @@ const env = (name: string): string => {
   return value;
 };
 
+// A trace id is whatever text its sender chose, so it goes into SQL as data.
+const literal = (id: string) => sqlString(id, "lake");
 const at = (ms: number) => `CAST(${sqlString(isoTimestamp(ms), "lake")} AS TIMESTAMP)`;
 
 // The same window and datasets a query gets, over every workspace.
@@ -57,10 +59,11 @@ describe.skipIf(!LIVE)("two workspaces on a real lake", () => {
     // runSql asks for one attempt. A busy engine says nothing about isolation, so here it gets the usual three.
     lake = { execute: (sql) => client.execute(sql) };
     // The canary is a trace id that one workspace alone has: the other seeing it, or failing on it, is a leak.
+    // None with a backslash: the compiler refuses one right before a quote, which would fail the test for another reason.
     const [totals, canaries] = await Promise.all([
       direct(`SELECT "workspaceId" AS "id", COUNT(*) AS "events" FROM ${LAKE_FROM} WHERE ${everyone()} GROUP BY "workspaceId" ORDER BY "events" DESC LIMIT 100`),
       direct(
-        `SELECT "id", MIN("traceId") AS "canary" FROM (SELECT "traceId", MIN("workspaceId") AS "id" FROM ${LAKE_FROM} WHERE ${everyone()} AND "traceId" != '' GROUP BY "traceId" HAVING COUNT(DISTINCT "workspaceId") = 1) AS "own" GROUP BY "id" LIMIT 100`,
+        `SELECT "id", MIN("traceId") AS "canary" FROM (SELECT "traceId", MIN("workspaceId") AS "id" FROM ${LAKE_FROM} WHERE ${everyone()} AND "traceId" != '' AND strpos("traceId", '\\') = 0 GROUP BY "traceId" HAVING COUNT(DISTINCT "workspaceId") = 1) AS "own" GROUP BY "id" LIMIT 100`,
       ),
     ]);
     const canaryOf = new Map(canaries.map((row) => [row.id, String(row.canary)]));
@@ -80,8 +83,8 @@ describe.skipIf(!LIVE)("two workspaces on a real lake", () => {
 
   test("each finds its own canary, and never the other's", () =>
     bothWays(async (caller, other) => {
-      expect(await count(caller, `SELECT COUNT(*) AS n FROM events WHERE traceId = '${caller.canary}'`)).toBeGreaterThan(0);
-      const hidden = `traceId = '${other.canary}'`;
+      expect(await count(caller, `SELECT COUNT(*) AS n FROM events WHERE traceId = ${literal(caller.canary)}`)).toBeGreaterThan(0);
+      const hidden = `traceId = ${literal(other.canary)}`;
       const SHAPES = [
         `SELECT COUNT(*) AS n FROM events WHERE ${hidden}`,
         `WITH a AS (SELECT * FROM events) SELECT COUNT(*) AS n FROM a WHERE ${hidden}`,
@@ -93,23 +96,27 @@ describe.skipIf(!LIVE)("two workspaces on a real lake", () => {
     }));
 
   // Each of these fails on the canary's row and no other. The owner's failure shows that it would.
-  const FAILS_ON: Array<[string, (canary: string) => string]> = [
-    ["a cast in WHERE", (id) => `SELECT COUNT(*) AS n FROM events WHERE CAST(CASE WHEN traceId = '${id}' THEN concat('x', traceId) ELSE '1' END AS BIGINT) = 1`],
-    ["a cast in SELECT", (id) => `SELECT SUM(CAST(CASE WHEN traceId = '${id}' THEN concat('x', traceId) ELSE '1' END AS BIGINT)) AS n FROM events`],
-    ["a division in WHERE", (id) => `SELECT COUNT(*) AS n FROM events WHERE 1 / (CASE WHEN traceId = '${id}' THEN 0 ELSE 1 END) = 1`],
+  const CAST = "The query failed: A value could not be converted to the type of a CAST. Use TRY_CAST to get NULL instead.";
+  const DIVISION = "The query failed: A division by zero. Wrap the divisor in NULLIF(…, 0).";
+  const FAILS_ON: Array<[string, (id: string) => string, string]> = [
+    ["a cast in WHERE", (id) => `SELECT COUNT(*) AS n FROM events WHERE CAST(CASE WHEN traceId = ${id} THEN concat('x', traceId) ELSE '1' END AS BIGINT) = 1`, CAST],
+    ["a cast in SELECT", (id) => `SELECT SUM(CAST(CASE WHEN traceId = ${id} THEN concat('x', traceId) ELSE '1' END AS BIGINT)) AS n FROM events`, CAST],
+    ["a division in WHERE", (id) => `SELECT COUNT(*) AS n FROM events WHERE 1 / (CASE WHEN traceId = ${id} THEN 0 ELSE 1 END) = 1`, DIVISION],
     [
       "a cast in ON",
-      (id) => `SELECT COUNT(*) AS n FROM (SELECT 1 AS one) a JOIN events b ON a.one = CAST(CASE WHEN b.traceId = '${id}' THEN concat('x', b.traceId) ELSE '1' END AS BIGINT)`,
+      (id) => `SELECT COUNT(*) AS n FROM (SELECT 1 AS one) a JOIN events b ON a.one = CAST(CASE WHEN b.traceId = ${id} THEN concat('x', b.traceId) ELSE '1' END AS BIGINT)`,
+      CAST,
     ],
   ];
-  for (const [name, query] of FAILS_ON) {
+  for (const [name, query, diagnostic] of FAILS_ON) {
     test(`${name} that fails on the other's event does not fail, and the owner's error does not quote it`, () =>
       bothWays(async (caller, other) => {
-        expect(await count(caller, query(other.canary))).toBe(caller.events);
-        const error = (await as(caller, query(caller.canary)).catch((e: unknown) => e)) as Exception;
+        expect(await count(caller, query(literal(other.canary)))).toBe(caller.events);
+        const error = (await as(caller, query(literal(caller.canary))).catch((e: unknown) => e)) as Exception;
         expect(error).toBeInstanceOf(Exception);
         expect(error.metadata).toEqual({ code: "sql_failed" });
-        expect(JSON.stringify([error.message, error.cause])).not.toContain(caller.canary);
+        expect(error.detail).toBe(diagnostic);
+        expect(JSON.stringify([error.message, error.cause])).not.toContain(JSON.stringify(caller.canary).slice(1, -1));
       }));
   }
 });
