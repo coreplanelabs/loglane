@@ -157,7 +157,7 @@ const columns: TableColumn<AiConversation>[] = [
     id: "title",
     header: sortHeader("Conversation"),
     enableHiding: false,
-    meta: { class: { td: "max-w-[28rem]" } },
+    meta: { class: { td: "max-w-[19rem] 2xl:max-w-[28rem]" } },
     cell: ({ row }) =>
       h(
         "div",
@@ -168,7 +168,7 @@ const columns: TableColumn<AiConversation>[] = [
   {
     id: "outcome",
     header: sortHeader("What happened"),
-    meta: { class: { td: "max-w-[26rem]" } },
+    meta: { class: { td: "max-w-[16rem] 2xl:max-w-[26rem]" } },
     cell: ({ row }) => {
       const reason = reasonOf(row.original);
       if (!reason) return h("span", { class: "text-(--ui-text-dimmed)" }, "–");

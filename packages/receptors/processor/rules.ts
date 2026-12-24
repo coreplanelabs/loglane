@@ -207,9 +207,47 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
+// `eyJ…` can start again at every hyphen of a run, and each start would read the run to its end. When the first start in
+// a run is not a token, no later one in it is.
+function replaceJwts(text: string): string {
+  const start = /\beyJ/g;
+  const token = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/y;
+  const run = /[A-Za-z0-9_-]*/y;
+  let out = "";
+  let done = 0;
+  for (let found = start.exec(text); found; found = start.exec(text)) {
+    token.lastIndex = run.lastIndex = found.index;
+    if (token.test(text)) {
+      out += `${text.slice(done, found.index)}[REDACTED:jwt]`;
+      done = start.lastIndex = token.lastIndex;
+    } else {
+      run.test(text);
+      start.lastIndex = run.lastIndex;
+    }
+  }
+  return done ? out + text.slice(done) : text;
+}
+
+// Found by the @, then read backwards: a long word without one is never read from each of its letters.
+function replaceEmails(text: string): string {
+  const domain = /@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+  let out = "";
+  let done = 0;
+  for (let found = domain.exec(text); found; found = domain.exec(text)) {
+    let start = found.index;
+    while (start > done && /[A-Za-z0-9._%+-]/.test(text[start - 1] as string)) start--;
+    if (start === found.index) continue;
+    out += `${text.slice(done, start)}[REDACTED:email]`;
+    done = domain.lastIndex;
+  }
+  return done ? out + text.slice(done) : text;
+}
+
+// Each reads a text in time that grows with its length alone, so a prompt can be scanned whole.
 const DETECTORS: Record<ScrubDetector, (text: string) => string> = {
-  jwt: (text) => text.replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, "[REDACTED:jwt]"),
-  bearer: (text) => text.replace(/\b(Bearer|Basic|Token)\s+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED:credential]"),
+  jwt: replaceJwts,
+  // The space between the two can be written as an escape, in JSON that was cut short or quoted in a sentence.
+  bearer: (text) => text.replace(/\b(Bearer|Basic|Token)(?:\s|\\+(?:[nrt]|u00(?:0[9ad]|20)))+[A-Za-z0-9._~+/=-]{8,}/gi, "$1 [REDACTED:credential]"),
   api_key: (text) =>
     text.replace(
       /\b(?:AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|[sr]k_(?:live|test)_[0-9A-Za-z]{16,}|whsec_[0-9A-Za-z]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abposr]-[A-Za-z0-9-]{10,}|sk-(?:proj-|ant-)?[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{35}|glpat-[A-Za-z0-9_-]{20,}|cfat_[A-Za-z0-9_-]{20,})\b/g,
@@ -220,7 +258,7 @@ const DETECTORS: Record<ScrubDetector, (text: string) => string> = {
       const digits = match.replace(/[ -]/g, "");
       return digits.length >= 13 && digits.length <= 19 && luhn(digits) ? "[REDACTED:card]" : match;
     }),
-  email: (text) => text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[REDACTED:email]"),
+  email: replaceEmails,
   ip: (text) =>
     text.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, "[REDACTED:ip]").replace(/\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/gi, "[REDACTED:ip]"),
 };
@@ -234,96 +272,60 @@ export function scrubText(text: string, detectors: readonly ScrubDetector[]): st
   return scrubbed === head ? text : scrubbed + text.slice(head.length);
 }
 
-// Prompts and replies are kept whole, so they are scanned whole, a stretch at a time. A stretch ends between two words
-// that hold no secret together: a credential follows its `Bearer`, and a card number can have spaces in it.
-const WORD_END = /[\s"'`,;<>(){}[\]\\]/;
-const SPACE = /\s/;
-const SEAM_CHARS = 256;
+const MAX_JSON_DEPTH = 32;
 
-function isCleanCut(text: string, cut: number, detectors: readonly ScrubDetector[]): boolean {
-  if (!WORD_END.test(text[cut - 1] as string)) return false;
-  // Between spaces, or after more of them than the seam shows, what comes before them is out of sight.
-  if (SPACE.test(text[cut - 1] as string) && SPACE.test(text[cut] as string)) return false;
-  const before = text.slice(Math.max(0, cut - SEAM_CHARS), cut);
-  if (!before.trim()) return false;
-  const after = text.slice(cut, cut + SEAM_CHARS);
-  return detect(before + after, detectors) === detect(before, detectors) + detect(after, detectors);
+interface ContentScrub {
+  detectors: readonly ScrubDetector[];
+  blocked: (name: string) => boolean;
 }
 
-function stretchEnd(text: string, start: number, detectors: readonly ScrubDetector[]): { end: number; clean: boolean } {
-  const end = start + MAX_SCAN_CHARS;
-  if (end >= text.length) return { end: text.length, clean: true };
-  for (let cut = end; cut > end - MAX_SCAN_CHARS / 2; cut--) if (isCleanCut(text, cut, detectors)) return { end: cut, clean: true };
-  const furthest = Math.min(text.length, end + MAX_SCAN_CHARS);
-  for (let cut = end + 1; cut < furthest; cut++) if (isCleanCut(text, cut, detectors)) return { end: cut, clean: true };
-  return { end: furthest, clean: furthest === text.length };
-}
-
-const CREDENTIAL_REST = /[A-Za-z0-9._~+/=-]*/y;
-export function scrubLongText(text: string, detectors: readonly ScrubDetector[]): string {
-  if (text.length <= MAX_SCAN_CHARS) return scrubText(text, detectors);
-  const out: string[] = [];
-  for (let start = 0; start < text.length; ) {
-    const { end, clean } = stretchEnd(text, start, detectors);
-    const stretch = text.slice(start, end);
-    const scrubbed = detect(stretch, detectors);
-    out.push(scrubbed);
-    start = end;
-    // One unbroken word longer than a stretch, such as an image: when it is a secret, the rest of it goes too.
-    if (!clean && scrubbed !== stretch && /\[REDACTED:\w+\]$/.test(scrubbed)) {
-      CREDENTIAL_REST.lastIndex = start;
-      start += CREDENTIAL_REST.exec(text)?.[0].length ?? 0;
-    }
+// What was said, scrubbed as it reads and not as it is escaped: JSON is decoded first, and so is JSON inside it, as tool
+// arguments often are. `{"password": "…"}` is masked by its name, as an attribute of that name is.
+function scrubSaid(value: unknown, scrub: ContentScrub, depth = 0): unknown {
+  if (typeof value === "string") return scrubSaidText(value, scrub, depth);
+  if (typeof value === "number") {
+    const text = String(value);
+    const scrubbed = detect(text, scrub.detectors);
+    return scrubbed === text ? value : scrubbed;
   }
-  return out.join("");
-}
-
-const MAX_JSON_DEPTH = 12;
-
-function maskJson(value: unknown, blocked: (name: string) => boolean, depth: number): unknown {
-  if (depth > MAX_JSON_DEPTH) return value;
-  // Tool arguments are often JSON written inside JSON.
-  if (typeof value === "string") return maskSecretNames(value, blocked, depth + 1);
-  if (Array.isArray(value)) return value.map((item) => maskJson(item, blocked, depth + 1));
   if (!value || typeof value !== "object") return value;
+  if (depth >= MAX_JSON_DEPTH) return detect(JSON.stringify(value), scrub.detectors);
+  if (Array.isArray(value)) return value.map((item) => scrubSaid(item, scrub, depth + 1));
   return Object.fromEntries(
     Object.entries(value).map(([name, item]) => {
       const scalar = typeof item === "string" || typeof item === "number";
-      return [name, scalar && blocked(name) ? maskValue(item) : maskJson(item, blocked, depth + 1)];
+      return [detect(name, scrub.detectors), scalar && scrub.blocked(name) ? maskValue(item) : scrubSaid(item, scrub, depth + 1)];
     }),
   );
 }
 
-// `{"password": "…"}` inside a prompt or a tool call: masked by its name, as an attribute of that name is.
-function maskSecretNames(text: string, blocked: (name: string) => boolean, depth = 0): string {
-  const first = text.trimStart()[0];
-  if (first !== "{" && first !== "[") return text;
-  try {
-    const before = JSON.stringify(JSON.parse(text));
-    const after = JSON.stringify(maskJson(JSON.parse(before), blocked, depth));
-    return after === before ? text : after;
-  } catch {
-    return text;
+/** Prompts and replies are kept whole, so they are scanned whole. */
+function scrubSaidText(text: string, scrub: ContentScrub, depth = 0): string {
+  let said = text;
+  const first = /\S/.exec(text)?.[0];
+  if (depth < MAX_JSON_DEPTH && (first === "{" || first === "[" || first === '"')) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      const after = JSON.stringify(scrubSaid(parsed, scrub, depth + 1));
+      // Left as it was written unless something in it was a secret.
+      if (after !== JSON.stringify(parsed)) said = after;
+    } catch {
+      // Not JSON, or not all of it.
+    }
   }
-}
-
-function maskContentNames(entry: Entry, matches: (name: string) => boolean) {
-  const source = sourceObject(entry);
-  if (!source) return;
-  const blocked = (name: string) => isBlockedName(name) || matches(name);
-  for (const [key, value] of Object.entries(source)) if (typeof value === "string" && isAiContentKey(key)) source[key] = maskSecretNames(value, blocked);
+  return detect(said, scrub.detectors);
 }
 
 // The event's own text columns. Ids and the service name are left alone: a long number in one can pass for a card.
 const SCRUBBED_FIELDS = ["_message", "_error", "_url", "_path", "_spanName", "_transactionName"] as const;
 
-function scrubEntry(entry: Entry, detectors: readonly ScrubDetector[]) {
+function scrubEntry(entry: Entry, content: ContentScrub) {
+  const { detectors } = content;
   const scrub = (value: unknown) => (typeof value === "string" ? scrubText(value, detectors) : value);
   for (const field of SCRUBBED_FIELDS) if (entry[field]) entry[field] = scrubText(entry[field], detectors);
   if (typeof entry._source === "string") entry._source = scrubText(entry._source, detectors);
   const source = sourceObject(entry);
-  if (source)
-    for (const key of Object.keys(source)) source[key] = isAiContentKey(key) && typeof source[key] === "string" ? scrubLongText(source[key], detectors) : scrub(source[key]);
+  if (source) for (const key of Object.keys(source)) source[key] = isAiContentKey(key) ? scrubSaid(source[key], content) : scrub(source[key]);
   for (const key of Object.keys(entry)) if (!key.startsWith("_")) entry[key] = scrub(entry[key]);
 }
 
@@ -364,13 +366,14 @@ export function applyDatasetRules(
     try {
       if (applyRules(rules, entry)) {
         if (keys.length) maskScrubKeys(entry, scrubbedKey);
-        if (config.scrub) maskContentNames(entry, scrubbedKey);
-        if (detectors.length) scrubEntry(entry, detectors);
+        if (config.scrub) scrubEntry(entry, { detectors, blocked: (name) => isBlockedName(name) || scrubbedKey(name) });
         kept.push(entry);
       }
     } catch (error) {
       // A rule that throws keeps the event as it is: losing data silently would be worse.
       logger.error("Dataset rule failed", { dataset: entry._dataset }, error);
+      // Its prompts may not have been scrubbed.
+      removeAiContent(entry);
       kept.push(entry);
     }
   }

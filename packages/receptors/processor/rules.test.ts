@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { type DatasetRule, DEFAULT_SCRUB_DETECTORS } from "@loglane/telemetry/datasets";
+import { type DatasetRule, DEFAULT_SCRUB_DETECTORS, type ScrubDetector } from "@loglane/telemetry/datasets";
 import type { Entry } from "@loglane/telemetry/models";
-import { applyDatasetRules, sampleBucket, scrubLongText, scrubText } from "./rules";
+import { applyDatasetRules, sampleBucket, scrubText } from "./rules";
 
 const entry = (fields: Partial<Entry> = {}): Entry => ({ _timestamp: 1, _insertId: `i${Math.random()}`, _dataset: "d", _source: {}, ...fields });
 const settings = (rules: DatasetRule[], scrub = false) => ({ enabled: true, scrub, scrubDetectors: DEFAULT_SCRUB_DETECTORS, rules });
@@ -153,33 +153,47 @@ describe("columns copied from attributes", () => {
   });
 });
 
-describe("a long text is scrubbed as a short one is", () => {
-  const CHUNK = 16 * 1024;
+describe("a long prompt is scrubbed as a short one is", () => {
+  const said = (text: string, scrubDetectors = DEFAULT_SCRUB_DETECTORS) => {
+    const prompt = entry({ _source: { "gen_ai.prompt": text } });
+    applyDatasetRules({ enabled: true, scrub: true, scrubDetectors, rules: [] }, [prompt]);
+    return (prompt._source as Record<string, string>)["gen_ai.prompt"] as string;
+  };
   const credential = "abcDEF123456.tail-789";
   const secrets: Array<[string, string]> = [
     [`Bearer ${credential}`, "Bearer [REDACTED:credential]"],
-    [`Basic \n  ${credential}`, "Basic [REDACTED:credential]"],
-    [`Token${" ".repeat(400)}${credential}`, "Token [REDACTED:credential]"],
+    [`Token${" ".repeat(40_000)}${credential}`, "Token [REDACTED:credential]"],
+    [`Bearer ${"a1".repeat(40_000)}`, "Bearer [REDACTED:credential]"],
     ["4242 4242 4242 4242", "[REDACTED:card]"],
-    [`eyJ${"a".repeat(20)}.${"b".repeat(60)}.${"c".repeat(20)}`, "[REDACTED:jwt]"],
+    [`eyJ${"a".repeat(20)}.${"b".repeat(60_000)}.${"c".repeat(20)}`, "[REDACTED:jwt]"],
     [`sk-proj-${"a1B2".repeat(8)}`, "[REDACTED:api_key]"],
   ];
-  for (const [secret, redacted] of secrets) {
-    test(`wherever the text is cut: ${redacted}, ${secret.length} characters`, () => {
-      for (let at = CHUNK - secret.length - 2; at <= CHUNK + 2; at++) {
-        const before = `${"lorem ".repeat(CHUNK)}`.slice(0, at - 1);
-        expect(scrubLongText(`${before} ${secret} ${"ipsum ".repeat(4_000)}`, DEFAULT_SCRUB_DETECTORS) === `${before} ${redacted} ${"ipsum ".repeat(4_000)}`).toBe(true);
-      }
-    });
-  }
-
-  test("a credential longer than a stretch goes whole", () => {
-    const text = `Bearer ${"a1".repeat(CHUNK * 2)} end`;
-    expect(scrubLongText(text, DEFAULT_SCRUB_DETECTORS)).toBe("Bearer [REDACTED:credential] end");
+  test("wherever a secret stands, after words or one unbroken run", () => {
+    for (const [secret, redacted] of secrets)
+      for (const filler of ["lorem ", "x/"])
+        for (const at of [16_360, 16_376, 16_384, 32_756, 32_762, 32_768, 100_000]) {
+          const before = filler.repeat(at).slice(0, at);
+          expect(said(`${before}/${secret} ipsum`) === `${before}/${redacted} ipsum`).toBe(true);
+        }
   });
 
   test("text without secrets is unchanged, words or none", () => {
-    for (const text of ["lorem ipsum ".repeat(5_000), "iVBORw0KGgo".repeat(6_000), "0.1 0.25 ".repeat(6_000), " ".repeat(50_000)])
-      expect(scrubLongText(text, DEFAULT_SCRUB_DETECTORS) === text).toBe(true);
+    for (const text of ["lorem ipsum ".repeat(5_000), "iVBORw0KGgo".repeat(6_000), "0.1 0.25 ".repeat(6_000), " ".repeat(50_000), '{ "a": [1, "b\\n"] }'])
+      expect(said(text) === text).toBe(true);
+  });
+
+  test("tokens and addresses that follow one another are each found", () => {
+    const jwt = `eyJ${"a".repeat(10)}.${"b".repeat(10)}.${"c".repeat(10)}`;
+    expect(said(`eyJshort-eyJ ${jwt} x-${jwt}`)).toBe("eyJshort-eyJ [REDACTED:jwt] x-[REDACTED:jwt]");
+    expect(said("a@b.com_c@d.org, @none e.f@g.co", ["email"])).toBe("[REDACTED:email][REDACTED:email], @none [REDACTED:email]");
+  });
+
+  test("a megabyte made to be slow is read in little time", () => {
+    const all: ScrubDetector[] = ["jwt", "bearer", "api_key", "card", "email", "ip"];
+    for (const part of ["eyJaaaaaaaa-", "Bearer ", "4242 4242 4242 4242 ", "sk-", "a", "a.", "1.1.1.", "\\\\"]) {
+      const started = performance.now();
+      said(part.repeat(1_000_000 / part.length), all);
+      expect(performance.now() - started).toBeLessThan(2_000);
+    }
   });
 });

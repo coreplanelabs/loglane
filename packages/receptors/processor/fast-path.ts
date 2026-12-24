@@ -1,4 +1,5 @@
 import * as logger from "@loglane/core/logger";
+import { RUNAWAY_CALLS } from "@loglane/telemetry/ai";
 import { type AiEvent, toAiPoint } from "./ai";
 import type { TelemetryLakeRow } from "./lake";
 
@@ -6,6 +7,8 @@ import type { TelemetryLakeRow } from "./lake";
 export const FAST_PATH_POINTS_PER_REQUEST = 200;
 // How many of those points AI spans may take for their own dataset. A request without any leaves them all to the events.
 export const AI_POINTS_PER_REQUEST = 100;
+// How many of those are held for runs that sampling leaves out whole, the longest first.
+const RUN_POINTS = 25;
 
 // Column map of the telemetry Analytics Engine dataset. index1 is the workspace id (Analytics Engine samples
 // per index, so one busy workspace cannot thin out another's points); blob1 is the dataset.
@@ -186,16 +189,42 @@ function sampleAi(pending: PendingAi[], budget: number): Array<{ pending: Pendin
   return [...sampleStrata(strataOf(calls, forCalls, CALL_STRATA), forCalls), ...sampleStrata(strataOf(others, budget - forCalls, STEP_STRATA), budget - forCalls)];
 }
 
-/** How many of its trace's model calls each point stands for, so that they add up to the calls that arrived. A point's weight cannot say: it also stands for calls of other traces. */
-function callsPerPoint(pending: PendingAi[], sampled: PendingAi[]): (item: PendingAi) => number {
-  const perTrace = (items: PendingAi[]) => {
-    const calls = new Map<string, number>();
-    for (const { event } of items) if (event.record.kind === "model") calls.set(event.record.traceId, (calls.get(event.record.traceId) ?? 0) + 1);
-    return calls;
-  };
-  const arrived = perTrace(pending);
-  const written = perTrace(sampled);
-  return ({ event: { record } }) => (record.kind === "model" ? (arrived.get(record.traceId) ?? 0) / (written.get(record.traceId) ?? 1) : 0);
+interface AiPoint {
+  pending: PendingAi;
+  weight: number;
+  traceCalls: number;
+}
+
+function callsByTrace(items: PendingAi[]): Map<string, PendingAi[]> {
+  const traces = new Map<string, PendingAi[]>();
+  for (const item of items) {
+    const { kind, traceId } = item.event.record;
+    if (kind !== "model") continue;
+    const calls = traces.get(traceId);
+    if (calls) calls.push(item);
+    else traces.set(traceId, [item]);
+  }
+  return traces;
+}
+
+/**
+ * The points to write. Each carries its share of its trace's own model calls, which add up to the calls that arrived: a
+ * weight cannot say, as it also stands for calls of other traces. A run that sampling leaves out is written once more, as
+ * its last call with a weight of 0, so that it changes no total and a stuck agent is still seen.
+ */
+function aiPoints(pending: PendingAi[], budget: number): AiPoint[] {
+  const runs = callsByTrace(pending);
+  const long = [...runs.values()].filter((calls) => calls.length > RUNAWAY_CALLS).length;
+  const held = pending.length <= budget ? 0 : Math.min(runs.size, Math.max(RUN_POINTS, long), Math.floor(budget / 2));
+  const sampled = sampleAi(pending, budget - held);
+  const written = callsByTrace(sampled.map((point) => point.pending));
+  const points = sampled.map(({ pending: item, weight }): AiPoint => {
+    const { kind, traceId } = item.event.record;
+    return { pending: item, weight, traceCalls: kind === "model" ? (runs.get(traceId)?.length ?? 0) / (written.get(traceId)?.length ?? 1) : 0 };
+  });
+  const missing = [...runs].filter(([traceId]) => !written.has(traceId)).sort(([, a], [, b]) => b.length - a.length);
+  for (const [, calls] of missing.slice(0, held)) points.push({ pending: calls.at(-1) as PendingAi, weight: 0, traceCalls: calls.length });
+  return points;
 }
 
 export class TelemetryFastPath {
@@ -220,19 +249,15 @@ export class TelemetryFastPath {
   private flushAi(): number {
     if (!this.aiDataset || !this.pendingAi.length) return 0;
     const pending = this.pendingAi.splice(0);
-    const sampled = sampleAi(pending, Math.min(AI_POINTS_PER_REQUEST, Math.floor(this.budget / 2)));
-    const traceCalls = callsPerPoint(
-      pending,
-      sampled.map((item) => item.pending),
-    );
+    const points = aiPoints(pending, Math.min(AI_POINTS_PER_REQUEST, Math.floor(this.budget / 2)));
     let written = 0;
     try {
-      for (const { pending: item, weight } of sampled) {
-        this.aiDataset.writeDataPoint(toAiPoint(item.workspaceId, item.event, weight, traceCalls(item)));
+      for (const { pending: item, weight, traceCalls } of points) {
+        this.aiDataset.writeDataPoint(toAiPoint(item.workspaceId, item.event, weight, traceCalls));
         written++;
       }
     } catch (error) {
-      logger.error("Could not write AI spans to the fast path", { count: sampled.length, written }, error);
+      logger.error("Could not write AI spans to the fast path", { count: points.length, written }, error);
     }
     return written;
   }

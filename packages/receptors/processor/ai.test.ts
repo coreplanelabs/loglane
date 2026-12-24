@@ -111,6 +111,28 @@ describe("AI spans at ingest", () => {
     expect(records()[0]?.content?.["gen_ai.input.messages"]).toContain("and more");
   });
 
+  test("a credential is scrubbed as it reads, however the message is escaped", async () => {
+    const credential = "abcDEF123456.tail-789";
+    const said = (text: string) => JSON.stringify([{ role: "user", parts: [{ type: "text", content: text }] }]);
+    await run([
+      span("s1", {
+        ...chat,
+        "gen_ai.input.messages": said(`Use this:\nAuthorization: Bearer\n${credential}\nthanks`),
+        "gen_ai.output.messages": said(JSON.stringify({ args: JSON.stringify({ header: `Bearer\t${credential}`, card: 4242424242424242 }) })),
+        // Cut short by the SDK, so it cannot be decoded.
+        "gen_ai.system_instructions": `[{"type":"text","content":"Bearer\\r\\n${credential} and`,
+        "gen_ai.tool.definitions": [{ description: `Basic\n${credential}` }],
+      }),
+    ]);
+    const stored = JSON.stringify([...objects.values(), rows, points]);
+    expect(records()).toHaveLength(1);
+    expect(stored).not.toContain(credential);
+    expect(stored).not.toContain("4242424242424242");
+    expect(JSON.parse(records()[0]?.content?.["gen_ai.input.messages"] ?? "")).toEqual([
+      { role: "user", parts: [{ type: "text", content: "Use this:\nAuthorization: Bearer [REDACTED:credential]\nthanks" }] },
+    ]);
+  });
+
   test("a rule that removes a prompt removes the whole of it", async () => {
     await run([span("s1", { ...chat, "gen_ai.input.messages": input("private") })], {
       rules: [{ id: "r", name: "", enabled: true, when: [], action: "remove", keys: ["gen_ai.input.*"] }],
@@ -198,6 +220,27 @@ describe("AI spans at ingest", () => {
     ]);
     expect(callsOf("loop")).toBeCloseTo(300, 6);
     for (let i = 0; i < 200; i++) expect(callsOf(`t${i}`)).toBeLessThanOrEqual(1);
+  });
+
+  test("a long run that sampling leaves out is still seen, and changes no total", async () => {
+    const size = 9_000;
+    // Every position that even spacing picks, for any share of the points: the runs stand between them.
+    const picked = new Set<number>();
+    for (let kept = 1; kept <= AI_POINTS_PER_REQUEST; kept++) for (let i = 0; i < kept; i++) picked.add(Math.floor((i * size) / kept));
+    const free = Array.from({ length: size }, (_, i) => i).filter((i) => !picked.has(i));
+    const runOf = new Map(free.slice(0, 102).map((position, i) => [position, i % 2 ? "loop-a" : "loop-b"]));
+    const entries = Array.from({ length: size }, (_, i) => {
+      const trace = runOf.get(i);
+      return span(`s${i}`, trace ? { ...chat, "gen_ai.conversation.id": trace } : chat, { _traceId: trace ?? `t${i}` });
+    });
+    await run(entries);
+    expect(points.length).toBeLessThanOrEqual(AI_POINTS_PER_REQUEST);
+    for (const trace of ["loop-a", "loop-b"]) {
+      const own = points.filter((point) => blob(point, "traceId") === trace);
+      expect(own.reduce((sum, point) => sum + double(point, "traceCalls"), 0)).toBeCloseTo(51, 6);
+      expect(blob(own[0], "conversation")).toBe(trace);
+    }
+    expect(total("inputTokens")).toBeCloseTo(entries.length * 1000, 3);
   });
 
   test("ordinary spans write nothing about AI", async () => {

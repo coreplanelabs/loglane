@@ -268,6 +268,8 @@ export async function aiConversations(
       lastAt: n(row.lastMs),
       traces: whole(row.traces),
       ...measures(row),
+      // A long run can be known by its summary alone, which counts for nothing in the totals.
+      calls: Math.max(whole(row.calls), stuck.get(key)?.calls ?? 0),
       failures: whole(row.errors),
       failed: !!outcome,
       failure: outcome?.failure ?? null,
