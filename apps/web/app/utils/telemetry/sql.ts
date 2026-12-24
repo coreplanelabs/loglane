@@ -22,10 +22,13 @@ export const explorerMode = (query: RouteQuery): ExplorerMode => (query.mode ===
 export const routeSql = (query: RouteQuery): string => (typeof query.sql === "string" ? query.sql.trim() : "");
 
 // The URL of the other mode. Each mode's query stays in the URL, so switching back finds it. A saved query belongs
-// to the builder, which recognises it again by its content.
-export function modeRoute<T extends RouteQuery>(query: T, mode: ExplorerMode, range?: TimeRange): RouteQuery {
+// to the builder, which recognises it again by its content. SQL that was deleted from the editor (`draft`) stays deleted.
+export function modeRoute(query: RouteQuery, mode: ExplorerMode, { range, draft = routeSql(query) }: { range?: TimeRange; draft?: string } = {}): RouteQuery {
   const { mode: _mode, saved: _saved, outliers: _outliers, last: _last, from: _from, to: _to, ...rest } = query;
-  if (mode === "builder") return rest;
+  if (mode === "builder") {
+    if (draft.trim() === "") delete rest.sql;
+    return rest;
+  }
   return { ...rest, mode: "sql", ...(range && rangeToRouteQuery(range)) };
 }
 

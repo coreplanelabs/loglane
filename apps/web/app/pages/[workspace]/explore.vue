@@ -13,6 +13,7 @@ import { provideShownResults } from "~/composables/useResultsSnapshot";
 import { useApi } from "~/composables/useApi";
 import { useBreadcrumbs } from "~/composables/useBreadcrumbs";
 import { useGlobalTimeframe } from "~/composables/useGlobalTimeframe";
+import { useSqlDraft } from "~/composables/telemetry/useSqlDraft";
 import { useSettings } from "~/composables/useSettings";
 import { agentsPath } from "~/utils/ai";
 import { getApiError, type SavedQuery } from "~/utils/api-types";
@@ -35,13 +36,14 @@ const { settings, load } = useSettings();
 // ---------- the builder or SQL ----------
 
 const globalTimeframe = useGlobalTimeframe();
+const { draft: sqlDraft } = useSqlDraft();
 const mode = computed<ExplorerMode>({
   get: () => explorerMode(route.query),
   set: (next) => {
     if (next === mode.value) return;
     // SQL opens on the range of the builder's query, or on the one picked last when there is none.
     const range = route.query.q ? decodeExplorerQuery(route.query.q).range : (globalTimeframe.range.value ?? undefined);
-    void router.push({ query: modeRoute(route.query, next, range) as typeof route.query });
+    void router.push({ query: modeRoute(route.query, next, { range, draft: sqlDraft.value }) as typeof route.query });
   },
 });
 

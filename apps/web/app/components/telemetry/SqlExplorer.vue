@@ -4,12 +4,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Icon } from "~/components/ui/icon";
 import SqlResults from "~/components/telemetry/results/SqlResults.vue";
 import { useApi } from "~/composables/useApi";
+import { useSqlDraft } from "~/composables/telemetry/useSqlDraft";
 import { useTelemetryLookup } from "~/composables/telemetry/useTelemetryLookup";
 import { usePageTimeRange } from "~/composables/useGlobalTimeframe";
 import { type ApiError, getApiError } from "~/utils/api-types";
 import { docsUrl } from "~/utils/docs";
 import { withRouteRange } from "~/utils/global-timeframe";
-import { ArrowRightIcon, DownloadIcon, RefreshCwIcon } from "~/utils/icons";
+import { ArrowRightIcon, ChevronDownIcon, DownloadIcon, EraserIcon, FileCsvIcon, FileJsonIcon, RefreshCwIcon } from "~/utils/icons";
 import { TABLE_GUTTER } from "~/utils/table-rows";
 import { DEFAULT_RANGE, defaultExplorerQuery, type TimeRange } from "~/utils/telemetry/query";
 import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, SQL_EXAMPLES, type SqlFileFormat, type SqlResult, sqlFile } from "~/utils/telemetry/sql";
@@ -26,14 +27,8 @@ const api = useApi();
 
 const { range } = usePageTimeRange({ fallback: DEFAULT_RANGE, maxDays: () => props.maxDays });
 const applied = computed(() => routeSql(route.query));
-const draft = useState("telemetry-sql-draft", () => "");
-watch(
-  applied,
-  (sql) => {
-    if (sql) draft.value = sql;
-  },
-  { immediate: true },
-);
+const { draft, load } = useSqlDraft();
+watch(applied, load, { immediate: true });
 
 const result = shallowRef<SqlResult | null>(null);
 const error = ref<ApiError | null>(null);
@@ -73,6 +68,13 @@ async function run() {
 // the URL at once, so the query runs once.
 function setRange(next: TimeRange) {
   void router.replace({ query: withRouteRange({ ...route.query, sql: draft.value.trim() || applied.value }, next) });
+}
+
+// Back to an empty editor and the examples. The browser's Back, or undo in the editor, brings the query back.
+function clear() {
+  draft.value = "";
+  const { sql, ...rest } = route.query;
+  if (sql !== undefined) void router.push({ query: rest });
 }
 
 function runExample(sql: string) {
@@ -127,15 +129,33 @@ defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } })
 
     <section class="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Query results">
       <div class="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--ui-border) py-2" :class="TABLE_GUTTER.band">
-        <Button size="sm" :loading="loading" :disabled="!draft.trim()" @click="run">Run query</Button>
+        <div class="flex items-center gap-1">
+          <Button size="sm" class="mr-1" :loading="loading" :disabled="!draft.trim()" @click="run">Run query</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+              <Button variant="ghost" size="sm">Examples<Icon :icon="ChevronDownIcon" /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" class="w-80">
+              <DropdownMenuItem v-for="example in SQL_EXAMPLES" :key="example.title" :text-value="example.title" @select="runExample(example.sql)">
+                <span class="flex min-w-0 flex-col">
+                  <span>{{ example.title }}</span>
+                  <span class="text-xs text-(--ui-text-muted)">{{ example.description }}</span>
+                </span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <UTooltip text="Clear the query">
+            <Button variant="ghost" size="icon-sm" aria-label="Clear the query" :disabled="!draft && !applied" @click="clear"><Icon :icon="EraserIcon" /></Button>
+          </UTooltip>
+        </div>
         <div class="flex items-center gap-1">
           <DropdownMenu v-if="result?.rows.length">
             <DropdownMenuTrigger as-child>
               <Button variant="ghost" size="sm"><Icon :icon="DownloadIcon" />Download</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem @select="download('csv')">CSV</DropdownMenuItem>
-              <DropdownMenuItem @select="download('json')">JSON</DropdownMenuItem>
+              <DropdownMenuItem @select="download('csv')"><Icon :icon="FileCsvIcon" />CSV</DropdownMenuItem>
+              <DropdownMenuItem @select="download('json')"><Icon :icon="FileJsonIcon" />JSON</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <TimeframePicker :range="range" :max-days="maxDays" hide-granularity @apply="setRange" />

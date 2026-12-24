@@ -10,10 +10,15 @@ describe("the Explorer's mode in the URL", () => {
 
   test("switching keeps both queries, and leaves the saved query and the other mode's range behind", () => {
     const builder = { q: "abc", saved: "qry_1", outliers: "x" };
-    const sql = modeRoute(builder, "sql", { kind: "relative", ms: 60_000 });
+    const sql = modeRoute(builder, "sql", { range: { kind: "relative", ms: 60_000 } });
     expect(sql).toEqual({ q: "abc", mode: "sql", last: "60000" });
     expect(modeRoute({ ...sql, sql: "SELECT 1" }, "builder")).toEqual({ q: "abc", sql: "SELECT 1" });
-    expect(modeRoute({ last: "5" }, "sql", { kind: "absolute", from: 1, to: 2 })).toEqual({ mode: "sql", from: "1", to: "2" });
+    expect(modeRoute({ last: "5" }, "sql", { range: { kind: "absolute", from: 1, to: 2 } })).toEqual({ mode: "sql", from: "1", to: "2" });
+  });
+
+  test("SQL deleted from the editor does not come back, and an edit that was not run is no reason to drop it", () => {
+    expect(modeRoute({ mode: "sql", sql: "SELECT 1" }, "builder", { draft: " " })).toEqual({});
+    expect(modeRoute({ mode: "sql", sql: "SELECT 1" }, "builder", { draft: "SELECT 2" })).toEqual({ sql: "SELECT 1" });
   });
 
   test("a repeated or blank sql parameter is no query", () => {
