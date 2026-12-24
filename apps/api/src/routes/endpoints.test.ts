@@ -180,7 +180,7 @@ test("conditions joined with or need only one to hold, and switching back starts
   expect((await send("/endpoints", "POST", { name: "x", url, conditionCombination: "xor" })).status).toBe(400);
 });
 
-test("without a combination every condition must hold, as before there was one", async () => {
+test("without a combination every condition must hold", async () => {
   const { send, create } = await setup();
   const endpoint = await create({ name: "API", url: "https://api.example.com/", conditions: ["[STATUS] == 200", "[BODY].status == ok"] });
   expect(endpoint).toMatchObject({ conditionCombination: "and" });
