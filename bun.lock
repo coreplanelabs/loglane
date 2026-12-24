@@ -18,7 +18,7 @@
     },
     "apps/api": {
       "name": "@loglane/api",
-      "version": "0.1.0",
+      "version": "1.2.0",
       "dependencies": {
         "@cloudflare/codemode": "0.5.6",
         "@hono/zod-openapi": "1.6.4",
@@ -41,6 +41,9 @@
       "name": "@loglane/docs",
       "dependencies": {
         "blume": "2.2.7",
+      },
+      "devDependencies": {
+        "@loglane/api": "workspace:*",
       },
     },
     "apps/durable-object-proxies/alert": {
@@ -97,7 +100,7 @@
     },
     "apps/web": {
       "name": "@loglane/web",
-      "version": "0.1.0",
+      "version": "1.2.0",
       "dependencies": {
         "@iconify-json/lucide": "1.2.151",
         "@loglane/core": "workspace:*",
@@ -141,7 +144,7 @@
     },
     "packages/cli": {
       "name": "@coreplane/loglane",
-      "version": "0.1.0",
+      "version": "1.2.0",
       "bin": {
         "loglane": "dist/index.js",
       },
@@ -150,6 +153,7 @@
       },
       "devDependencies": {
         "@loglane/core": "workspace:*",
+        "@loglane/telemetry": "workspace:*",
       },
     },
     "packages/core": {
@@ -218,7 +222,7 @@
         "vue": "3.5.44",
       },
       "peerDependencies": {
-        "vue": "^3.5.0",
+        "vue": "3.5.48",
       },
     },
     "packages/neuron": {

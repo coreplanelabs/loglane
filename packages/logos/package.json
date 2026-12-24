@@ -21,7 +21,7 @@
     "names": "bun build-names.mjs"
   },
   "peerDependencies": {
-    "vue": "^3.5.0"
+    "vue": "3.5.48"
   },
   "devDependencies": {
     "vue": "3.5.44"
