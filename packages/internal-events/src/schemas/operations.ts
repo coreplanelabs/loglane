@@ -4,6 +4,7 @@ export const operationEventTypes = ["telemetry.query_executed", "retention_run.c
 
 export type TelemetryQueryKind =
   | "query"
+  | "sql"
   | "keys"
   | "values"
   | "outliers"

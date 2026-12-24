@@ -49,6 +49,8 @@ If the code tools say code mode is not set up, the deployment lacks the `LOADER`
 
 `parameters`: `filters` (`{ key, operation, type, value }`), `filterCombination` (`and`/`or`), `calculations` (`{ operator, key?, keyType? }`: count, uniq, sum, avg, min, max, median, p50-style percentiles such as p90/p95/p99, stddev, heatmap), `groupBys` (`{ type, value }`), `havings`, `orderBy`, `needle` (full-text search: `{ value, isRegex?, matchCase? }`), `datasets`, `limit`. Check the exact schema with `tools.__describe` or `search` before a complex query.
 
+`telemetrySql` (`POST /api/v1/telemetry/sql`) takes `{ query, timeframe, datasets? }` and runs one read-only `SELECT` over a table called `events`. Use it for what `telemetryQuery` cannot express: joins, funnels, retention, window functions. Columns have no prefix (`service`, `level`, `message`, `traceId`, `spanName`, `route`, `statusCode`, `durationMs`, `timestamp`), and an attribute is `attr('user.id')`, or `attr_num('cart.total')` for a number. It reads the lake: keep the window short and set a `LIMIT`.
+
 Keys: `$metadata.<name>` for the fields every event has (`service`, `level`, `message`, `error`, `traceId`, `spanName`, `statusCode`, `duration`, `path`, `method`, `requestId`), `dataset`, and attributes as the sender named them (`http.route`, `user.id`). Spans also have `$span.kind`, `$span.route`, `$span.method`, `$span.target` and `$span.system`. Do not guess names: list them with `telemetryKeys` and their values with `telemetryValues` for the same window.
 
 Windows: keep them as short as the question allows (start with the last hour). Counts, charts and percentiles are fast; event lists, traces and full-text search read the lake and are slower over long windows.
