@@ -222,7 +222,7 @@ const SORT_OPTIONS = Object.entries(SORT_LABELS).map(([key, label]) => ({ key, l
 
       <div v-if="!empty" class="grid grid-cols-1 gap-4 border-t border-(--ui-border) px-3 py-4 sm:px-6 md:grid-cols-2 xl:grid-cols-3" :class="reloading && !!result && 'opacity-60 transition-opacity'">
         <template v-if="loading && !rows.length">
-          <USkeleton v-for="n in 6" :key="n" class="h-40 rounded-lg" />
+          <USkeleton v-for="n in 6" :key="n" class="h-32 rounded-lg" />
         </template>
         <ServiceCard
           v-for="service in rows"
