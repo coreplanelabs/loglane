@@ -10,7 +10,7 @@ export const NO_DATA_MODES = ["skip", "zero", "alert"] as const;
 export type NoDataMode = (typeof NO_DATA_MODES)[number];
 export const DESTINATION_TYPES = ["webhook", "slack", "discord", "email"] as const;
 export type DestinationType = (typeof DESTINATION_TYPES)[number];
-export const INCIDENT_SOURCES = ["rule", "heartbeat"] as const;
+export const INCIDENT_SOURCES = ["rule", "heartbeat", "endpoint"] as const;
 export type IncidentSource = (typeof INCIDENT_SOURCES)[number];
 export const INCIDENT_STATUSES = ["open", "resolved"] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
@@ -118,7 +118,7 @@ export const endpointMonitors = sqliteTable("endpoint_monitors", {
   conditions: lenientJson("conditions").notNull(),
   intervalSeconds: integer("interval_seconds").notNull().default(60),
   timeoutSeconds: integer("timeout_seconds").notNull().default(10),
-  // Failed checks in a row that send an alert, and passed ones that end it.
+  // Failed checks in a row that open an incident, and passed ones that resolve it.
   failureThreshold: integer("failure_threshold").notNull().default(3),
   successThreshold: integer("success_threshold").notNull().default(2),
   renotifyMinutes: integer("renotify_minutes").notNull().default(60),
@@ -136,8 +136,8 @@ export const endpointMonitors = sqliteTable("endpoint_monitors", {
   deletedBy: text("deleted_by"),
 });
 
-// One incident per breach of a rule's series or a heartbeat being down. `source_id` is the rule or
-// heartbeat id, so a partial unique index can allow only one open incident per (source, group).
+// One incident per breach of a rule's series, or a heartbeat or endpoint being down. `source_id` is the rule,
+// heartbeat or endpoint id, so a partial unique index can allow only one open incident per (source, group).
 // Deleting (soft) a rule or heartbeat keeps its incidents as history.
 export const alertIncidents = sqliteTable(
   "alert_incidents",

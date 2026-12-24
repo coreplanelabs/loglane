@@ -68,7 +68,7 @@ function fakeObject(ticks: AlertTickMessage[]) {
       await ops.setQuiet(db, groupKey, at);
       await object.reschedule();
     },
-    recordCheck: (result: ops.EndpointResult, counters: Parameters<typeof ops.recordCheck>[2], alert: ops.EndpointAlert | null) => ops.recordCheck(db, result, counters, alert),
+    recordCheck: (result: ops.EndpointResult, counters: Parameters<typeof ops.recordCheck>[2]) => ops.recordCheck(db, result, counters),
     endpointView: (options: Parameters<typeof ops.endpointView>[1]) => ops.endpointView(db, options),
     ping: async (params: { fail: boolean; at: number; token?: string }) => {
       const result = await ops.ping(db, params);

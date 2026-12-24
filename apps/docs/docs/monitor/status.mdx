@@ -1,6 +1,6 @@
 ---
 title: "Status"
-description: "Call your HTTP endpoints on a schedule, see their uptime, and get an alert when one stops answering as it should."
+description: "Call your HTTP endpoints on a schedule, see their uptime, and open an incident when one stops answering as it should."
 sidebar:
   icon: radar
 ---
@@ -25,6 +25,8 @@ An endpoint is healthy when every condition holds. They use [Gatus](https://gith
 
 Checks run from Cloudflare's network, so the endpoint has to be reachable from the internet. Certificate and domain expiry, DNS and ping checks aren't supported.
 
-## Alerts
+## Incidents
 
-Pick [destinations](/monitor/destinations) on the endpoint. They get an alert when enough checks fail in a row (3 unless you change it), a reminder while it stays down (every hour unless you change it), and a message when it recovers. Alerts go straight to the destinations and open no incident.
+When enough checks fail in a row (3 unless you change it), the endpoint opens an [incident](/monitor/alerts), like an alert rule or a heartbeat does. It resolves on its own once enough checks pass (2 unless you change it), and you can acknowledge or resolve it yourself in **Incidents**.
+
+Pick [destinations](/monitor/destinations) on the endpoint to hear about it when the incident opens, every hour while it stays open (unless you change it), and when it resolves.

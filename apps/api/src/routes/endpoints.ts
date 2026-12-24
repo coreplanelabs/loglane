@@ -8,14 +8,14 @@ import type { Context } from "hono";
 import { configureEndpoint, endpointWithState, removeAlert } from "../alerts/objects";
 import { probe } from "../alerts/probe";
 import { runAlert } from "../alerts/scheduler";
-import { changedFields, emitEvent } from "../events";
+import { changedFields, emitEvent, emitEvents } from "../events";
 import { actorId, workspaceStub } from "../workspace";
-import { conflict, depsFor } from "./alerts";
+import { conflict, depsFor, removedIncidents } from "./alerts";
 import { body, errors, json, ok, workspaceAnd, workspaceParam } from "./openapi";
 import type { RouteAuth, RouteEnv } from "./types";
 
 // The Status page: HTTP endpoints checked on a schedule, under /api/v1/alerts/{workspaceId}/endpoints and
-// the alerts scopes. One that keeps failing alerts its destinations directly; it opens no incident.
+// the alerts scopes. Their incidents and destinations are the ones rules and heartbeats use.
 
 // The bars a card draws, and the checks the detail panel lists.
 const LIST_RESULTS = 50;
@@ -124,9 +124,13 @@ export function registerEndpointRoutes(app: OpenAPIHono<RouteEnv>, { authorize }
       const { id } = c.req.valid("param");
       const input = c.req.valid("json");
       const before = await find(c, id);
+      const open = input.enabled === false ? await workspaceStub(c).alerts.listOpenIncidentsFor(id) : [];
       const endpoint = await workspaceStub(c).endpoints.updateEndpoint(id, { ...input, editedBy: actorId(c) });
       await configureEndpoint(c.env, workspaceId(c), endpoint);
-      void emitEvent(c, { type: "endpoint.updated", resource: { type: "endpoint", id }, data: { endpoint, changes: changedFields(before, endpoint) } });
+      void emitEvents(c, [
+        { type: "endpoint.updated", resource: { type: "endpoint", id }, data: { endpoint, changes: changedFields(before, endpoint) } },
+        ...removedIncidents(open),
+      ]);
       return c.json(toApi(await endpointWithState(c.env, workspaceId(c), endpoint, { results: LIST_RESULTS, hours: false })), 200);
     },
   );
@@ -139,6 +143,7 @@ export function registerEndpointRoutes(app: OpenAPIHono<RouteEnv>, { authorize }
       middleware: canDelete,
       tags,
       summary: "Delete an endpoint and its check history",
+      description: "Its open incident is resolved; past incidents are kept.",
       security,
       request: { params: idParam },
       responses: { 200: ok, ...errors },
@@ -146,9 +151,10 @@ export function registerEndpointRoutes(app: OpenAPIHono<RouteEnv>, { authorize }
     async (c) => {
       const { id } = c.req.valid("param");
       const endpoint = await find(c, id);
+      const open = await workspaceStub(c).alerts.listOpenIncidentsFor(id);
       await workspaceStub(c).endpoints.deleteEndpoint(id, actorId(c));
       await removeAlert(c.env, workspaceId(c), id);
-      void emitEvent(c, { type: "endpoint.deleted", resource: { type: "endpoint", id }, data: { endpoint } });
+      void emitEvents(c, [{ type: "endpoint.deleted", resource: { type: "endpoint", id }, data: { endpoint } }, ...removedIncidents(open)]);
       return c.json({ ok: true as const }, 200);
     },
   );
@@ -161,7 +167,7 @@ export function registerEndpointRoutes(app: OpenAPIHono<RouteEnv>, { authorize }
       middleware: canWrite,
       tags,
       summary: "Check an endpoint now",
-      description: "Counts like a scheduled check: it is recorded, and can send an alert.",
+      description: "Counts like a scheduled check: it is recorded, and can open or resolve an incident.",
       security,
       request: { params: idParam },
       responses: { 200: json(zEndpoint, "Endpoint"), ...errors },

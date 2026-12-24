@@ -8,7 +8,7 @@ import { sentEvents, testEnv, testMember } from "../test-env";
 import { setAlertDepsForTests } from "./alerts";
 
 type Result = { at: number; ok: boolean; status: number; error: string | null; conditions: { condition: string; ok: boolean; actual: string | null }[] };
-type Endpoint = { id: string; url: string; status: string; alertingSince: number | null; version: number; results: Result[]; uptime: { day: number | null }; conditions: string[] };
+type Endpoint = { id: string; url: string; status: string; version: number; results: Result[]; uptime: { day: number | null }; conditions: string[] };
 
 afterEach(() => setAlertDepsForTests(null));
 
@@ -66,7 +66,7 @@ test("what cannot be checked is refused", async () => {
     expect([body, (await send("/endpoints", "POST", body)).status]).toEqual([body, 400]);
 });
 
-test("enough failures in a row alert its destinations once, enough passes say it recovered, and no incident opens", async () => {
+test("enough failures in a row open one incident and notify; enough passes resolve it", async () => {
   const { send, site, sent, tick, get, create } = await setup();
   const { destination } = (await (await send("/destinations", "POST", { type: "slack", name: "Slack", url: "https://hooks.slack.com/services/x" })).json()) as {
     destination: { id: string };
@@ -79,29 +79,26 @@ test("enough failures in a row alert its destinations once, enough passes say it
     successThreshold: 2,
     destinationIds: [destination.id],
   });
-  const events = () => sent.map((message) => message.event);
-  const alertingSince = async () => (await get(id)).endpoint.alertingSince;
+  const incidents = async () => ((await (await send(`/incidents?sourceKind=endpoint&sourceId=${id}`)).json()) as { incidents: { status: string; title: string }[] }).incidents;
   const t0 = Date.now() - 20 * MIN;
   await tick(id, t0);
   site.answer = async () => new Response("no", { status: 503 });
   await tick(id, t0 + MIN);
-  expect(events()).toEqual([]);
+  expect(await incidents()).toEqual([]);
   await tick(id, t0 + 2 * MIN);
   // The queue delivered this one twice.
   await tick(id, t0 + 2 * MIN);
-  expect(await alertingSince()).toBe(t0 + 2 * MIN);
+  expect(await incidents()).toMatchObject([{ status: "open", title: "API" }]);
   await tick(id, t0 + 3 * MIN);
-  expect(events()).toEqual(["endpoint.down"]);
-  expect(sent[0]).toMatchObject({ incident: null, source: { kind: "endpoint", reason: "[STATUS] == 200 (was 503)", alertingSince: t0 + 2 * MIN } });
-  expect(sent[0]?.links.source).toEndWith(`/settings/status?endpoint=${id}`);
+  expect(sent.map((message) => message.event)).toEqual(["incident.opened"]);
+  expect(sent[0]?.source).toMatchObject({ kind: "endpoint", reason: "[STATUS] == 200 (was 503)" });
 
   site.answer = async () => new Response("ok");
   await tick(id, t0 + 4 * MIN);
-  expect(events()).toEqual(["endpoint.down"]);
+  expect(await incidents()).toMatchObject([{ status: "open" }]);
   await tick(id, t0 + 5 * MIN);
-  expect(events()).toEqual(["endpoint.down", "endpoint.recovered"]);
-  expect(await alertingSince()).toBeNull();
-  expect(((await (await send("/incidents")).json()) as { incidents: unknown[] }).incidents).toEqual([]);
+  expect(await incidents()).toMatchObject([{ status: "resolved" }]);
+  expect(sent.map((message) => message.event)).toEqual(["incident.opened", "incident.resolved"]);
 
   const { endpoint, hours } = await get(id);
   expect(endpoint.status).toBe("up");
@@ -110,20 +107,17 @@ test("enough failures in a row alert its destinations once, enough passes say it
   expect(hours.reduce((sum, hour) => sum + hour.checks, 0)).toBe(6);
 });
 
-test("reminders repeat while it stays down, and an edited URL still says when it recovers", async () => {
-  const { send, site, sent, tick, create } = await setup();
-  const { destination } = (await (await send("/destinations", "POST", { type: "slack", name: "Slack", url: "https://hooks.slack.com/services/x" })).json()) as {
-    destination: { id: string };
-  };
+test("an incident resolved by hand stays quiet while the endpoint still fails", async () => {
+  const { send, site, tick, create } = await setup();
   site.answer = async () => new Response("", { status: 500 });
-  const { id } = await create({ name: "API", url: "https://api.example.com/", failureThreshold: 1, successThreshold: 1, renotifyMinutes: 10, destinationIds: [destination.id] });
-  const t0 = Date.now() - 60 * MIN;
-  for (const minute of [0, 5, 10, 15]) await tick(id, t0 + minute * MIN);
-  expect(sent.map((message) => message.event)).toEqual(["endpoint.down", "endpoint.still_down"]);
-  await send(`/endpoints/${id}`, "PATCH", { version: 1, url: "https://new.example.com/" });
-  site.answer = async () => new Response("ok");
-  await tick(id, t0 + 20 * MIN);
-  expect(sent.at(-1)).toMatchObject({ event: "endpoint.recovered", source: { alertingSince: t0 } });
+  const { id } = await create({ name: "API", url: "https://api.example.com/", failureThreshold: 1 });
+  const open = async () => ((await (await send("/incidents?status=open")).json()) as { incidents: { id: string }[] }).incidents;
+  const now = Date.now();
+  await tick(id, now);
+  const [incident] = await open();
+  expect((await send(`/incidents/${incident?.id}/resolve`, "POST")).status).toBe(200);
+  await tick(id, now + MIN);
+  expect(await open()).toEqual([]);
 });
 
 test("no answer is a failed check, only the latest 100 results are kept, and uptime remembers the rest", async () => {
@@ -153,7 +147,7 @@ test("check now records a check; a test does not", async () => {
   expect((await get(endpoint.id)).endpoint.results).toHaveLength(1);
 });
 
-test("changing what is asked starts over; disabling ends its alert and stops checks; deleting forgets it", async () => {
+test("changing what is asked starts over; disabling resolves its incident and stops checks; deleting forgets it", async () => {
   const { ada, send, site, tick, create, get, namespace } = await setup();
   site.answer = async () => new Response("", { status: 500 });
   const { id } = await create({ name: "API", url: "https://api.example.com/", failureThreshold: 1 });
@@ -163,7 +157,7 @@ test("changing what is asked starts over; disabling ends its alert and stops che
   expect((await get(id)).endpoint.status).toBe("pending");
   expect((await send(`/endpoints/${id}`, "PATCH", { version: 1, name: "Old" })).status).toBe(409);
   expect((await send(`/endpoints/${id}`, "PATCH", { version: 2, enabled: false })).status).toBe(200);
-  expect((await get(id)).endpoint.alertingSince).toBeNull();
+  expect(((await (await send("/incidents?status=open")).json()) as { incidents: unknown[] }).incidents).toEqual([]);
   expect((await send(`/endpoints/${id}/check`, "POST")).status).toBe(409);
   expect((await send(`/endpoints/${id}`, "DELETE")).status).toBe(200);
   expect((await send(`/endpoints/${id}`)).status).toBe(404);

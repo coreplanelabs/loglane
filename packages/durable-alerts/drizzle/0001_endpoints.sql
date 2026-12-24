@@ -15,6 +15,3 @@ CREATE TABLE `endpoint_results` (
 	`error` text,
 	`conditions` text NOT NULL
 );
---> statement-breakpoint
-ALTER TABLE `alert` ADD `alerting_since` integer;--> statement-breakpoint
-ALTER TABLE `alert` ADD `last_alerted_at` integer;

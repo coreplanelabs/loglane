@@ -34,13 +34,7 @@ export type AlertState =
   | { kind: "rule"; workspaceId: string; rule: AlertRule; states: AlertRuleState[]; openIncidents: Record<string, string> }
   | { kind: "heartbeat"; workspaceId: string; heartbeat: HeartbeatMonitor }
   // An endpoint has one series, so at most one state, under the group key "".
-  | { kind: "endpoint"; workspaceId: string; endpoint: EndpointMonitor; states: AlertRuleState[]; alert: EndpointAlert | null };
-
-// An endpoint that is alerting: since when, and when its destinations last heard about it.
-export interface EndpointAlert {
-  since: number;
-  lastSentAt: number;
-}
+  | { kind: "endpoint"; workspaceId: string; endpoint: EndpointMonitor; states: AlertRuleState[]; openIncidents: Record<string, string> };
 
 // When the object should next queue an evaluation: every N seconds (a rule), once at a time (a heartbeat's
 // deadline), or never (disabled, or nothing to wait for). `now` asks for one evaluation straight away too.
@@ -66,9 +60,9 @@ function toState(row: Row, states: AlertRuleState[]): AlertState {
     return {
       kind: "endpoint",
       workspaceId: row.workspaceId,
-      endpoint: { ...endpoint, status: row.status, lastCheckedAt: row.lastEvaluatedAt, alertingSince: row.alertingSince },
+      endpoint: { ...endpoint, status: row.status, lastCheckedAt: row.lastEvaluatedAt },
       states,
-      alert: row.alertingSince === null ? null : { since: row.alertingSince, lastSentAt: row.lastAlertedAt ?? row.alertingSince },
+      openIncidents: row.openIncidents ?? {},
     };
   }
   const heartbeat = row.definition as StoredHeartbeat;
@@ -114,7 +108,7 @@ export async function configure(db: AlertDB, definition: AlertDefinition, now: n
     } else if (definition.kind === "endpoint") {
       resetStates = !sameCheck(previous.definition as EndpointDefinition, definition.endpoint) || !definition.endpoint.enabled;
       if (resetStates) reset.status = "pending";
-      if (!definition.endpoint.enabled) Object.assign(reset, { alertingSince: null, lastAlertedAt: null });
+      if (!definition.endpoint.enabled) reset.openIncidents = {};
     } else {
       const turnedOn = definition.heartbeat.enabled && !wasEnabled;
       stored = { ...definition.heartbeat, enabledAt: turnedOn ? now : (previous.definition as StoredHeartbeat).enabledAt };
@@ -212,7 +206,7 @@ export async function setHeartbeatState(db: AlertDB, patch: { status?: Heartbeat
 export async function setQuiet(db: AlertDB, groupKey: string, at: number): Promise<void> {
   const found = await row(db);
   if (!found) return;
-  if (found.kind === "rule") {
+  if (found.kind !== "heartbeat") {
     await db
       .update(schema.alertRuleStates)
       .set({ quietSince: at, consecutiveBreaches: 0 })
@@ -252,13 +246,12 @@ export const MAX_RESULTS = 100;
 const HOUR_MS = 60 * 60_000;
 export const KEEP_HOURS_MS = 30 * 24 * HOUR_MS;
 
-// One check: its result, its hour's totals, the counters that decide on alerts and the alert itself, together.
+// One check: its result, its hour's totals and the counters that open and resolve incidents, together.
 // False when it was recorded before (the queue may deliver a tick twice) or the endpoint is gone or off.
 export async function recordCheck(
   db: AlertDB,
   result: EndpointResult,
   counters: Pick<AlertRuleState, "consecutiveBreaches" | "consecutiveHealthy" | "quietSince">,
-  alert: EndpointAlert | null,
 ): Promise<boolean> {
   const found = await row(db);
   if (found?.kind !== "endpoint" || !(found.definition as EndpointDefinition).enabled) return false;
@@ -300,7 +293,7 @@ export async function recordCheck(
       .onConflictDoUpdate({ target: [counts.ruleId, counts.groupKey], set: state })
       .run();
     tx.update(schema.alert)
-      .set({ status: result.ok ? "up" : "down", lastEvaluatedAt: result.at, alertingSince: alert?.since ?? null, lastAlertedAt: alert?.lastSentAt ?? null })
+      .set({ status: result.ok ? "up" : "down", lastEvaluatedAt: result.at })
       .run();
   });
   return true;

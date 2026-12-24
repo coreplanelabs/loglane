@@ -39,7 +39,7 @@ export async function probe(target: ProbeTarget, at: number, fetcher: typeof fet
   return { at, ok: error === null && conditions.every((condition) => condition.ok), status: seen.status, responseTimeMs: seen.responseTimeMs, error, conditions };
 }
 
-// Why a check failed, in one line for its alerts.
+// Why a check failed, in one line for the incident's timeline and notifications.
 export function failureReason(result: EndpointResult): string {
   if (result.error) return result.error;
   return result.conditions

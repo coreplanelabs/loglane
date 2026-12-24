@@ -118,7 +118,7 @@ function submit() {
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="endpoint ? `Edit “${endpoint.name}”` : 'New endpoint'" description="Loglane calls it on a schedule. Failed checks in a row send an alert.">
+  <UModal v-model:open="open" :title="endpoint ? `Edit “${endpoint.name}”` : 'New endpoint'" description="Loglane calls it on a schedule. Failed checks in a row open an incident.">
     <template #body>
       <form :id="formId" class="flex flex-col gap-4" @submit.prevent="submit">
         <div class="flex gap-3">
@@ -165,16 +165,16 @@ function submit() {
             <Input id="endpoint-timeout" v-model="form.timeout" type="number" min="1" max="30" />
           </div>
           <div class="flex flex-col gap-1.5">
-            <label :class="LABEL" for="endpoint-failures">Failures before alerting</label>
+            <label :class="LABEL" for="endpoint-failures">Failures to open an incident</label>
             <Input id="endpoint-failures" v-model="form.failures" type="number" min="1" max="60" />
           </div>
           <div class="flex flex-col gap-1.5">
-            <label :class="LABEL" for="endpoint-successes">Passes before recovery</label>
+            <label :class="LABEL" for="endpoint-successes">Passes to resolve it</label>
             <Input id="endpoint-successes" v-model="form.successes" type="number" min="1" max="60" />
           </div>
         </div>
         <div class="flex flex-col gap-1.5">
-          <label :class="LABEL">Send alerts to</label>
+          <label :class="LABEL">Notify</label>
           <DestinationPicker v-model="form.destinationIds" :destinations="destinations" />
         </div>
         <div class="flex flex-col gap-1.5">

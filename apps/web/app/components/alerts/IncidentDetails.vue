@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import StatusText from "~/components/StatusText.vue";
-import { type Destination, formatValue, type Incident, type IncidentEvent, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
-import { ActivityIcon, BellIcon, CircleCheckIcon, CircleIcon, Clock01Icon, HeartPulseIcon, HistoryIcon, SirenIcon, UserIcon } from "~/utils/icons";
+import { type Destination, formatValue, type Incident, INCIDENT_SOURCE_META, type IncidentEvent, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
+import { ActivityIcon, CircleCheckIcon, CircleIcon, Clock01Icon, HistoryIcon, SirenIcon, UserIcon } from "~/utils/icons";
 
 // The body of an incident: its facts as a grid of cells, then its timeline. The incident page shows it
 // under its header; the incident panel (opened from a list of incidents) shows it under the panel's.
@@ -67,10 +67,10 @@ function eventTitle(event: IncidentEvent): string {
       </Panel>
       <Panel>
         <dl class="flex flex-col gap-1">
-          <dt class="text-xs text-(--ui-text-muted)"><MetaItem :icon="incident.sourceKind === 'rule' ? BellIcon : HeartPulseIcon">Source</MetaItem></dt>
+          <dt class="text-xs text-(--ui-text-muted)"><MetaItem :icon="INCIDENT_SOURCE_META[incident.sourceKind].icon">Source</MetaItem></dt>
           <dd class="text-sm">
             <NuxtLink v-if="sourceLink" :to="sourceLink" class="text-(--ui-text-highlighted) underline underline-offset-2">
-              {{ incident.sourceKind === "rule" ? "Open the rule" : "Open heartbeats" }}
+              {{ INCIDENT_SOURCE_META[incident.sourceKind].open }}
             </NuxtLink>
             <span v-else-if="sourceDeleted" class="text-(--ui-text-muted)">The rule was deleted</span>
           </dd>

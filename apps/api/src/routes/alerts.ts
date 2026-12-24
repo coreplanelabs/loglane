@@ -73,7 +73,7 @@ function withoutToken<T extends { token?: string }>(monitor: T): Omit<T, "token"
 }
 
 // Deleting a rule or heartbeat, or disabling a rule, resolves its open incidents.
-function removedIncidents(open: AlertIncident[]): EventInput[] {
+export function removedIncidents(open: AlertIncident[]): EventInput[] {
   const now = Date.now();
   return open.map((incident) => ({
     type: "incident.resolved",
@@ -368,8 +368,8 @@ export function registerAlertsRoutes(app: OpenAPIHono<RouteEnv>, { authorize }: 
         params: workspaceParam,
         query: z.object({
           status: z.enum(INCIDENT_STATUSES).optional(),
-          sourceKind: z.enum(INCIDENT_SOURCES).optional().openapi({ description: "Only incidents a rule opened, or only those a heartbeat opened." }),
-          sourceId: z.string().max(128).optional().openapi({ description: "A rule or heartbeat id." }),
+          sourceKind: z.enum(INCIDENT_SOURCES).optional().openapi({ description: "Only incidents a rule opened, a heartbeat opened or an endpoint opened." }),
+          sourceId: z.string().max(128).optional().openapi({ description: "A rule, heartbeat or endpoint id." }),
           limit: z.coerce.number().int().min(1).max(500).optional(),
         }),
       },

@@ -4,7 +4,7 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { EndpointDefinition, EndpointMonitorRow } from "../models/alerts";
 import { type EndpointMethod, endpointMonitors } from "../schemas/alerts";
 import { getDrizzleClient, type StoreEnv } from "../store";
-import { assertDestinationsExist, bounded, stringList } from "./alerts";
+import { assertDestinationsExist, bounded, resolveSourceIncidents, stringList } from "./alerts";
 import { disabledAtOnCreate, disabledAtOnUpdate, notFound, versionConflict, withoutSoftDelete } from "./versioned";
 
 // The endpoints on the Status page: what to call, how often and what it must answer. Deleted softly, like
@@ -138,6 +138,8 @@ export async function updateEndpoint(env: StoreEnv, id: string, input: Partial<E
     if (!current) throw notFound("endpoint", id);
     throw versionConflict("endpoint", id, current.version);
   }
+  // A disabled endpoint is not checked, so its open incident could never resolve on its own.
+  if (enabled === false) await resolveSourceIncidents(env, id, "endpoint disabled", "The endpoint was disabled.");
   return toEndpoint(row);
 }
 
@@ -148,4 +150,5 @@ export async function deleteEndpoint(env: StoreEnv, id: string, deletedBy?: stri
     .where(and(eq(endpointMonitors.id, id), live))
     .returning({ id: endpointMonitors.id });
   if (rows.length === 0) throw notFound("endpoint", id);
+  await resolveSourceIncidents(env, id, "endpoint deleted", "The endpoint was deleted.");
 }

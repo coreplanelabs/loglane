@@ -1,6 +1,6 @@
 import type { Ref } from "vue";
 import { useAlertsApi } from "~/composables/api/alerts";
-import type { Destination, Incident, IncidentEvent } from "~/utils/alerts-types";
+import { type Destination, type Incident, INCIDENT_SOURCE_META, type IncidentEvent } from "~/utils/alerts-types";
 import { getApiError } from "~/utils/api-types";
 
 // One incident with its timeline, for the incident page and the incident panel. `id` null shows nothing.
@@ -66,7 +66,7 @@ export function useIncident(id: Ref<string | null>) {
   const sourceLink = computed(() => {
     const value = incident.value;
     if (!value || sourceDeleted.value) return null;
-    return wp(value.sourceKind === "rule" ? `/settings/alert-rules/${value.sourceId}` : "/settings/heartbeats");
+    return wp(INCIDENT_SOURCE_META[value.sourceKind].path(value.sourceId));
   });
 
   return { incident, events, destinations, failed, sourceDeleted, sourceLink, reload: load };
