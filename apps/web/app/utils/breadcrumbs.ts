@@ -1,4 +1,4 @@
-import { ActivityIcon, BookmarkIcon, BugIcon, ChartLineIcon, PinIcon, SirenIcon, LayoutDashboardIcon, NetworkIcon, ServerIcon, SettingsIcon } from "./icons";
+import { ActivityIcon, BookmarkIcon, BugIcon, ChartLineIcon, PinIcon, RadarIcon, SirenIcon, LayoutDashboardIcon, NetworkIcon, ServerIcon, SettingsIcon } from "./icons";
 
 // The trail the app's breadcrumb bar shows, worked out from the route path:
 // every ancestor is a link, the page itself is plain text. A page names a record (a rule, a dashboard, a
@@ -17,6 +17,7 @@ const SECTIONS: Record<string, Section> = {
   metrics: { label: "Metrics", icon: ActivityIcon, to: "/metrics" },
   issues: { label: "Issues", icon: BugIcon, to: "/issues" },
   alerts: { label: "Incidents", icon: SirenIcon, to: "/alerts" },
+  status: { label: "Status", icon: RadarIcon, to: "/status" },
   dashboards: { label: "Dashboards", icon: LayoutDashboardIcon, to: "/dashboards" },
   markers: { label: "Markers", icon: PinIcon, to: "/markers" },
   queries: { label: "Queries", icon: BookmarkIcon, to: "/queries" },
@@ -43,7 +44,6 @@ const PAGES: Record<string, string> = {
   "/settings/health": "Health",
   "/settings/alert-rules": "Alert rules",
   "/settings/heartbeats": "Heartbeats",
-  "/settings/status": "Status",
   "/settings/destinations": "Destinations",
   "/settings/snapshots": "Snapshots",
 };

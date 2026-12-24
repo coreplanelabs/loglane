@@ -55,6 +55,7 @@ const main: NavItem[] = [
   { label: "Metrics", icon: ActivityIcon, to: "/metrics", active: () => here.value === "/metrics" },
   { label: "Issues", icon: BugIcon, to: "/issues", active: () => here.value.startsWith("/issues") },
   { label: "Incidents", icon: SirenIcon, to: "/alerts", active: () => here.value === "/alerts" || here.value.startsWith("/alerts/incidents") },
+  { label: "Status", icon: RadarIcon, to: "/status", active: () => here.value === "/status" },
   { label: "Dashboards", icon: LayoutDashboardIcon, to: "/dashboards", active: () => here.value.startsWith("/dashboards") },
   { label: "Markers", icon: PinIcon, to: "/markers", active: () => here.value.startsWith("/markers") },
   { label: "Queries", icon: BookmarkIcon, to: "/queries", active: () => here.value === "/queries" },
@@ -70,7 +71,6 @@ const settings: NavItem[] = [
   { label: "Destinations", icon: MegaphoneIcon, to: "/settings/destinations", active: () => here.value === "/settings/destinations" },
   { label: "Snapshots", icon: CameraIcon, to: "/settings/snapshots", active: () => here.value === "/settings/snapshots" },
   { label: "Heartbeats", icon: HeartPulseIcon, to: "/settings/heartbeats", active: () => here.value === "/settings/heartbeats" },
-  { label: "Status", icon: RadarIcon, to: "/settings/status", active: () => here.value === "/settings/status" },
   { label: "Health", icon: GaugeIcon, to: "/settings/health", active: () => here.value === "/settings/health" },
   // The audit trail is not one of the datasets: this opens it in the Explorer.
   { label: "Audit log", icon: HistoryIcon, to: "/explore", query: { q: encodeExplorerQuery(auditTrailQuery()) }, active: () => false },
