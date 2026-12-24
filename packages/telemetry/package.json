@@ -12,6 +12,7 @@
     "./ingestion-signal": "./ingestion-signal.ts",
     "./explorer": "./explorer/index.ts",
     "./datasets": "./datasets/index.ts",
+    "./sql": "./sql/index.ts",
     "./ai": "./ai/index.ts",
     "./ai/span": "./ai/span.ts"
   },

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildSqlRequest, explorerMode, isNumericColumn, modeRoute, routeSql, sqlCell } from "./sql";
+import { buildSqlRequest, explorerMode, isNumericColumn, modeRoute, routeSql, sqlCell, sqlFile } from "./sql";
 
 describe("the Explorer's mode in the URL", () => {
   test("is the builder unless the URL says SQL", () => {
@@ -32,4 +32,27 @@ test("cells keep null apart from an empty string, and show lists as JSON", () =>
 
 test("numbers are told by the engine's type names", () => {
   expect(["int64", "float64", "decimal128", "string", "timestamp", "boolean"].map((type) => isNumericColumn({ name: "a", type }))).toEqual([true, true, true, false, false, false]);
+});
+
+describe("a result as a file", () => {
+  const columns = ["name", "n", "tags"].map((name) => ({ name, type: "string" }));
+  const csv = (rows: Array<Record<string, unknown>>) => sqlFile({ columns, rows }, "csv").body;
+
+  test("CSV quotes what needs it, and leaves null empty", () => {
+    expect(
+      csv([
+        { name: 'a "b", c\nd', n: -1.5, tags: ["x", "y"] },
+        { name: null, n: 0, tags: "" },
+      ]),
+    ).toBe('name,n,tags\r\n"a ""b"", c\nd",-1.5,"[""x"",""y""]"\r\n,0,\r\n');
+  });
+
+  test("text that a spreadsheet would run as a formula stays text", () => {
+    for (const name of ["=1+1", "+1", "-1", "@SUM(A1)", "\t=1"]) expect(csv([{ name }])).toContain(`'${name}`);
+  });
+
+  test("JSON keeps the values as they came", () => {
+    const rows = [{ name: "=1", n: null, tags: ["x"] }];
+    expect(JSON.parse(sqlFile({ columns, rows }, "json").body)).toEqual(rows);
+  });
 });

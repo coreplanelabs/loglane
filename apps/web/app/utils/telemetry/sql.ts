@@ -106,3 +106,20 @@ ORDER BY started DESC
 LIMIT 100`,
   },
 ];
+
+export type SqlFileFormat = "csv" | "json";
+
+// The whole result as a file, not only the rows on screen. JSON keeps every value as the engine sent it.
+export function sqlFile(result: Pick<SqlResult, "columns" | "rows">, format: SqlFileFormat): { body: string; type: string } {
+  if (format === "json") return { body: `${JSON.stringify(result.rows, null, 2)}\n`, type: "application/json" };
+  const lines = [result.columns.map((column) => csvField(column.name)), ...result.rows.map((row) => result.columns.map((column) => csvField(row[column.name])))];
+  return { body: `${lines.map((line) => line.join(",")).join("\r\n")}\r\n`, type: "text/csv;charset=utf-8" };
+}
+
+// An event's text can come from anyone, and a spreadsheet runs a cell that starts like a formula, so such text gets
+// a leading apostrophe. Numbers keep their minus sign.
+function csvField(value: unknown): string {
+  const text = sqlCell(value) ?? "";
+  const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}

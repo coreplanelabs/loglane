@@ -39,7 +39,9 @@ GROUP BY parent.service, child.service
 ORDER BY calls DESC
 ```
 
-Start from an example or write your own, then press **Run query** or <kbd>⌘</kbd> <kbd>Enter</kbd>. The results are a table of rows. The query and the time range are in the URL, and **Share** copies the link.
+Start from an example or write your own, then press **Run query** or <kbd>⌘</kbd> <kbd>Enter</kbd>. The editor suggests columns, functions and your CTEs as you type, and inside `attr('…')` the attributes sent in the time range. <kbd>Tab</kbd> accepts a suggestion, and <kbd>⌘</kbd> <kbd>/</kbd> comments a line out.
+
+The results are a table of rows. **Download** saves all of them as CSV or JSON. In a CSV, text that a spreadsheet would run as a formula starts with an apostrophe; JSON has the exact values. The query and the time range are in the URL, and **Share** copies the link.
 
 SQL reads the lake, so new events take a few minutes to show up. SQL queries can't be saved, charted, added to a dashboard or frozen in a snapshot. See [SQL](/query/sql) for the columns, what works and the limits.
 

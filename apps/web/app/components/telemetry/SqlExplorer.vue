@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { Button } from "~/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "~/components/ui/dropdown-menu";
 import { Icon } from "~/components/ui/icon";
 import SqlResults from "~/components/telemetry/results/SqlResults.vue";
 import { useApi } from "~/composables/useApi";
+import { useTelemetryLookup } from "~/composables/telemetry/useTelemetryLookup";
 import { usePageTimeRange } from "~/composables/useGlobalTimeframe";
 import { type ApiError, getApiError } from "~/utils/api-types";
 import { docsUrl } from "~/utils/docs";
 import { withRouteRange } from "~/utils/global-timeframe";
-import { ArrowRightIcon, RefreshCwIcon } from "~/utils/icons";
+import { ArrowRightIcon, DownloadIcon, RefreshCwIcon } from "~/utils/icons";
 import { TABLE_GUTTER } from "~/utils/table-rows";
-import { DEFAULT_RANGE, type TimeRange } from "~/utils/telemetry/query";
-import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, SQL_EXAMPLES, type SqlResult } from "~/utils/telemetry/sql";
+import { DEFAULT_RANGE, defaultExplorerQuery, type TimeRange } from "~/utils/telemetry/query";
+import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, SQL_EXAMPLES, type SqlFileFormat, type SqlResult, sqlFile } from "~/utils/telemetry/sql";
+import type { AttributeLookup } from "~/utils/telemetry/sql-editor";
 import TimeframePicker from "./TimeframePicker.vue";
 
 // The Explorer's SQL mode: an editor over a table of rows. As in the builder, the query that ran is in the URL and
@@ -81,15 +84,22 @@ onMounted(() => watch([applied, range], () => void execute(), { immediate: true 
 // A result that arrives after the person has left the mode is nobody's.
 onBeforeUnmount(() => sequence++);
 
-const editor = useTemplateRef<HTMLTextAreaElement>("editor");
-async function insert(text: string) {
-  const field = editor.value;
-  if (!field) return;
-  const { selectionStart: start, selectionEnd: end } = field;
-  draft.value = draft.value.slice(0, start) + text + draft.value.slice(end);
-  await nextTick();
-  field.focus();
-  field.setSelectionRange(start + text.length, start + text.length);
+// The editor is a chunk of its own, loaded when someone opens SQL.
+const SqlEditor = defineAsyncComponent(() => import("./SqlEditor.vue"));
+const editor = useTemplateRef<{ insert(text: string): void }>("editor");
+
+// Attribute names for attr('…') and attr_num('…'), from the events in the page's range.
+const { keys } = useTelemetryLookup();
+const attributes: AttributeLookup = async (search) => keys({ ...defaultExplorerQuery(), range: range.value }, search);
+
+function download(format: SqlFileFormat) {
+  if (!result.value) return;
+  const { body, type } = sqlFile(result.value, format);
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([body], { type }));
+  link.download = `loglane-sql-${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}.${format}`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 
 defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } });
@@ -98,26 +108,16 @@ defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } })
 <template>
   <div class="flex min-h-0 flex-1 flex-col border-t border-(--ui-border)">
     <section class="shrink-0 border-b border-(--ui-border)" aria-label="SQL query">
-      <textarea
-        ref="editor"
-        v-model="draft"
-        rows="8"
-        maxlength="20000"
-        spellcheck="false"
-        autocapitalize="off"
-        autocomplete="off"
-        aria-label="SQL"
-        placeholder="SELECT service, COUNT(*) AS events FROM events GROUP BY service"
-        class="block max-h-[60vh] min-h-24 w-full resize-y bg-(--ui-bg) py-3 font-mono text-[13px] leading-relaxed text-(--ui-text-highlighted) outline-none placeholder:text-(--ui-text-dimmed) focus-visible:bg-(--ui-bg-muted)"
-        :class="TABLE_GUTTER.band"
-      />
+      <div class="h-48 max-h-[60vh] min-h-24 resize-y overflow-hidden">
+        <SqlEditor ref="editor" v-model="draft" :attributes="attributes" class="h-full" />
+      </div>
       <div class="flex flex-wrap items-center gap-1 pb-2" :class="TABLE_GUTTER.band" role="group" aria-label="Insert a column">
         <button
           v-for="column in SQL_COLUMN_HINTS"
           :key="column"
           type="button"
           class="rounded-sm bg-(--ui-bg-elevated) px-1.5 py-0.5 font-mono text-[11px] text-(--ui-text-muted) transition-colors hover:text-(--ui-text-highlighted)"
-          @click="insert(column)"
+          @click="editor?.insert(column)"
         >
           {{ column }}
         </button>
@@ -129,6 +129,15 @@ defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } })
       <div class="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--ui-border) py-2" :class="TABLE_GUTTER.band">
         <Button size="sm" :loading="loading" :disabled="!draft.trim()" @click="run">Run query</Button>
         <div class="flex items-center gap-1">
+          <DropdownMenu v-if="result?.rows.length">
+            <DropdownMenuTrigger as-child>
+              <Button variant="ghost" size="sm"><Icon :icon="DownloadIcon" />Download</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem @select="download('csv')">CSV</DropdownMenuItem>
+              <DropdownMenuItem @select="download('json')">JSON</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <TimeframePicker :range="range" :max-days="maxDays" hide-granularity @apply="setRange" />
           <UTooltip text="Run the query again">
             <Button variant="ghost" size="icon-sm" aria-label="Run the query again" :disabled="loading || !applied" @click="execute">
