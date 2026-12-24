@@ -24,5 +24,12 @@ runs:
         path: .turbo/cache
         key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-${{ github.sha }}
         restore-keys: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-
+    # The pull request's own run already did most of this work, and uploaded its results with the share-cache action.
+    - if: github.event_name == 'merge_group'
+      shell: bash
+      env:
+        CACHE_NAME: ${{ inputs.cache-name }}
+        GH_TOKEN: ${{ github.token }}
+      run: .github/actions/setup/pull-request-cache.sh
     - shell: bash
       run: task ci:install
