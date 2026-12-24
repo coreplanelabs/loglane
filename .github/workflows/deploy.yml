@@ -44,8 +44,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - run: bun install --frozen-lockfile
+      # No cache: this job deploys to production, so it downloads the pinned tools and checks their hashes each time.
+      - uses: $/.github/actions/activate-hermit
+      - run: task ci:install
 
       - name: Write loglane.config.json
         env:
