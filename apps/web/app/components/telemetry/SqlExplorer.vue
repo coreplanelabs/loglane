@@ -1,0 +1,169 @@
+<script setup lang="ts">
+import { Button } from "~/components/ui/button";
+import { Icon } from "~/components/ui/icon";
+import SqlResults from "~/components/telemetry/results/SqlResults.vue";
+import { useApi } from "~/composables/useApi";
+import { usePageTimeRange } from "~/composables/useGlobalTimeframe";
+import { type ApiError, getApiError } from "~/utils/api-types";
+import { docsUrl } from "~/utils/docs";
+import { withRouteRange } from "~/utils/global-timeframe";
+import { ArrowRightIcon, RefreshCwIcon } from "~/utils/icons";
+import { TABLE_GUTTER } from "~/utils/table-rows";
+import { DEFAULT_RANGE, type TimeRange } from "~/utils/telemetry/query";
+import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, SQL_EXAMPLES, type SqlResult } from "~/utils/telemetry/sql";
+import TimeframePicker from "./TimeframePicker.vue";
+
+// The Explorer's SQL mode: an editor over a table of rows. As in the builder, the query that ran is in the URL and
+// the editor holds a draft, which stays while the person looks at the builder.
+const props = defineProps<{ maxDays?: number }>();
+
+const route = useRoute();
+const router = useRouter();
+const api = useApi();
+
+const { range } = usePageTimeRange({ fallback: DEFAULT_RANGE, maxDays: () => props.maxDays });
+const applied = computed(() => routeSql(route.query));
+const draft = useState("telemetry-sql-draft", () => "");
+watch(
+  applied,
+  (sql) => {
+    if (sql) draft.value = sql;
+  },
+  { immediate: true },
+);
+
+const result = shallowRef<SqlResult | null>(null);
+const error = ref<ApiError | null>(null);
+const loading = ref(false);
+let sequence = 0;
+
+async function execute() {
+  const sql = applied.value;
+  const run = ++sequence;
+  error.value = null;
+  if (!sql) {
+    result.value = null;
+    loading.value = false;
+    return;
+  }
+  loading.value = true;
+  try {
+    const next = await api.telemetry.sql(buildSqlRequest(sql, range.value, Date.now()));
+    if (run === sequence) result.value = next;
+  } catch (failure) {
+    if (run !== sequence) return;
+    result.value = null;
+    error.value = getApiError("Loglane could not run the query.", failure);
+  } finally {
+    if (run === sequence) loading.value = false;
+  }
+}
+
+async function run() {
+  const sql = draft.value.trim();
+  if (!sql) return;
+  if (sql === applied.value) await execute();
+  else await router.push({ query: { ...route.query, sql } });
+}
+
+// A range picked with an edited query runs the query as it stands in the editor, as the builder does. Both go into
+// the URL at once, so the query runs once.
+function setRange(next: TimeRange) {
+  void router.replace({ query: withRouteRange({ ...route.query, sql: draft.value.trim() || applied.value }, next) });
+}
+
+function runExample(sql: string) {
+  draft.value = sql;
+  void run();
+}
+
+onMounted(() => watch([applied, range], () => void execute(), { immediate: true }));
+// A result that arrives after the person has left the mode is nobody's.
+onBeforeUnmount(() => sequence++);
+
+const editor = useTemplateRef<HTMLTextAreaElement>("editor");
+async function insert(text: string) {
+  const field = editor.value;
+  if (!field) return;
+  const { selectionStart: start, selectionEnd: end } = field;
+  draft.value = draft.value.slice(0, start) + text + draft.value.slice(end);
+  await nextTick();
+  field.focus();
+  field.setSelectionRange(start + text.length, start + text.length);
+}
+
+defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } });
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 flex-col border-t border-(--ui-border)">
+    <section class="shrink-0 border-b border-(--ui-border)" aria-label="SQL query">
+      <textarea
+        ref="editor"
+        v-model="draft"
+        rows="8"
+        maxlength="20000"
+        spellcheck="false"
+        autocapitalize="off"
+        autocomplete="off"
+        aria-label="SQL"
+        placeholder="SELECT service, COUNT(*) AS events FROM events GROUP BY service"
+        class="block max-h-[60vh] min-h-24 w-full resize-y bg-(--ui-bg) py-3 font-mono text-[13px] leading-relaxed text-(--ui-text-highlighted) outline-none placeholder:text-(--ui-text-dimmed) focus-visible:bg-(--ui-bg-muted)"
+        :class="TABLE_GUTTER.band"
+      />
+      <div class="flex flex-wrap items-center gap-1 pb-2" :class="TABLE_GUTTER.band" role="group" aria-label="Insert a column">
+        <button
+          v-for="column in SQL_COLUMN_HINTS"
+          :key="column"
+          type="button"
+          class="rounded-sm bg-(--ui-bg-elevated) px-1.5 py-0.5 font-mono text-[11px] text-(--ui-text-muted) transition-colors hover:text-(--ui-text-highlighted)"
+          @click="insert(column)"
+        >
+          {{ column }}
+        </button>
+        <a :href="docsUrl('/query/sql')" target="_blank" rel="noopener" class="ml-1 text-xs text-(--ui-text-muted) underline underline-offset-2 hover:text-(--ui-text-highlighted)">All columns and syntax</a>
+      </div>
+    </section>
+
+    <section class="flex min-h-0 min-w-0 flex-1 flex-col" aria-label="Query results">
+      <div class="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--ui-border) py-2" :class="TABLE_GUTTER.band">
+        <Button size="sm" :loading="loading" :disabled="!draft.trim()" @click="run">Run query</Button>
+        <div class="flex items-center gap-1">
+          <TimeframePicker :range="range" :max-days="maxDays" hide-granularity @apply="setRange" />
+          <UTooltip text="Run the query again">
+            <Button variant="ghost" size="icon-sm" aria-label="Run the query again" :disabled="loading || !applied" @click="execute">
+              <Icon :icon="RefreshCwIcon" :class="{ 'animate-spin': loading }" />
+            </Button>
+          </UTooltip>
+        </div>
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto transition-opacity" :class="{ 'opacity-60': loading && !!result }" :aria-busy="loading">
+        <div v-if="error" role="alert" class="flex min-h-60 flex-col items-center justify-center gap-2 px-6 text-center">
+          <p class="text-sm font-medium text-(--ui-text-highlighted)">Loglane could not run this query</p>
+          <p class="max-w-xl text-sm break-words text-(--ui-text-muted)">{{ error.message }}</p>
+          <p v-if="error.guidance" class="max-w-xl text-sm break-words text-(--ui-text-muted)">{{ error.guidance }}</p>
+        </div>
+        <SqlResults v-else-if="result" :result="result" />
+        <div v-else-if="loading || applied" class="flex flex-col gap-3 py-4" :class="TABLE_GUTTER.band">
+          <USkeleton v-for="n in 6" :key="n" class="h-4 w-full" />
+        </div>
+        <section v-else aria-labelledby="sql-examples" class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
+          <h2 id="sql-examples" class="text-sm font-medium text-(--ui-text-highlighted)">Start with an example</h2>
+          <p class="mt-0.5 text-xs text-(--ui-text-muted)">Or write a SELECT over <code class="font-mono">events</code>: this workspace's events in the time range.</p>
+          <ul class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <li v-for="example in SQL_EXAMPLES" :key="example.title">
+              <button
+                type="button"
+                class="group flex h-full w-full flex-col gap-0.5 rounded-lg border border-(--ui-border) px-3.5 py-3 text-left transition-colors hover:border-(--ui-border-accented) focus-visible:border-(--ui-border-accented) focus-visible:outline-none"
+                @click="runExample(example.sql)"
+              >
+                <span class="flex items-center gap-1.5 text-sm font-medium text-(--ui-text-highlighted)">{{ example.title }}<Icon :icon="ArrowRightIcon" class="size-3.5 text-(--ui-text-muted) opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" /></span>
+                <span class="text-xs text-(--ui-text-muted)">{{ example.description }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </section>
+  </div>
+</template>

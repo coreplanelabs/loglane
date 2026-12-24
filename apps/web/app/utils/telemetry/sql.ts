@@ -1,0 +1,108 @@
+import { rangeToRouteQuery } from "../dashboards";
+import { resolveTimeframe, type TimeRange } from "./query";
+
+// The Explorer's SQL mode: the API's `POST /telemetry/{workspaceId}/sql`, one SELECT over a table called `events`.
+// `mode=sql` opens it, `sql` holds the query that ran, and the time range is in the URL as on every other page.
+
+export type SqlColumn = { name: string; type: string };
+export interface SqlResult {
+  columns: SqlColumn[];
+  rows: Array<Record<string, unknown>>;
+  rowCount: number;
+  limit: number;
+  limitReached: boolean;
+  statistics: { elapsed: number };
+}
+
+export type ExplorerMode = "builder" | "sql";
+
+type RouteQuery = Record<string, unknown>;
+
+export const explorerMode = (query: RouteQuery): ExplorerMode => (query.mode === "sql" ? "sql" : "builder");
+export const routeSql = (query: RouteQuery): string => (typeof query.sql === "string" ? query.sql.trim() : "");
+
+// The URL of the other mode. Each mode's query stays in the URL, so switching back finds it. A saved query belongs
+// to the builder, which recognises it again by its content.
+export function modeRoute<T extends RouteQuery>(query: T, mode: ExplorerMode, range?: TimeRange): RouteQuery {
+  const { mode: _mode, saved: _saved, outliers: _outliers, last: _last, from: _from, to: _to, ...rest } = query;
+  if (mode === "builder") return rest;
+  return { ...rest, mode: "sql", ...(range && rangeToRouteQuery(range)) };
+}
+
+export function buildSqlRequest(sql: string, range: TimeRange, now: number): { query: string; timeframe: { from: number; to: number } } {
+  return { query: sql, timeframe: resolveTimeframe(range, now) };
+}
+
+const NUMERIC = /^(u?int|float|double|decimal)/i;
+export const isNumericColumn = (column: SqlColumn): boolean => NUMERIC.test(column.type);
+
+// A cell as text. null is told apart from an empty string by the table, which draws it dimmed.
+export function sqlCell(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+// The columns people reach for first; the docs list all of them.
+export const SQL_COLUMN_HINTS = [
+  "timestamp",
+  "service",
+  "type",
+  "level",
+  "message",
+  "error",
+  "spanName",
+  "durationMs",
+  "statusCode",
+  "route",
+  "method",
+  "traceId",
+  "environment",
+  "version",
+  "attr('user.id')",
+  "attr_num('cart.total')",
+] as const;
+
+export type SqlExample = { title: string; description: string; sql: string };
+
+export const SQL_EXAMPLES: readonly SqlExample[] = [
+  {
+    title: "Events by service",
+    description: "How many events each service sent, and how many of them are errors.",
+    sql: `SELECT service, COUNT(*) AS events, SUM(CASE WHEN isError THEN 1 ELSE 0 END) AS errors
+FROM events
+GROUP BY service
+ORDER BY events DESC`,
+  },
+  {
+    title: "Slowest span of each service",
+    description: "One row per service, with the trace to open.",
+    sql: `SELECT service, spanName, durationMs, traceId
+FROM events
+WHERE type = 'span'
+QUALIFY row_number() OVER (PARTITION BY service ORDER BY durationMs DESC) = 1
+ORDER BY durationMs DESC`,
+  },
+  {
+    title: "Which service calls which",
+    description: "Joins each span to its parent and counts the calls that cross services.",
+    sql: `SELECT parent.service AS caller, child.service AS callee, COUNT(*) AS calls
+FROM events child
+JOIN events parent ON child.traceId = parent.traceId AND child.parentSpanId = parent.spanId
+WHERE child.service <> parent.service
+GROUP BY parent.service, child.service
+ORDER BY calls DESC`,
+  },
+  {
+    title: "Traces with an error",
+    description: "The traces where something failed, with the services they went through.",
+    sql: `WITH failed AS (
+  SELECT DISTINCT traceId FROM events WHERE isError AND traceId <> ''
+)
+SELECT e.traceId, COUNT(*) AS events, COUNT(DISTINCT e.service) AS services, MIN(e.timestamp) AS started
+FROM events e
+JOIN failed f ON f.traceId = e.traceId
+GROUP BY e.traceId
+ORDER BY started DESC
+LIMIT 100`,
+  },
+];
