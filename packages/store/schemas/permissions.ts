@@ -35,6 +35,7 @@ export const permissionScopes = {
   MARKERS_READ: { resource: "markers", scope: "read", description: "See deploy markers" },
   MARKERS_WRITE: { resource: "markers", scope: "write", description: "Record and edit deploy markers" },
   MARKERS_DELETE: { resource: "markers", scope: "delete", description: "Delete deploy markers" },
+  SOURCE_MAPS_WRITE: { resource: "source_maps", scope: "write", description: "Upload source maps" },
   MCP_CLIENTS_READ: { resource: "mcp_clients", scope: "read", description: "See the agents that connected over MCP" },
 } as const;
 

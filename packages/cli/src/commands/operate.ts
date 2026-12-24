@@ -105,6 +105,12 @@ function windowQuery(ctx: Context, args: Args): { from?: number; to?: number; la
 const datasetsQuery = (args: Args) => (list(args, "dataset").length ? list(args, "dataset").join(",") : undefined);
 const DATASET_OPTION = { flag: "--dataset <slug>", description: "Dataset (repeatable)", type: "array" as const };
 
+function quantile(value: string): number {
+  const number = Number(value);
+  if (value.trim() === "" || !(number >= 0 && number <= 1)) throw new CLIError(`Invalid --quantile: "${value}"`, ExitCode.USAGE, "Use a number from 0 to 1, e.g. 0.99");
+  return number;
+}
+
 type Stats = { requests: number; errors: number; errorRate: number; perMinute: number; p50: number | null; p90: number | null; p99: number | null; avg: number | null };
 type ServiceSummary = Stats & { service: string; lastSeenAt: number | null; series: unknown[] };
 type BreakdownRow = Stats & { groups: Record<string, string | null> };
@@ -287,7 +293,7 @@ const services: Command[] = [
         timeframe: windowOf(rangeFromFlags(timeFlags(args), now), now),
         mode: oneOf(str(args, "mode"), ["rate", "increase", "percentile"] as const, "--mode") ?? "rate",
         ...(str(args, "field") ? { field: str(args, "field") } : {}),
-        ...(list(args, "quantile").length ? { quantiles: list(args, "quantile").map(Number) } : {}),
+        ...(list(args, "quantile").length ? { quantiles: list(args, "quantile").map(quantile) } : {}),
         ...(bucket ? { bucketMs: parseDuration(bucket, "--bucket") } : {}),
         ...(groupBy ? { groupBy: { value: groupBy, type: "string" } } : {}),
         ...(filters.length ? { filters: apiFilters(filters) } : {}),
@@ -423,7 +429,13 @@ const misc: Command[] = [
       const data = str(args, "data");
       const file = str(args, "file");
       const body = data ? parseJson(data, "--data") : file ? await readJsonSource(ctx, file) : undefined;
-      const query = Object.fromEntries(list(args, "query").map((pair) => [pair.split("=")[0] as string, pair.slice(pair.indexOf("=") + 1)]));
+      const query = Object.fromEntries(
+        list(args, "query").map((pair) => {
+          const at = pair.indexOf("=");
+          if (at < 1) throw new CLIError(`Invalid --query: "${pair}"`, ExitCode.USAGE, "Write it as name=value, e.g. --query status=open");
+          return [pair.slice(0, at), pair.slice(at + 1)];
+        }),
+      );
       ctx.printJson(await ctx.client().request({ method: method as "GET", path, query, body }));
     },
   },

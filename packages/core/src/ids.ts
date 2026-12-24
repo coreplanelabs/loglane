@@ -1,12 +1,11 @@
+import { randomChars } from "./random";
+
 let lastTimestamp = 0;
 let counter = 0;
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 
 function randomBase36(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  let out = "";
-  for (const b of bytes) out += ALPHABET[b % 36];
-  return out;
+  return randomChars(ALPHABET, length);
 }
 
 // A 26-character id whose first 12 hex characters encode the time, so ids sort by creation.

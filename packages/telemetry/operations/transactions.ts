@@ -108,8 +108,10 @@ export function getTransactionMetadata(data: { source: { [a: string]: string | n
       if (provider === "cloudflare") {
         const url = source["url.full"];
         if (url) {
+          // A log carries the request's attributes but no span name: its method names the request the same way.
+          const request = source.name || source["http.request.method"];
           return {
-            _transactionName: `${source.name} ${cleanUrl(String(url))}`,
+            _transactionName: [request, cleanUrl(String(url))].filter(Boolean).join(" "),
             _transactionJSON: JSON.stringify({ "faas.name": name, "url.full": url }),
           };
         }

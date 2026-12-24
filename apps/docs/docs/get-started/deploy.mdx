@@ -12,15 +12,15 @@ Loglane runs entirely on your Cloudflare account. The installer creates everythi
 - A Cloudflare account on the **Workers Paid** plan ($5 a month). Basin Pipelines, which carries events into R2, Containers, which run the retention job, and the Dynamic Workers behind the MCP server's code mode are only available on it.
 - **R2 enabled**: open **R2 Object Storage** in the Cloudflare dashboard and complete the checkout. R2 has free monthly usage, but the installer can't create a bucket until R2 is enabled.
 - A zone on that account for the domain you want, for example `logs.example.com`.
-- [bun](https://bun.sh), and Docker running with the [buildx](https://docs.docker.com/build/install-buildx/) plugin: it builds the retention container. Docker Desktop includes buildx; check with `docker buildx version`.
+- git, [bun](https://bun.sh), and Docker running with the [buildx](https://docs.docker.com/build/install-buildx/) plugin: it builds the retention container. Docker Desktop includes buildx; check with `docker buildx version`.
 
 ## Install
 
 ```bash
-git clone https://github.com/coreplanelabs/loglane && cd loglane
-bun install
-bun run loglane install
+bunx loglane install
 ```
+
+It downloads Loglane into `./loglane` and runs the installer there. Keep that folder: it holds `loglane.config.json`, and you update Loglane from it. If the installer stops partway, run the same command again.
 
 <Steps>
   <Step title="Log in to Cloudflare">
@@ -51,7 +51,7 @@ bun run loglane install
     | DO index D1 database: which workspace holds each public link | `loglane-do-index` |
     | KV namespace | `loglane` |
     | Queue for alert checks | `loglane-alerts` |
-    | R2 bucket with Basin Catalog, and one for snapshots | `loglane-telemetry`, `loglane-snapshots` |
+    | R2 bucket with Basin Catalog, one for snapshots and one for source maps | `loglane-telemetry`, `loglane-snapshots`, `loglane-source-maps` |
     | Basin Pipelines stream, sink and pipeline | `loglane_telemetry_stream`, `loglane_telemetry_sink`, `loglane_telemetry` |
 
     It turns on catalog compaction and snapshot expiration, writes `loglane.config.json`, applies both databases' migrations and deploys the workers: `loglane-workspace-objects`, `loglane-user-objects` and `loglane-alert-objects` first, since the others bind to their Durable Object classes, then `loglane-api`, `loglane-ingest` and `loglane-web`. It generates `LOGLANE_SESSION_SECRET` and sets it on both the api and `loglane-workspace-objects`.
@@ -71,7 +71,8 @@ To receive OTLP over gRPC, turn on **Network → gRPC** for the zone in the Clou
 ## Update
 
 ```bash
-git pull && bun run loglane deploy
+cd loglane
+git pull && bun install && bun run loglane deploy
 ```
 
 `deploy` applies new migrations to both databases and deploys every worker, the Durable Object hosts first. `--only api,web` limits which workers are deployed (`workspace-objects`, `user-objects`, `alert-objects`, `api`, `ingest`, `web`).

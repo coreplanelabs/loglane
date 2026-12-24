@@ -91,13 +91,17 @@ useSeoMeta({ title: () => (trace.value ? `${title.value} · Trace · Loglane` : 
         <TraceToolbar v-model:view="view" :trace="trace" :events="events" :loading="loading || summaryLoading" :capture="() => body" share-in-breadcrumb @refresh="refresh" />
       </template>
     </PageHeader>
-    <!-- Full bleed: the timeline (or diagram) and the span panel lose their outer lines to the page's header and
-         edges; the line at the window's edge runs one pixel past the box and is clipped (clip, not hidden, so the span panel stays sticky). -->
-    <div ref="body" class="overflow-x-clip bg-(--ui-bg)">
-      <div class="-mr-px flex flex-col gap-4 [&_[data-span-panel]]:border-t-0 [&_[data-trace-frame]]:border-t-0 [&_[data-trace-frame]]:border-l-0">
-        <TraceBody :events="events" :loading="loading" :failed="failed" :truncated="truncated" :view="view" @retry="reload" />
+    <!-- Full bleed: the diagram fills the page below the header. The timeline and its span panel lose their outer lines to
+         the page's header and edges; the line at the window's edge runs one pixel past the box and is clipped (clip, not
+         hidden, so the span panel stays sticky). -->
+    <div ref="body" class="overflow-x-clip bg-(--ui-bg)" :class="view === 'diagram' && 'flex min-h-0 flex-1 flex-col'">
+      <div
+        class="flex flex-col"
+        :class="view === 'diagram' ? 'min-h-0 flex-1' : '-mr-px gap-4 [&_[data-span-panel]]:border-t-0 [&_[data-trace-frame]]:border-t-0 [&_[data-trace-frame]]:border-l-0'"
+      >
+        <TraceBody :events="events" :loading="loading" :failed="failed" :truncated="truncated" :view="view" fill @retry="reload" />
       </div>
     </div>
-    <p class="px-3 py-3 text-xs text-(--ui-text-dimmed) sm:px-6">New spans show here a few minutes after Loglane receives them.</p>
+    <p v-if="view === 'timeline'" class="px-3 py-3 text-xs text-(--ui-text-dimmed) sm:px-6">New spans show here a few minutes after Loglane receives them.</p>
   </div>
 </template>

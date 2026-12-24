@@ -1,5 +1,6 @@
 import type { McpCaller } from "@loglane/durable-workspaces/operations/mcp-clients";
 import { type DurableWorkspaceEnv, getWorkspaceStub } from "@loglane/durable-workspaces/stub";
+import { version } from "../package.json";
 import type { Principal } from "./bindings";
 import { type ApiRequest, findRoute, requestPath, type OpenApiDocument, type RouteTool, requestForTool, routeTools, searchRouteTools, suggestRoutes } from "./mcp-routes";
 
@@ -397,7 +398,7 @@ export async function handleMcpMessage(ctx: McpContext, message: JsonRpcRequest)
         result = {
           protocolVersion: SUPPORTED_VERSIONS.has(requested) ? requested : MCP_PROTOCOL_VERSION,
           capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: "loglane", version: "0.1.0" },
+          serverInfo: { name: "loglane", version },
           instructions: workspace ? `${SERVER_INSTRUCTIONS}\n\nThis session's workspace is ${workspace.name} (slug ${workspace.slug}, id ${workspace.id}).` : SERVER_INSTRUCTIONS,
         };
         break;

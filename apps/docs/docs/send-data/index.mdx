@@ -5,7 +5,7 @@ sidebar:
   label: Overview
 ---
 
-Loglane takes OpenTelemetry and plain JSON. Every request needs an [ingest token](/concepts/tokens-and-keys) (`lli_…`), created in **Settings → Ingest tokens**.
+Loglane takes OpenTelemetry, plain JSON and what the Sentry SDKs send. Every request needs an [ingest token](/concepts/tokens-and-keys) (`lli_…`), created in **Settings → Ingest tokens**.
 
 <CardGroup cols={2}>
   <Card title="OpenTelemetry" href="/send-data/opentelemetry" icon="radio">
@@ -13,6 +13,9 @@ Loglane takes OpenTelemetry and plain JSON. Every request needs an [ingest token
   </Card>
   <Card title="JSON events" href="/send-data/json-events" icon="braces">
     One `POST` from anything: a script, a worker, Vector, Fluent Bit or syslog.
+  </Card>
+  <Card title="Sentry SDKs" href="/send-data/sentry" icon="bug">
+    Already using a Sentry SDK? Change its DSN, and its errors, logs and traces come to Loglane.
   </Card>
   <Card title="A coding agent" href="/get-started/agents" icon="bot">
     One prompt, and the agent adds OpenTelemetry to your project and checks the events arrive.
@@ -29,5 +32,6 @@ Loglane takes OpenTelemetry and plain JSON. Every request needs an [ingest token
 | `https://otel.<domain>` | OTLP over HTTP: protobuf or JSON, gzip. The SDK appends `/v1/traces`, `/v1/logs` and `/v1/metrics` |
 | `https://otel-grpc.<domain>` | OTLP over gRPC |
 | `https://events.<domain>/v1/<dataset>/<service>` | JSON events |
+| `https://<token>@events.<domain>/<dataset>/<service>/1` | A DSN for the Sentry SDKs |
 
 In the app, **Send data** in Explorer's **⋯** menu has these snippets with your domain and a token filled in.

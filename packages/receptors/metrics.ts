@@ -22,7 +22,7 @@ enum ReceptorMetricsEvent {
 // in any workspace's numbers), blob1 event, blob2 token id ("unknown" before the token is known),
 // blob3 dataset, blob4 error message, blob19 worker version, blob20 receptor kind; double1 count.
 // `incoming` is written once the token is known, so a workspace's request count is its own requests.
-export type ReceptorKind = "unknown" | "http" | "otel-http" | "otel-grpc";
+export type ReceptorKind = "unknown" | "http" | "otel-http" | "otel-grpc" | "sentry";
 
 // Counts are added up and written once, by flush(): Analytics Engine takes 250 points per invocation, the fast path
 // uses up to 200 of them, and a large request is ingested in many batches that each count their events.

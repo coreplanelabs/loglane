@@ -94,14 +94,19 @@ const LINK = "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] text-(
 const ACTIVE = "bg-(--ui-bg-hover) text-(--ui-text-highlighted)! font-medium";
 
 const sidebar = useSidebarWidth();
+
+// From md up, the page sits in a rounded frame inset from the window, and the sidebar lies on the raised fill around
+// it. The frame's edge is drawn over its content, which paints up to the corners.
+const FRAME =
+  "md:relative md:m-(--frame-inset) md:overflow-hidden md:rounded-[20px] md:bg-(--ui-bg) md:after:pointer-events-none md:after:absolute md:after:inset-0 md:after:z-40 md:after:rounded-[inherit] md:after:shadow-[inset_0_0_0_1px_var(--pl-line)]";
 </script>
 
 <template>
   <!-- A workspace URL that is not one of the person's workspaces: the not-found state, without the nav. -->
   <div v-if="missing" class="contents"><slot /></div>
-  <div v-else class="flex h-dvh min-h-0 bg-(--ui-bg)">
-    <aside v-if="!sidebar.collapsed.value" class="raised-surface relative flex shrink-0 flex-col border-r border-(--ui-border) max-md:hidden" :style="{ width: `${sidebar.width.value}px` }" aria-label="Main">
-      <!-- Drag the right edge to resize; the width is remembered. Double click resets it. -->
+  <div v-else class="isolate flex h-dvh min-h-0 bg-(--ui-bg) md:bg-(--ui-bg-raised)">
+    <aside v-if="!sidebar.collapsed.value" class="raised-surface relative flex shrink-0 flex-col pt-(--frame-inset) max-md:hidden" :style="{ width: `${sidebar.width.value}px` }" aria-label="Main">
+      <!-- Drag the frame's left edge to resize; the width is remembered. Double click resets it. -->
       <div
         role="separator"
         tabindex="0"
@@ -111,7 +116,7 @@ const sidebar = useSidebarWidth();
         :aria-valuemax="SIDEBAR_MAX_WIDTH"
         :aria-valuenow="sidebar.width.value"
         :data-resizing="sidebar.resizing.value || undefined"
-        class="group/handle absolute inset-y-0 -right-2 z-20 w-4 cursor-ew-resize touch-none select-none outline-none"
+        class="group/handle absolute inset-y-0 -right-4 z-50 w-4 cursor-ew-resize touch-none select-none outline-none"
         @pointerdown.prevent="sidebar.startResize"
         @pointermove="sidebar.resize"
         @pointerup="sidebar.endResize"
@@ -122,7 +127,7 @@ const sidebar = useSidebarWidth();
       >
         <ResizeHandleBar side="left" />
       </div>
-      <div class="flex h-14 items-center gap-2 pr-2.5 pl-4">
+      <div class="flex h-(--ui-header-height) shrink-0 items-center gap-2 pr-2.5 pl-4">
         <WorkspaceMenu class="mr-auto -ml-2" />
         <UTooltip text="Hide the sidebar">
           <UButton :icon="PanelLeftCloseIcon" color="neutral" variant="ghost" size="xs" aria-label="Hide the sidebar" class="text-(--ui-text-dimmed)" @click="sidebar.toggle" />
@@ -137,18 +142,18 @@ const sidebar = useSidebarWidth();
           <Logo v-if="item.logo" :name="item.logo" class="size-4 shrink-0" /><Icon v-else-if="item.icon" :icon="item.icon" class="size-4" />{{ item.label }}
         </NuxtLink>
       </nav>
-      <div class="border-t border-(--ui-border) p-2.5">
+      <div class="p-2.5">
         <UserMenu />
       </div>
     </aside>
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col" :class="FRAME">
       <!-- A small screen gets the nav as a top bar. -->
       <header class="flex h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-(--ui-border) px-3 md:hidden">
         <WorkspaceMenu compact class="mr-1 shrink-0" />
         <NuxtLink v-if="inSettings" :to="wp(lastAppPath)" :class="[LINK, 'shrink-0']"><Icon :icon="ArrowLeftIcon" class="size-4" />Back</NuxtLink>
         <NuxtLink v-for="item in navItems" :key="item.label" :to="wp(item.query ? { path: item.to, query: item.query } : item.to)" :class="[LINK, 'shrink-0', item.active() && ACTIVE]">{{ item.label }}</NuxtLink>
       </header>
-      <!-- Pages run edge to edge: no padding here, so a page's panels touch the sidebar and the window's edge. -->
+      <!-- Pages run edge to edge: no padding here, so a page's panels touch the frame's edge. -->
       <main class="flex min-h-0 min-w-0 flex-1 flex-col">
         <AppBreadcrumbs>
           <template v-if="sidebar.collapsed.value" #start>

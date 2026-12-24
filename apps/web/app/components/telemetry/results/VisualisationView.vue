@@ -175,6 +175,6 @@ watchEffect(() => {
         "
       />
     </div>
-    <AggregateTable :calculations="tabular" />
+    <AggregateTable :calculations="tabular" :query="query" />
   </div>
 </template>

@@ -15,6 +15,8 @@
     { "binding": "DO_INDEX", "database_name": "loglane-do-index", "database_id": "local-do-index", "migrations_dir": "../../packages/store/drizzle-index" }
   ],
   "kv_namespaces": [{ "binding": "KV", "id": "local" }],
+  // Source maps of browser bundles, uploaded through the api.
+  "r2_buckets": [{ "binding": "SOURCE_MAPS", "bucket_name": "loglane-source-maps" }],
   // Issues and datasets are written to the workspace's Durable Object, hosted by loglane-workspace-objects.
   "durable_objects": {
     "bindings": [

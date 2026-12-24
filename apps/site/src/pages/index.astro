@@ -17,6 +17,7 @@ const MORE = "inline-flex items-center gap-1 text-sm text-highlighted hover:unde
 
 const STACK = [
   ["opentelemetry", "OpenTelemetry", "otlp/http"],
+  ["sentry", "Sentry SDKs", "dsn"],
   ["node-js", "Node.js", "sdk-node"],
   ["python", "Python", "opentelemetry-distro"],
   ["golang", "Go", "otel-go"],
@@ -25,7 +26,6 @@ const STACK = [
   ["kubernetes", "Kubernetes", "collector"],
   ["postgresql", "PostgreSQL", "db.system"],
   ["openai", "OpenAI", "gen_ai"],
-  ["stripe", "Stripe", "http.client"],
 ] as const;
 
 const VIEWS = [
@@ -66,7 +66,7 @@ const PARTS = [
 
 const FEATURES = [
   { icon: "waypoints", title: "Service map", text: "See how your services talk to each other, and where it's slow.", href: "/monitor/services" },
-  { icon: "bug", title: "Error tracking", text: "Errors are grouped as they happen. Know about a bug before your users report it.", href: "/monitor/issues" },
+  { icon: "bug", title: "Error tracking", text: "Errors are grouped as they happen. Compatible with the Sentry SDKs.", href: "/monitor/issues" },
   { icon: "bell", title: "Alerts", text: "Get told in Slack, Discord, email or a webhook when any query crosses a line.", href: "/monitor/alerts" },
   { icon: "layers", title: "Log patterns", text: "Millions of log lines, grouped into the handful that matter.", href: "/explore/patterns" },
   { icon: "layout-dashboard", title: "Dashboards", text: "Build them in seconds, share them read-only, or embed a single chart.", href: "/monitor/dashboards" },
@@ -88,7 +88,7 @@ const PLANS = [
     name: "Self-hosted",
     mark: "cloudflare",
     price: "Free",
-    note: "Free for non-commercial use. You only pay Cloudflare.",
+    note: "MIT licensed. You only pay Cloudflare.",
     points: ["Your data never leaves your account", "Your bucket, your retention", "Runs on Workers Paid, from $5 a month"],
     cta: { label: "Deploy it yourself", href: docs("/get-started/deploy"), solid: false },
   },
@@ -112,6 +112,10 @@ const QUESTIONS = [
     a: "No. If it speaks OpenTelemetry, it works with Loglane. Set four environment variables and you're done. Or send JSON from anything.",
   },
   {
+    q: "I already use a Sentry SDK. Do I have to replace it?",
+    a: "No. Point its DSN at Loglane and your errors, logs and traces go there instead. Session replay, profiles and cron check-ins aren't supported.",
+  },
+  {
     q: "Can my coding agent break things?",
     a: "Not unless you let it. MCP sessions are read-only by default, and every call uses the agent's own API key.",
   },
@@ -123,10 +127,10 @@ const QUESTIONS = [
 ---
 <Base active="product">
   <section>
-    <div class="sheet grid lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div class="sheet grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="px-4 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
         <p class="flex items-center gap-2 text-sm text-muted"><Brand name="cloudflare" class="-my-2 size-7" />Built on Workers, R2 and Analytics Engine</p>
-        <h1 class="mt-5 text-5xl leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">Open-source, OpenTelemetry&#8209;native observability</h1>
+        <h1 class="mt-5 text-[clamp(1.5rem,9.2vw,3rem)] leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">Open-source, OpenTelemetry&#8209;native observability</h1>
         <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">
           Observability built for agents: your coding agent can query every log, trace and metric, find what broke and check that the fix worked. Run it on your own Cloudflare account, or let us run it for you.
         </p>
@@ -172,7 +176,7 @@ const QUESTIONS = [
   </section>
 
   <section id="agents" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>Debug production from your coding agent</h2>
         <p class={P}>Every Loglane comes with an MCP server. Ask your agent what broke, and it digs through your telemetry like you would.</p>
@@ -188,6 +192,9 @@ const QUESTIONS = [
     <div class="sheet tick-t px-4 py-16 sm:px-8">
       <h2 class={H2}>Works with your stack</h2>
       <p class="mt-2 text-base text-muted">If it speaks OpenTelemetry, it works with Loglane. No proprietary agents, no lock-in.</p>
+      <p class="mt-2 text-base text-muted">
+        Error tracking is compatible with the Sentry SDKs: keep the one in your app and change its DSN. <a href={docs("/send-data/sentry")} class="text-highlighted underline decoration-line-strong underline-offset-4">See how</a>
+      </p>
       <div class="mt-10 grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-5">
         {STACK.map(([logo, name, detail]) => (
           <div class="flex min-w-0 flex-col border-r border-b border-line px-4 pt-4 pb-3.5">
@@ -201,7 +208,7 @@ const QUESTIONS = [
   </section>
 
   <section id="architecture" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>No servers to run</h2>
         <p class={P}>Loglane runs entirely on Cloudflare. No clusters to size, no databases to babysit, nothing to wake you up at night.</p>
@@ -220,7 +227,7 @@ const QUESTIONS = [
   </section>
 
   <section id="features" class="band scroll-mt-16">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>Everything else, from the same events</h2>
         <p class={P}>Error tracking, alerts, dashboards and more, all built on the same events. One question leads straight to the next.</p>

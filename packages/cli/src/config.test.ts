@@ -33,6 +33,12 @@ test("ingest serves the three ingest hostnames and writes to the stream", () => 
   expect(ingest.ratelimits[0]?.simple.limit).toBe(5000);
 });
 
+test("the api stores source maps in the bucket that ingest reads", () => {
+  const maps = { binding: "SOURCE_MAPS", bucket_name: "loglane-source-maps" as const };
+  expect(apiWranglerConfig(config).r2_buckets).toContainEqual(maps);
+  expect(ingestWranglerConfig(config).r2_buckets).toEqual([maps]);
+});
+
 test("only an install that names Polylane's events worker is bound to it", () => {
   expect("services" in ingestWranglerConfig(config)).toBe(false);
   expect(ingestWranglerConfig({ ...config, polylaneEventsService: "polylane-events" })).toMatchObject({
@@ -129,6 +135,12 @@ test("web serves the app host and reaches the api through a service binding", ()
   const web = webWranglerConfig(config);
   expect(web.routes).toEqual([{ pattern: "logs.example.com", custom_domain: true }]);
   expect(web.services).toEqual([{ binding: "API", service: "loglane-api" }]);
+});
+
+test("the app reports its browser errors only when the install names a DSN", () => {
+  expect(webWranglerConfig(config)).not.toHaveProperty("vars");
+  const browserErrorsDsn = "https://token@events.logs.example.com/loglane/loglane-browser/1";
+  expect(webWranglerConfig({ ...config, browserErrorsDsn })).toMatchObject({ vars: { NUXT_PUBLIC_BROWSER_ERRORS_DSN: browserErrorsDsn } });
 });
 
 test("the pipeline copies the stream into the sink", () => {

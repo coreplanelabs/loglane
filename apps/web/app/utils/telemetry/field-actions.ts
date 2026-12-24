@@ -1,3 +1,4 @@
+import type { TelemetryGroup } from "./results";
 import type { CalculationOperator, ExplorerQuery, Filter, FilterOperation, ValueType } from "./query";
 
 // What a row of an event's JSON can do to the Explorer query (filter on it, group by it, chart it).
@@ -74,6 +75,23 @@ export function withFilter(query: ExplorerQuery, filter: Filter): ExplorerQuery 
     (existing) => !sameFilter(existing, filter) && !(flipped && existing.key === filter.key && existing.operation === flipped && (existing.value ?? "") === (filter.value ?? "")),
   );
   return { ...query, filters: [...filters, filter] };
+}
+
+// One value of a group as a filter on its group-by key. A group without the field is matched by its absence.
+export function groupFilter(query: Pick<ExplorerQuery, "groupBys">, group: TelemetryGroup, operation: "eq" | "neq"): Filter {
+  const type = query.groupBys.find((groupBy) => groupBy.value === group.key)?.type ?? "string";
+  const value = group.value as unknown;
+  if (value === null || value === undefined || value === "") return { key: group.key, type, operation: operation === "eq" ? "is_null" : "exists" };
+  return { key: group.key, type, operation, value: String(value) };
+}
+
+// Under "match any" filters an added condition would widen the match instead of narrowing it.
+export const canNarrow = (query: Pick<ExplorerQuery, "filters" | "filterCombination">): boolean => query.filterCombination === "and" || query.filters.length <= 1;
+
+// Narrows the query to filters that must all match, or leaves it alone when it cannot be narrowed.
+export function withGroup(query: ExplorerQuery, filters: Filter[]): ExplorerQuery {
+  if (!canNarrow(query)) return query;
+  return filters.reduce(withFilter, { ...query, filterCombination: "and" });
 }
 
 // Groups only show on a chart, so grouping moves to the visualisation.

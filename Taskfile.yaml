@@ -1,0 +1,58 @@
+# The checks CI runs, on the tools pinned in bin/. Each task calls a bun script, so `bun run <script>` works too.
+version: "3"
+
+tasks:
+  init:
+    desc: Install dependencies (local dev)
+    cmds:
+      - bun install
+
+  ci:install:
+    desc: Install dependencies (CI, frozen lockfile)
+    cmds:
+      - bun install --frozen-lockfile
+
+  do:
+    desc: Run every check that CI runs
+    cmds:
+      - task: ci:install
+      - task: lint
+      - task: typecheck
+      - task: test
+      - task: build
+
+  lint:
+    desc: Read-only lint and format check
+    cmds:
+      - bun run lint
+
+  format:
+    desc: Fix formatting
+    cmds:
+      - bun run format
+
+  typecheck:
+    desc: Type-check every package, or some of them (`task typecheck -- --filter=@loglane/web`)
+    cmds:
+      - bun run typecheck {{.CLI_ARGS}}
+
+  test:
+    desc: Run every test
+    cmds:
+      - bun run test
+
+  test:coverage:
+    desc: Run every test and print a coverage table (CI)
+    cmds:
+      - bun run test:coverage
+
+  build:
+    desc: Build every package and app
+    cmds:
+      - bun run build
+
+  lake-ops:test:
+    desc: Run the retention container's Python tests without Docker
+    dir: apps/api/container
+    cmds:
+      - uv run --no-project --python 3.12 --with-requirements requirements-test.txt python -m pytest -q -p no:cacheprovider

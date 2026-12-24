@@ -1,3 +1,5 @@
+import { randomChars } from "./random";
+
 // A workspace slug is the first segment of every app URL (/<slug>/explore), so it
 // can never be a word the app routes itself.
 export const RESERVED_SLUGS = [
@@ -68,24 +70,17 @@ export const RESERVED_SLUGS = [
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 export function randomString(length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  let out = "";
-  for (const byte of bytes) out += ALPHABET[byte % ALPHABET.length];
-  return out;
+  return randomChars(ALPHABET, length);
 }
 
 export function slugify(s: string, allowShort = false, allowReserved = false): string {
   let res = s.normalize("NFD").replace(/[̀-ͯ]/g, "");
   res = res.replace(/[^a-z\d\-_\s]/gi, "");
-  res = res
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-{2,}/g, "-")
-    .replace(/^-+|-+$/g, "");
+  res = res.trim().replace(/\s+/g, "-").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
   // Nothing of the name can be in a slug (another script, only symbols).
   if (!res) return randomString(8);
   if (res.length < 3 && !allowShort) res += randomString(6);
-  if (res.length > 64) res = res.substring(0, 64).replace(/-+$/, "");
+  if (res.length > 64) res = res.substring(0, 64).replace(/-$/, "");
   res = res.toLowerCase();
   if (!allowReserved && RESERVED_SLUGS.includes(res)) res += `-${randomString(6)}`;
   return res;

@@ -302,10 +302,17 @@ export function getLogsAwsServiceOrigin(logGroup: string, service: string): stri
   return "lambda";
 }
 
+// The text after the first `before`, up to the next `after`.
+function textBetween(s: string, before: string, after: string): string | null {
+  const found = s.indexOf(before);
+  if (found === -1) return null;
+  const start = found + before.length;
+  const end = s.indexOf(after, start);
+  return end === -1 ? null : s.slice(start, end);
+}
+
 function getAppRunnerEntrypoint(logGroup: string): string {
-  const regex = /\/aws\/apprunner\/(.*?)\/application/;
-  const match = logGroup.match(regex);
-  const extracted = match ? match[1] : null;
+  const extracted = textBetween(logGroup, "/aws/apprunner/", "/application");
   if (extracted) {
     const [service] = extracted.split("/");
     return service || logGroup;
@@ -314,10 +321,7 @@ function getAppRunnerEntrypoint(logGroup: string): string {
 }
 
 function getSSTAPIEntrypoint(logGroup: string): string {
-  const regex = /\/aws\/vendedlogs\/apis\/(.*?)\/default/;
-  const match = logGroup.match(regex);
-  const extractedWord = match ? match[1] : null;
-  return extractedWord || logGroup;
+  return textBetween(logGroup, "/aws/vendedlogs/apis/", "/default") || logGroup;
 }
 
 export function isTimestampValid(timestamp: number | string) {

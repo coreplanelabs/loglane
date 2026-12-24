@@ -1,6 +1,7 @@
 // Self-hosting on Cloudflare: provisioning, deploys and sign-in providers, run from a Loglane checkout via wrangler.
 import * as p from "@clack/prompts";
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Command } from "../command";
@@ -18,6 +19,8 @@ import {
   saveConfig,
   writeWranglerConfigs,
 } from "../config";
+import pkg from "../../package.json";
+import { REPORT_NOTICE, reportInstall, reportsInstalls } from "../install-report";
 import { Wrangler } from "../wrangler";
 
 const REPO_URL = process.env.LOGLANE_REPO ?? "https://github.com/coreplanelabs/loglane.git";
@@ -38,15 +41,33 @@ function sh(command: string, args: string[], cwd: string): boolean {
   return spawnSync(command, args, { cwd, stdio: "inherit" }).status === 0;
 }
 
-async function requireRepo(): Promise<string> {
-  const found = findRepoRoot(process.cwd());
-  if (found) return found;
-  const clone = await p.confirm({ message: `This is not a Loglane checkout. Clone ${REPO_URL} into ./loglane?` });
-  if (p.isCancel(clone) || !clone) bail("Run loglane from a clone of the repository.");
-  const target = resolve("loglane");
-  if (!sh("git", ["clone", "--depth", "1", REPO_URL, target], process.cwd())) bail("git clone failed.");
-  if (!sh("bun", ["install"], target)) bail("bun install failed. Loglane needs bun (https://bun.sh).");
-  return target;
+// Where `install` puts Loglane when it runs outside a checkout: ./loglane. An earlier run may have left a checkout there.
+export function installTarget(cwd: string): { path: string; state: "missing" | "checkout" | "taken" } {
+  const path = resolve(cwd, "loglane");
+  if (!existsSync(path)) return { path, state: "missing" };
+  return { path, state: findRepoRoot(path) === path ? "checkout" : "taken" };
+}
+
+// `bunx loglane install` in any folder: gets the repository, then hands over to the checkout's own installer.
+// The published CLI can be older than the code it would deploy, so it doesn't provision anything itself.
+async function installFromAnywhere(): Promise<void> {
+  for (const [command, url] of [
+    ["git", "https://git-scm.com"],
+    ["bun", "https://bun.sh"],
+  ] as const) {
+    if (spawnSync(command, ["--version"], { stdio: "ignore" }).status !== 0) bail(`Loglane needs ${command} (${url}). Install it and run this again.`);
+  }
+  const { path, state } = installTarget(process.cwd());
+  if (state === "taken") bail(`${path} exists and is not a Loglane checkout. Run this from another folder.`);
+  if (state === "missing") {
+    if (!value(await p.confirm({ message: "Download Loglane into ./loglane?" }))) bail("Nothing was installed.");
+    if (!sh("git", ["clone", "--depth", "1", REPO_URL, path], process.cwd())) bail("git clone failed.");
+  } else {
+    p.log.info(`Using the checkout in ${path}`);
+  }
+  if (!sh("bun", ["install"], path)) bail("bun install failed.");
+  const installer = spawnSync("bun", ["run", "loglane", "install"], { cwd: path, stdio: "inherit" });
+  if (installer.status !== 0) process.exit(installer.status ?? 1);
 }
 
 // ---------- helpers ----------
@@ -54,6 +75,10 @@ async function requireRepo(): Promise<string> {
 function bail(message: string): never {
   p.cancel(message);
   process.exit(1);
+  throw new Error(message);
+}
+
+function fail(message: string): never {
   throw new Error(message);
 }
 
@@ -143,9 +168,9 @@ function streamId(wrangler: Wrangler): string {
   return stream.id;
 }
 
-// Shared query results live in their own bucket. `deploy` ensures it too, for installs made before it existed.
-function ensureSnapshotsBucket(wrangler: Wrangler) {
-  return step(`R2 bucket ${NAMES.snapshotsBucket}`, () => wrangler.ensure(["r2", "bucket", "create", NAMES.snapshotsBucket]));
+// Shared query results and source maps each have their own bucket. `deploy` ensures them too, for installs made before they existed.
+async function ensureBuckets(wrangler: Wrangler) {
+  for (const name of [NAMES.snapshotsBucket, NAMES.sourceMapsBucket]) await step(`R2 bucket ${name}`, () => wrangler.ensure(["r2", "bucket", "create", name]));
 }
 
 // What workspaces added: the DO index D1, the alerts queue and the internal events queue. `deploy` ensures them too, for installs made before.
@@ -204,7 +229,7 @@ async function provision(root: string, wrangler: Wrangler, runtimeToken: string)
     wrangler.ensure(["r2", "bucket", "create", NAMES.bucket]);
     wrangler.ensure(["basin", "catalog", "enable", NAMES.bucket]);
   });
-  await ensureSnapshotsBucket(wrangler);
+  await ensureBuckets(wrangler);
   // The schema's first field is workspaceId: every event names the workspace its ingest token belongs to.
   const createStream = () =>
     step(`Basin Pipelines stream ${NAMES.stream}`, () => {
@@ -287,7 +312,7 @@ function deployApps(root: string, wrangler: Wrangler, config: LoglaneConfig, opt
     for (const app of apps) {
       const { dir, worker } = APPS[app];
       const cwd = join(root, dir);
-      if (app === "web") await step("Build web", () => sh("bun", ["run", "build"], cwd) || bail("The web build failed."));
+      if (app === "web") await step("Build web", () => sh("bun", ["run", "build"], cwd) || fail("The web build failed."));
       await step(`Deploy ${worker}`, () => {
         const args = ["deploy", "-c", "wrangler.generated.jsonc"];
         const secrets = options.secrets?.[app];
@@ -322,9 +347,26 @@ export function agentInstructions(appHost: string): string {
   ].join("\n");
 }
 
-async function install() {
-  p.intro("Loglane install");
-  const root = await requireRepo();
+// Runs an install or a deploy, then reports that it finished or failed (install-report.ts says what is sent). One that
+// is cancelled is not reported. Without reports there is no id, and none is saved.
+async function counted(command: "install" | "deploy", run: (installId: string | undefined) => Promise<void>) {
+  p.intro(`Loglane ${command}`);
+  const root = findRepoRoot(process.cwd());
+  const existing = root ? loadConfig(root) : null;
+  if (!reportsInstalls(process.env, existing)) return run(undefined);
+  p.log.info(REPORT_NOTICE);
+  const installId = existing?.installId ?? randomUUID();
+  let outcome: "completed" | "failed" = "failed";
+  try {
+    await run(installId);
+    outcome = "completed";
+  } finally {
+    await reportInstall({ installId, command, outcome, version: pkg.version });
+  }
+}
+
+async function install(installId: string | undefined) {
+  const root = findRepoRoot(process.cwd()) ?? bail("Run loglane install from your Loglane checkout.");
   const existing = loadConfig(root);
   const wrangler = new Wrangler(root);
 
@@ -411,6 +453,7 @@ async function install() {
     polylaneEventsService: existing?.polylaneEventsService,
     legal: existing?.legal,
     openTelemetry: existing?.openTelemetry,
+    installId: installId ?? existing?.installId,
   };
   saveConfig(root, config);
   writeWranglerConfigs(root, config);
@@ -424,8 +467,9 @@ async function install() {
       "",
       `Sign-in codes are sent from ${from}: onboard its domain to Cloudflare Email Service.`,
       "gRPC: turn on Network → gRPC for the zone in the Cloudflare dashboard to use otel-grpc.",
-      "Turn on GitHub or Google later: loglane auth github | loglane auth google",
-      "Later updates: git pull && loglane deploy",
+      `Run these in ${root}:`,
+      "Turn on GitHub or Google later: bun run loglane auth github | bun run loglane auth google",
+      "Update: git pull && bun install && bun run loglane deploy",
     ].join("\n"),
     "Done",
   );
@@ -467,10 +511,13 @@ async function promptProvider(provider: Provider, config: Pick<LoglaneConfig, "a
   return { clientId, clientSecret };
 }
 
-async function deploy(onlyFlag: string | undefined) {
-  p.intro("Loglane deploy");
+async function deploy(onlyFlag: string | undefined, installId: string | undefined) {
   const root = findRepoRoot(process.cwd()) ?? bail("Run loglane deploy from your Loglane checkout.");
   const config = loadConfig(root) ?? bail("No loglane.config.json. Run loglane install first.");
+  if (installId && config.installId !== installId) {
+    config.installId = installId;
+    saveConfig(root, config);
+  }
   const only = onlyFlag !== undefined ? (onlyFlag.split(",").filter(Boolean) as AppName[]) : undefined;
   if (only?.some((a) => !APP_NAMES.includes(a))) bail(`--only takes ${APP_NAMES.join(", ")}`);
   if (!config.retentionContainer && !dockerProblem()) {
@@ -481,7 +528,7 @@ async function deploy(onlyFlag: string | undefined) {
     }
   }
   const wrangler = new Wrangler(root, config.accountId);
-  if (!only || only.includes("api")) await ensureSnapshotsBucket(wrangler);
+  if (!only || only.includes("api") || only.includes("ingest")) await ensureBuckets(wrangler);
   // Installs made before workspaces: the DO index and the alerts queue, and the stream's schema.
   const { doIndex } = await ensureWorkspaceResources(wrangler);
   if (config.doIndexId !== doIndex) {
@@ -534,21 +581,21 @@ async function guarded(fn: () => Promise<void>): Promise<void> {
   }
 }
 
-const RUN_FROM = `Run it from a clone of ${REPO_URL}; \`install\` offers to clone one.`;
+const RUN_FROM = "Outside a Loglane checkout, it downloads one into ./loglane first.";
 
 export const selfHostCommands: Command[] = [
   {
     name: "install",
     description: "Provision Cloudflare resources and deploy Loglane (interactive)",
-    examples: ["loglane install", RUN_FROM],
-    execute: () => guarded(install),
+    examples: ["bunx loglane install", RUN_FROM],
+    execute: () => guarded(() => (findRepoRoot(process.cwd()) ? counted("install", install) : installFromAnywhere())),
   },
   {
     name: "deploy",
     description: "Regenerate wrangler configs from loglane.config.json and deploy",
     options: [{ flag: "--only <apps>", description: "Comma-separated: workspace-objects, user-objects, alert-objects, api, ingest, web (default all, in that order)" }],
     examples: ["loglane deploy", "loglane deploy --only api,web", "git pull && loglane deploy"],
-    execute: (_ctx, args) => guarded(() => deploy(typeof args.flags.only === "string" ? args.flags.only : undefined)),
+    execute: (_ctx, args) => guarded(() => counted("deploy", (installId) => deploy(typeof args.flags.only === "string" ? args.flags.only : undefined, installId))),
   },
   ...PROVIDER_LIST.map(
     (provider): Command => ({

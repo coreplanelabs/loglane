@@ -31,6 +31,7 @@ The api and ingest workers reach the objects with Durable Object bindings to the
 | Which workspace holds each public link: dashboard shares, snapshots, heartbeat ping URLs | The **DO index** D1 database (`loglane-do-index`). A public link carries no workspace, so the worker that answers it looks the token up here, then asks that workspace's object |
 | Events | The lake (Iceberg in R2) and Analytics Engine, each event marked with its workspace id. See [Storage and retention](/concepts/storage) |
 | Snapshot results | The `loglane-snapshots` R2 bucket |
+| Source maps of browser apps, without their source code | The `loglane-source-maps` R2 bucket |
 | Settings that ingest reads on every request, and caches | KV (`loglane`) |
 
 Every query names its workspace first, in the lake and in Analytics Engine, so one workspace never reads another's events. Each object row records who created it and who last changed it.

@@ -1,9 +1,12 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["tsconfig.base.json", "bin/*", "bin/.*"],
+  "cacheMaxSize": "100MB",
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".output/**", "vue/**"] },
     "typecheck": { "dependsOn": ["^build"] },
-    "test": {},
+    "@loglane/api#typecheck": { "dependsOn": ["^build"], "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/cli/package.json"] },
+    "test": { "cache": false },
     "dev": { "cache": false, "persistent": true },
     "deploy": { "dependsOn": ["build"], "cache": false }
   }

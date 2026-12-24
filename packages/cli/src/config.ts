@@ -22,6 +22,7 @@ export const NAMES = {
   bucket: `${PREFIX}-telemetry`,
   // Shared query results. Apart from the telemetry bucket, so retention never touches them.
   snapshotsBucket: `${PREFIX}-snapshots`,
+  sourceMapsBucket: `${PREFIX}-source-maps`,
   stream: `${PREFIX}_telemetry_stream`,
   sink: `${PREFIX}_telemetry_sink`,
   pipeline: `${PREFIX}_telemetry`,
@@ -57,12 +58,17 @@ export interface LoglaneConfig {
   /** The sender of sign-in codes (noreply@<domain> when unset). Its domain must be onboarded to Email Service. */
   authEmailFrom?: string;
   /** Loglane Cloud only: the Polylane worker on this same account that takes a reduced copy of each internal event.
-   * Unset, as on every self-hosted install, nothing leaves the deployment. */
+   * Unset, as on every self-hosted install, no event leaves the deployment. */
   polylaneEventsService?: string;
   /** Sends the deployment's own traces and logs to OpenTelemetry destinations made in the Cloudflare dashboard
    * (Observability → Destinations), by name. `sampleRate` is the share of requests traced, 0 to 1 (all by default). Unset, logs stay in Cloudflare
    * and nothing is traced. */
   openTelemetry?: { tracesDestination: string; logsDestination: string; sampleRate?: number };
+  /** A random id, so that a deployment is counted once (install-report.ts). Not made when reports are off. */
+  installId?: string;
+  /** A Sentry DSN that takes the app's uncaught browser errors: this deployment's own, another Loglane's or Sentry's.
+   * Anyone who opens the app can read it. Unset, the app reports nothing. */
+  browserErrorsDsn?: string;
   /** Your terms of service and privacy policy, linked from the sign-in and sign-up pages. Unset, no links are shown. */
   legal?: { termsUrl: string; privacyUrl: string };
 }
@@ -84,6 +90,9 @@ const INDEX_MIGRATIONS_DIR = "../../packages/store/drizzle-index";
 const workspaceObjectsBinding = { name: "DurableWorkspace", class_name: "DurableWorkspace", script_name: NAMES.workspaceObjects };
 const userObjectsBinding = { name: "DurableUser", class_name: "DurableUser", script_name: NAMES.userObjects };
 const alertObjectsBinding = { name: "DurableAlert", class_name: "DurableAlert", script_name: NAMES.alertObjects };
+
+// The api stores source maps and ingest reads them.
+const sourceMapsBinding = { binding: "SOURCE_MAPS", bucket_name: NAMES.sourceMapsBucket };
 
 function doIndexBinding(config: LoglaneConfig, migrationsDir = INDEX_MIGRATIONS_DIR) {
   return { binding: "DO_INDEX", database_name: NAMES.doIndex, database_id: config.doIndexId, migrations_dir: migrationsDir };
@@ -137,7 +146,7 @@ export function apiWranglerConfig(config: LoglaneConfig) {
     observability: exportedObservability(config),
     d1_databases: [{ binding: "DB", database_name: NAMES.d1, database_id: config.d1Id, migrations_dir: MIGRATIONS_DIR }, doIndexBinding(config)],
     kv_namespaces: [{ binding: "KV", id: config.kvId }],
-    r2_buckets: [{ binding: "SNAPSHOTS", bucket_name: NAMES.snapshotsBucket }],
+    r2_buckets: [{ binding: "SNAPSHOTS", bucket_name: NAMES.snapshotsBucket }, sourceMapsBinding],
     version_metadata: { binding: "CF_VERSION_METADATA" },
     // Each workspace's alarm enqueues its alert tick; the api runs it. Every action is an internal event.
     queues: {
@@ -187,6 +196,7 @@ export function ingestWranglerConfig(config: LoglaneConfig) {
     // DO_INDEX: heartbeat pings find their workspace by token.
     d1_databases: [{ binding: "DB", database_name: NAMES.d1, database_id: config.d1Id, migrations_dir: MIGRATIONS_DIR }, doIndexBinding(config)],
     kv_namespaces: [{ binding: "KV", id: config.kvId }],
+    r2_buckets: [sourceMapsBinding],
     // Heartbeat pings go to the heartbeat's own DurableAlert.
     durable_objects: { bindings: [workspaceObjectsBinding, alertObjectsBinding] },
     pipelines: [{ binding: "TELEMETRY_PIPELINE", stream: config.streamId }],
@@ -220,6 +230,8 @@ export function webWranglerConfig(config: LoglaneConfig) {
     routes: [{ pattern: config.appHost, custom_domain: true }],
     assets: { directory: ".output/public", binding: "ASSETS" },
     services: [{ binding: "API", service: NAMES.api }],
+    // Nuxt reads it into runtimeConfig.public.browserErrorsDsn.
+    ...(config.browserErrorsDsn ? { vars: { NUXT_PUBLIC_BROWSER_ERRORS_DSN: config.browserErrorsDsn } } : {}),
   };
 }
 

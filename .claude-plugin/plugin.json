@@ -1,11 +1,23 @@
 {
   "name": "loglane",
   "displayName": "Loglane",
-  "version": "0.1.0",
+  "version": "1.3.0",
   "description": "Investigate production and instrument projects with Loglane, the OpenTelemetry and events platform on your own Cloudflare account: the MCP server, the API, the query model and the loglane CLI",
-  "author": { "name": "Coreplane Labs" },
+  "author": {
+    "name": "Coreplane Labs"
+  },
   "homepage": "https://loglane.dev",
   "repository": "https://github.com/coreplanelabs/loglane",
-  "license": "PolyForm-Noncommercial-1.0.0",
-  "keywords": ["loglane", "observability", "opentelemetry", "logs", "traces", "metrics", "cloudflare", "mcp", "cli"]
+  "license": "MIT",
+  "keywords": [
+    "loglane",
+    "observability",
+    "opentelemetry",
+    "logs",
+    "traces",
+    "metrics",
+    "cloudflare",
+    "mcp",
+    "cli"
+  ]
 }

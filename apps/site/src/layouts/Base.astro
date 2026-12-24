@@ -5,13 +5,28 @@ import PolylaneLogo from "../components/PolylaneLogo.astro";
 import SetupWith from "../components/SetupWith.astro";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
 import Wordmark from "../components/Wordmark.astro";
-import { CLOUD_URL, DOCS_URL, docs, GITHUB_URL, POLYLANE_URL, PRIVACY_URL, TERMS_URL, TRUST_CENTER_URL } from "../site";
+import { CLOUD_URL, DISCORD_URL, DOCS_URL, docs, GITHUB_URL, POLYLANE_URL, PRIVACY_URL, TERMS_URL, TRUST_CENTER_URL } from "../site";
 
 const {
   title = "Loglane: open-source, OpenTelemetry-native observability",
   description = "Observability built for agents: logs, traces and metrics your coding agent can query over MCP, built on Cloudflare. Self-host it, or let us run it.",
+  image = { src: "/og/home.png", alt: "Loglane: observability built for agents, over a latency heatmap with the slow requests boxed" },
   active,
-} = Astro.props as { title?: string; description?: string; active?: string };
+} = Astro.props as { title?: string; description?: string; image?: { src: string; alt: string }; active?: string };
+
+// Social sites need whole URLs.
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const imageUrl = new URL(image.src, Astro.site).href;
+
+// Tells search engines and logo directories which image is the logo, so they don't take the social card.
+const organization = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Loglane",
+  url: new URL("/", Astro.site).href,
+  logo: new URL("/icon-512.png", Astro.site).href,
+  sameAs: [GITHUB_URL],
+};
 
 const nav = [
   { key: "product", label: "Product", href: "/#product" },
@@ -87,9 +102,22 @@ const columns: { title: string; links: FooterLink[] }[] = [
     </script>
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Loglane" />
+    <meta property="og:url" content={pageUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={image.alt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    {Astro.url.pathname === "/" && <script is:inline type="application/ld+json" set:html={JSON.stringify(organization)} />}
     <link rel="preload" href="/fonts/instrument-sans-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body class="flex min-h-dvh flex-col bg-canvas">
@@ -97,14 +125,17 @@ const columns: { title: string; links: FooterLink[] }[] = [
       <div class="sheet tick-b flex h-14 items-center gap-4 px-4 sm:px-8">
         <div class="flex min-w-0 items-center gap-3">
           <a href="/" aria-label="Loglane home"><Wordmark /></a>
-          <span class="hidden h-5 w-px bg-line-strong sm:block"></span>
-          <a href={POLYLANE_URL} target="_blank" rel="noopener" class="hidden items-center gap-1.5 text-xs text-dimmed transition-colors hover:text-highlighted sm:inline-flex">by <PolylaneLogo class="h-3.5 w-auto text-highlighted" /></a>
+          <span class="hidden h-5 w-px bg-line-strong sm:block md:max-[51rem]:hidden"></span>
+          <a href={POLYLANE_URL} target="_blank" rel="noopener" class="hidden items-center gap-1.5 text-xs text-dimmed transition-colors hover:text-highlighted sm:inline-flex md:max-[51rem]:hidden">by <PolylaneLogo class="h-3.5 w-auto text-highlighted" /></a>
         </div>
         <div class="ml-auto flex items-center gap-2">
           {nav.map((item) => (
             <a href={item.href} class:list={["hidden px-2 text-sm transition-colors hover:text-highlighted md:block", active === item.key ? "text-highlighted" : "text-muted"]} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>
           ))}
-          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label="Star Loglane on GitHub" class="ml-1 inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-sm font-medium whitespace-nowrap text-highlighted transition-colors hover:bg-elevated">
+          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Join us on Discord" title="Discord" class="inline-flex size-8 shrink-0 items-center justify-center text-muted transition-colors hover:text-highlighted max-[22rem]:hidden">
+            <Icon name="discord" class="size-4.5" />
+          </a>
+          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label="Star Loglane on GitHub" class="inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-sm font-medium whitespace-nowrap text-highlighted transition-colors hover:bg-elevated">
             <Icon name="github" class="size-4" />Star<span class="-ml-0.5 hidden xl:inline">on GitHub</span>
           </a>
           <SetupWith class="hidden lg:block" />
@@ -118,7 +149,7 @@ const columns: { title: string; links: FooterLink[] }[] = [
     </main>
 
     <footer class="band">
-      <div class="sheet tick-t grid gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1fr_1.6fr]">
+      <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-14 sm:px-8 md:grid-cols-[1fr_1.6fr]">
         <div class="flex flex-col items-start gap-4">
           <Wordmark />
           <a href={POLYLANE_URL} target="_blank" rel="noopener" class="inline-flex items-center gap-2 text-sm text-dimmed transition-colors hover:text-highlighted">By <PolylaneLogo class="h-4 w-auto text-highlighted" /></a>

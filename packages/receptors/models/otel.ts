@@ -6,7 +6,7 @@ export interface OtelIngestData {
   workspaceId: string;
   tokenId: string;
   events: Entry[];
-  source: "otel/traces" | "otel/logs" | "otel/metrics";
+  source: "otel/traces" | "otel/logs" | "otel/metrics" | "sentry";
 }
 
 export interface Scope {

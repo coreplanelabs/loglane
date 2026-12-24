@@ -7,6 +7,9 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
+  // Set per deployment by NUXT_PUBLIC_BROWSER_ERRORS_DSN. Empty, the app reports no errors.
+  runtimeConfig: { public: { browserErrorsDsn: "" } },
+
   app: {
     head: {
       htmlAttrs: { lang: "en" },

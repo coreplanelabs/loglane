@@ -2,28 +2,43 @@
 
 ## Set up
 
-You need [bun](https://bun.sh).
+[Hermit](https://cashapp.github.io/hermit/) pins bun, Node, [Task](https://taskfile.dev), uv and cosign in `bin/`, and downloads them the first time you use them. CI uses the same versions.
 
 ```sh
-bun install
+source bin/activate-hermit
+task init                                    # installs the dependencies
 cd apps/api && bun run migrate && cd ../..   # once, and after a schema change
 bun run dev                                  # every worker and the app
 ```
 
 Open `http://localhost:3000` and sign up with an email and password. No email is sent locally: the verification code is printed in the api worker's output.
 
-Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://docs.loglane.dev/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
+Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://loglane.dev/docs/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
+
+## Report a bug or ask for a feature
+
+Search the [issues](https://github.com/coreplanelabs/loglane/issues) first, then open a new one. Report a vulnerability [privately](SECURITY.md) instead.
 
 ## Before you open a pull request
 
-CI runs these on every pull request:
+A new feature comes with tests, and a bug fix comes with a test that fails without it. Tests sit next to the code as `*.test.ts`. For parsers and other code that takes input from outside, prefer a property test with [Hegel](https://github.com/hegeldev/hegel).
+
+`task do` runs what CI runs on every pull request:
 
 ```sh
-bun run lint        # `bun run format` fixes formatting
-bun run typecheck
-bun run test
-bun run build
+task lint           # `task format` fixes formatting
+task typecheck
+task test           # CI runs `task test:coverage`, the same tests with a coverage table
+task build
 ```
+
+Each task calls the bun script of the same name, so `bun run lint` works too. `task lake-ops:test` runs the retention container's Python tests without Docker.
+
+Give the pull request a [conventional commit](https://www.conventionalcommits.org) title, such as `fix(ingest): accept empty batches`. Pull requests are squashed, and the titles become the changelog.
+
+## Releases
+
+Each merge to `main` updates a release pull request with the next version and changelog. Merging that pull request tags the version, publishes the GitHub release with signed copies of the packages ([how to verify them](SECURITY.md#verify-a-release)) and publishes the CLI to npm as [`loglane`](https://www.npmjs.com/package/loglane) and, with the same contents, [`@coreplane/loglane`](https://www.npmjs.com/package/@coreplane/loglane).
 
 ## Where things are
 
@@ -33,7 +48,7 @@ bun run build
 | `apps/api`                    | API worker: query engine, auth, workspaces, alerts, issues, MCP, retention                 |
 | `apps/durable-object-proxies` | The workers that host the Durable Objects: `workspace`, `user` and `alert`                 |
 | `apps/web`                    | The app (Nuxt)                                                                             |
-| `apps/docs`                   | [docs.loglane.dev](https://docs.loglane.dev)                                               |
+| `apps/docs`                   | [loglane.dev/docs](https://loglane.dev/docs)                                               |
 | `apps/site`                   | [loglane.dev](https://loglane.dev)                                                         |
 | `packages/telemetry`          | Event model, query types, and redaction of credential-looking attributes                   |
 | `packages/otel`               | OTLP protobuf bindings and the OTLP to event processors                                    |

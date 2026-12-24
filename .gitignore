@@ -1,4 +1,5 @@
 node_modules
+.hermit
 .turbo
 dist
 .output
@@ -7,6 +8,7 @@ dist
 .dev.vars
 .env
 *.log
+coverage
 .DS_Store
 loglane.config.json
 apps/*/wrangler.generated.jsonc
@@ -18,3 +20,9 @@ apps/durable-object-proxies/*/wrangler.remote.jsonc
 
 # Cloudflare credentials for a dev account
 .env.*
+
+# Copied from the root when the CLI is packed for npm
+packages/cli/LICENSE
+
+# Failing examples saved by property tests
+.hegel

@@ -38,15 +38,15 @@ const getDeviceType = (ua: string): string => {
 const getBrowser = (ua: string) => {
   const patterns = [
     // Development Environments & Runtimes
-    { name: "Node.js", pattern: /node\/v?([\d.]+)/ },
-    { name: "Node.js", pattern: /nodejs\/([\d.]+)/ },
-    { name: "Deno", pattern: /deno\/([\d.]+)/ },
-    { name: "Bun", pattern: /bun\/([\d.]+)/ },
-    { name: "Python", pattern: /python\/([\d.]+)/ },
-    { name: "Ruby", pattern: /ruby\/([\d.]+)/ },
-    { name: "PHP", pattern: /php\/([\d.]+)/ },
-    { name: "Java", pattern: /java\/([\d.]+)/ },
-    { name: "Go", pattern: /go\/([\d.]+)/ },
+    { name: "Node.js", pattern: /\bnode\/v?([\d.]+)/i },
+    { name: "Node.js", pattern: /\bnodejs\/([\d.]+)/i },
+    { name: "Deno", pattern: /\bdeno\/([\d.]+)/i },
+    { name: "Bun", pattern: /\bbun\/([\d.]+)/i },
+    { name: "Python", pattern: /\bpython\/([\d.]+)/i },
+    { name: "Ruby", pattern: /\bruby\/([\d.]+)/i },
+    { name: "PHP", pattern: /\bphp\/([\d.]+)/i },
+    { name: "Java", pattern: /\bjava\/([\d.]+)/i },
+    { name: "Go", pattern: /\bgo(?:-http-client)?\/([\d.]+)/i },
 
     // Cloud Platforms & Workers
     { name: "AWS Lambda", pattern: /aws-sdk|lambda/i },
@@ -62,23 +62,24 @@ const getBrowser = (ua: string) => {
     { name: "Spring", pattern: /spring/i },
 
     // API Development Tools
-    { name: "Insomnia", pattern: /insomnia\/([\d.]+)/ },
-    { name: "Postman", pattern: /postman(\/|runtime\/)([\d.]+)?/ },
-    { name: "cURL", pattern: /curl\/([\d.]+)/ },
-    { name: "Wget", pattern: /wget\/([\d.]+)/ },
+    { name: "Insomnia", pattern: /\binsomnia\/([\d.]+)/i },
+    { name: "Postman", pattern: /\bpostman(?:runtime)?\/([\d.]+)/i },
+    { name: "cURL", pattern: /\bcurl\/([\d.]+)/i },
+    { name: "Wget", pattern: /\bwget\/([\d.]+)/i },
 
     // HTTP Libraries
-    { name: "Axios", pattern: /axios\/([\d.]+)/ },
-    { name: "Fetch", pattern: /fetch\/([\d.]+)/ },
-    { name: "OkHttp", pattern: /okhttp\/([\d.]+)/ },
-    { name: "Got", pattern: /got\/([\d.]+)/ },
+    { name: "Axios", pattern: /\baxios\/([\d.]+)/i },
+    { name: "Fetch", pattern: /\bfetch\/([\d.]+)/i },
+    { name: "OkHttp", pattern: /\bokhttp\/([\d.]+)/i },
+    { name: "Got", pattern: /\bgot\/([\d.]+)/i },
 
     // Traditional Browsers
-    { name: "Edge", pattern: /Edg\/([\d.]+)/ },
-    { name: "Chrome", pattern: /Chrome\/([\d.]+)/ },
-    { name: "Firefox", pattern: /Firefox\/([\d.]+)/ },
-    { name: "Safari", pattern: /Version\/([\d.]+).*Safari/ },
+    // Edge and Opera also name Chrome, and Chrome also names Safari.
+    { name: "Edge", pattern: /Edg(?:A|iOS)?\/([\d.]+)/ },
     { name: "Opera", pattern: /(?:Opera|OPR)\/([\d.]+)/ },
+    { name: "Chrome", pattern: /(?:Chrome|CriOS)\/([\d.]+)/ },
+    { name: "Firefox", pattern: /(?:Firefox|FxiOS)\/([\d.]+)/ },
+    { name: "Safari", pattern: /Version\/([\d.]+).*Safari/ },
   ];
 
   for (const item of patterns) {
@@ -86,7 +87,7 @@ const getBrowser = (ua: string) => {
     if (match) {
       return {
         name: item.name,
-        version: match[1] || match[2] || "",
+        version: match[1] || "",
       };
     }
   }
@@ -115,15 +116,16 @@ const getOS = (ua: string) => {
     { name: "CircleCI", pattern: /circleci/i },
 
     // Traditional Operating Systems
-    { name: "iOS", pattern: /iPhone OS ([\d_]+)/ },
+    { name: "iOS", pattern: /(?:iPhone|CPU) OS ([\d_]+)/ },
     { name: "Android", pattern: /Android ([\d.]+)/ },
     { name: "Mac OS", pattern: /Mac OS X ([\d._]+)/ },
     { name: "Windows", pattern: /Windows NT ([\d.]+)/ },
-    { name: "Linux", pattern: /Linux/ },
+    // A distribution also names Linux.
     { name: "Ubuntu", pattern: /Ubuntu/i },
     { name: "Debian", pattern: /Debian/i },
     { name: "CentOS", pattern: /CentOS/i },
     { name: "Red Hat", pattern: /Red Hat/i },
+    { name: "Linux", pattern: /Linux/ },
   ];
 
   for (const os of patterns) {

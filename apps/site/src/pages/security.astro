@@ -13,10 +13,10 @@ const P = "mt-4 text-base leading-relaxed text-muted";
 const before = [page.signIn];
 const after = [page.stored, page.agents];
 ---
-<Base title="Security · Loglane" description={page.hero.body} active="security">
+<Base title="Security · Loglane" description={page.hero.body} image={{ src: "/og/security.png", alt: "Security at Loglane" }} active="security">
   <section>
     <div class="sheet px-4 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-14">
-      <h1 class="max-w-4xl text-5xl leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">{page.hero.heading}</h1>
+      <h1 class="max-w-4xl text-[clamp(1.5rem,9.2vw,3rem)] leading-[1.02] font-normal tracking-[-0.04em] text-balance text-highlighted sm:text-6xl">{page.hero.heading}</h1>
       <p class="mt-5 max-w-xl text-base leading-relaxed text-muted">{page.hero.body}</p>
       <div class="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
         <a href={TRUST_CENTER_URL} target="_blank" rel="noopener" class="inline-flex h-11 items-center gap-1.5 bg-highlighted px-6 text-sm font-medium text-canvas transition-opacity hover:opacity-85">View the trust center<Icon name="arrow-up-right" class="size-3.5" /></a>
@@ -46,7 +46,7 @@ const after = [page.stored, page.agents];
   </section>
 
   <section class="band">
-    <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+    <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
       <div>
         <h2 class={H2}>{page.where.heading}</h2>
         <p class={P}>{page.where.body}</p>
@@ -64,7 +64,7 @@ const after = [page.stored, page.agents];
 
   {before.map((section) => (
     <section class="band">
-      <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <h2 class={H2}>{section.heading}</h2>
           <p class={P}>{section.body}</p>
@@ -116,7 +116,7 @@ const after = [page.stored, page.agents];
 
   {after.map((section) => (
     <section class="band">
-      <div class="sheet tick-t grid gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
+      <div class="sheet tick-t grid grid-cols-1 gap-10 px-4 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <h2 class={H2}>{section.heading}</h2>
           <p class={P}>{section.body}</p>

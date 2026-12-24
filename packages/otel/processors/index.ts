@@ -15,6 +15,7 @@ import type { Rejected } from "./shared";
 import { spansToEntries } from "./traces";
 
 export type OtelKind = "traces" | "logs" | "metrics";
+export { logRecordsToEntries, spansToEntries };
 export type { Rejected };
 
 // `rejected` counts the spans, data points or log records left out because they are too large or malformed.

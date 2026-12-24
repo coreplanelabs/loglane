@@ -6,7 +6,7 @@ description: Use the loglane CLI to query telemetry and manage a Loglane deploym
 
 # The loglane CLI
 
-The CLI talks to one Loglane deployment's REST API with an API key. It lives in the Loglane repository: run it as `bun run loglane …` from a checkout, or as `loglane` where it is installed.
+The CLI talks to one Loglane deployment's REST API with an API key. Install it with `bun install -g loglane` or `npm install -g loglane`, then run `loglane …`. In a checkout of the Loglane repository, `bun run loglane …` runs that checkout's version.
 
 Always check the installed version's surface: `loglane --help`, `loglane <command> --help`. Every command has examples there.
 
@@ -56,7 +56,7 @@ loglane datasets list
 loglane api GET '/api/v1/settings/{workspaceId}'   # any route of the API; {workspaceId} is filled in
 ```
 
-Commands: `login`, `logout`, `whoami`, `status`, `workspaces`; `query`, `events`, `search`, `traces`, `keys`, `values`; `services`, `service-map`, `metrics`; `queries`, `dashboards` (with `widgets` and `share`), `markers`; `alerts` (`rules`, `incidents`, `destinations`, `heartbeats`), `issues`; `datasets` (with `rules`), `ingest send`, `tokens` (ingest tokens), `settings`, `health`, `api <method> <path>`. Self-hosting: `install`, `deploy`, `auth github`, `auth google`.
+Commands: `login`, `logout`, `whoami`, `status`, `workspaces`; `query`, `events`, `search`, `traces`, `keys`, `values`; `services`, `service-map`, `metrics`; `queries`, `dashboards` (with `widgets` and `share`), `markers`; `alerts` (`rules`, `incidents`, `destinations`, `heartbeats`), `issues`; `datasets` (with `rules`), `ingest send`, `source-maps upload <dir>` (after a browser build, before its deploy), `tokens` (ingest tokens), `settings`, `health`, `api <method> <path>`. Self-hosting: `install`, `deploy`, `auth github`, `auth google`.
 
 Ask the user before running a command that creates, changes or deletes something (markers, rules, dashboards, datasets, tokens), and before `deploy`.
 
@@ -75,4 +75,4 @@ In GitHub Actions, GitLab CI, CircleCI, Buildkite and Vercel the marker gets the
 
 ## Self-hosting
 
-`loglane install` sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `loglane deploy` ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.
+`bunx loglane install` downloads Loglane into `./loglane` and sets up a deployment on the user's Cloudflare account (D1, KV, an R2 bucket with Basin Catalog, Basin Pipelines, three workers) and `bun run loglane deploy` in that folder ships a new version (`--only api,web` limits it). Both change a real account: run them only when the user asks, and let them answer the installer's prompts.

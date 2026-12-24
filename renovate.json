@@ -1,0 +1,67 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices", ":ignoreUnstable", ":semanticCommits", ":semanticCommitTypeAll(chore)"],
+  "semanticCommitScope": "deps",
+  "rangeStrategy": "pin",
+  "rebaseWhen": "conflicted",
+  "prCreation": "status-success",
+  "schedule": ["before 6am"],
+  "packageRules": [
+    {
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Nuxt pins an exact @nuxt/nitro-server version, so they move together.",
+      "groupName": "nuxt",
+      "matchDatasources": ["npm"],
+      "matchPackageNames": ["nuxt", "@nuxt/nitro-server", "@nuxt/image"]
+    },
+    {
+      "description": "Major updates wait for approval in the Dependency Dashboard.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "One pull request a day carries every minor and patch npm update, so main deploys once for the batch.",
+      "groupName": "npm minor and patch",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"]
+    },
+    {
+      "description": "The container's packages are locked for Python 3.12, so its image stays on 3.12.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/library/python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
+    {
+      "description": "Only a deploy builds the container and runs its tests, so a person merges its package updates.",
+      "groupName": "container packages",
+      "matchManagers": ["pip-compile"],
+      "automerge": false
+    },
+    {
+      "description": "Hermit and packageManager in package.json name the same bun version, so they move together.",
+      "groupName": "bun",
+      "matchPackageNames": ["bun"]
+    }
+  ],
+  "pip_requirements": {
+    "enabled": false
+  },
+  "pip-compile": {
+    "managerFilePatterns": ["/^apps/api/container/requirements(-test)?\\.txt$/"]
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true
+  },
+  "prConcurrentLimit": 20,
+  "prHourlyLimit": 60,
+  "vulnerabilityAlerts": {
+    "labels": ["security"],
+    "schedule": ["before 8am"],
+    "prConcurrentLimit": 30
+  }
+}

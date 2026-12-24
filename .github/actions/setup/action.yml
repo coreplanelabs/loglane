@@ -1,0 +1,28 @@
+name: "Set up"
+description: "Activate Hermit, install the dependencies and restore Turborepo's cache"
+inputs:
+  cache-name:
+    description: "Names this job's Turborepo cache. Each job has its own, because each one runs different tasks."
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/activate-hermit
+      with:
+        cache: "true"
+    # A run reads the caches of its own branch and of main. Nothing can read a merge queue run's cache afterwards, because its
+    # branch is deleted, so the queue only restores. A pull request, forks included, can't write to the cache main reads.
+    - if: github.event_name != 'merge_group'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-
+    - if: github.event_name == 'merge_group'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-${{ github.sha }}
+        restore-keys: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-
+    - shell: bash
+      run: task ci:install

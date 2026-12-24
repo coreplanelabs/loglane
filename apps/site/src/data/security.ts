@@ -29,8 +29,8 @@ export interface CredentialRow {
 
 export const SECURITY_PAGE = {
   hero: {
-    heading: "Your telemetry, locked down by default",
-    body: "What Loglane stores, who can read it, and where it lives. No fine print: every control here is in code you can read.",
+    heading: "Security at Loglane",
+    body: "What Loglane stores, who can read it, and where it lives. Loglane is open source, so you can check all of it in the code.",
   },
 
   where: {
@@ -39,7 +39,7 @@ export const SECURITY_PAGE = {
     rows: [
       {
         title: "Self-hosted",
-        body: "Everything runs in your Cloudflare account: events in an R2 bucket you own and in Analytics Engine, accounts and keys in D1, each workspace's dashboards, alerts and settings in its own Durable Object. Nothing is sent to Polylane or anyone else.",
+        body: "Everything runs in your Cloudflare account: events in an R2 bucket you own and in Analytics Engine, accounts and keys in D1, each workspace's dashboards, alerts and settings in its own Durable Object. None of it is sent to Polylane or anyone else.",
       },
       {
         title: "Loglane Cloud",
@@ -126,7 +126,7 @@ export const SECURITY_PAGE = {
   faqs: [
     {
       q: "Does self-hosted Loglane send anything to Polylane?",
-      a: "No. Self-hosted Loglane runs entirely in your Cloudflare account, and your events, rules and keys stay there.",
+      a: "Only an anonymous install count. When you install or deploy, the installer sends a random id, the command, whether it finished and Loglane's version. Set LOGLANE_TELEMETRY=0 to turn it off. Your events, rules and keys stay in your Cloudflare account.",
     },
     {
       q: "Is Loglane SOC 2 compliant?",

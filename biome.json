@@ -10,6 +10,8 @@
       "!packages/otel/generated",
       "!packages/store/drizzle",
       "!packages/logos/vue",
+      "!.claude-plugin/plugin.json",
+      "!CHANGELOG.md",
       "!**/wrangler.jsonc"
     ]
   },

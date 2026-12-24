@@ -41,6 +41,7 @@ export const GROUPS: Record<string, Group> = {
   datasets: { section: "Data", description: "Datasets and their ingest rules" },
   "datasets rules": { description: "A dataset's drop, sample, mask, remove and extract rules" },
   ingest: { section: "Data", description: "Send events with an ingest token" },
+  "source-maps": { section: "Data", description: "Source maps that make minified browser stack traces readable" },
   tokens: { section: "Data", description: "Ingest tokens (API keys are managed in the web app)" },
   settings: { section: "Data", description: "Workspace settings and endpoints" },
   health: { section: "Data", description: "Check that the deployment answers" },

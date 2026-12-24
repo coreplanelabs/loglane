@@ -32,6 +32,8 @@
   --ui-bg-raised: #FCFCFC;
   --ui-bg-hover: var(--ui-color-neutral-100);
   --ui-header-height: 44px;
+  /* The gap around the frame the page sits in (layouts/app.vue). */
+  --frame-inset: 8px;
 }
 
 /* A control shows that it is interactive with its hover state, not a hand cursor. Only a text link keeps the hand. */
