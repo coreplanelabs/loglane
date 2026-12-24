@@ -10,11 +10,13 @@ import { usePageTimeRange } from "~/composables/useGlobalTimeframe";
 import { type ApiError, getApiError } from "~/utils/api-types";
 import { docsUrl } from "~/utils/docs";
 import { withRouteRange } from "~/utils/global-timeframe";
-import { ArrowRightIcon, ChevronDownIcon, DownloadIcon, EraserIcon, FileCsvIcon, FileJsonIcon, RefreshCwIcon } from "~/utils/icons";
+import { DownloadIcon, EraserIcon, FileCsvIcon, FileJsonIcon, RefreshCwIcon } from "~/utils/icons";
 import { TABLE_GUTTER } from "~/utils/table-rows";
 import { DEFAULT_RANGE, defaultExplorerQuery, type TimeRange } from "~/utils/telemetry/query";
-import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, SQL_EXAMPLES, type SqlFileFormat, type SqlResult, sqlFile } from "~/utils/telemetry/sql";
+import { buildSqlRequest, routeSql, SQL_COLUMN_HINTS, type SqlFileFormat, type SqlResult, sqlFile } from "~/utils/telemetry/sql";
 import type { AttributeLookup } from "~/utils/telemetry/sql-editor";
+import QueryCatalogModal from "./QueryCatalogModal.vue";
+import SuggestedQueries from "./SuggestedQueries.vue";
 import TimeframePicker from "./TimeframePicker.vue";
 
 // The Explorer's SQL mode: an editor over a table of rows. As in the builder, the query that ran is in the URL and
@@ -70,14 +72,15 @@ function setRange(next: TimeRange) {
   void router.replace({ query: withRouteRange({ ...route.query, sql: draft.value.trim() || applied.value }, next) });
 }
 
-// Back to an empty editor and the examples. The browser's Back, or undo in the editor, brings the query back.
+// Back to an empty editor and the suggested queries. The browser's Back, or undo in the editor, brings the query back.
 function clear() {
   draft.value = "";
   const { sql, ...rest } = route.query;
   if (sql !== undefined) void router.push({ query: rest });
 }
 
-function runExample(sql: string) {
+const catalogOpen = ref(false);
+function runSuggestion(sql: string) {
   draft.value = sql;
   void run();
 }
@@ -131,19 +134,7 @@ defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } })
       <div class="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-(--ui-border) py-2" :class="TABLE_GUTTER.band">
         <div class="flex items-center gap-1">
           <Button size="sm" class="mr-1" :loading="loading" :disabled="!draft.trim()" @click="run">Run query</Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="ghost" size="sm">Examples<Icon :icon="ChevronDownIcon" /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" class="w-80">
-              <DropdownMenuItem v-for="example in SQL_EXAMPLES" :key="example.title" :text-value="example.title" @select="runExample(example.sql)">
-                <span class="flex min-w-0 flex-col">
-                  <span>{{ example.title }}</span>
-                  <span class="text-xs text-(--ui-text-muted)">{{ example.description }}</span>
-                </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <Button variant="ghost" size="sm" @click="catalogOpen = true">Suggested queries</Button>
           <UTooltip text="Clear the query">
             <Button variant="ghost" size="icon-sm" aria-label="Clear the query" :disabled="!draft && !applied" @click="clear"><Icon :icon="EraserIcon" /></Button>
           </UTooltip>
@@ -176,23 +167,9 @@ defineShortcuts({ meta_enter: { usingInput: true, handler: () => void run() } })
         <div v-else-if="loading || applied" class="flex flex-col gap-3 py-4" :class="TABLE_GUTTER.band">
           <USkeleton v-for="n in 6" :key="n" class="h-4 w-full" />
         </div>
-        <section v-else aria-labelledby="sql-examples" class="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
-          <h2 id="sql-examples" class="text-sm font-medium text-(--ui-text-highlighted)">Start with an example</h2>
-          <p class="mt-0.5 text-xs text-(--ui-text-muted)">Or write a SELECT over <code class="font-mono">events</code>: this workspace's events in the time range.</p>
-          <ul class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <li v-for="example in SQL_EXAMPLES" :key="example.title">
-              <button
-                type="button"
-                class="group flex h-full w-full flex-col gap-0.5 rounded-lg border border-(--ui-border) px-3.5 py-3 text-left transition-colors hover:border-(--ui-border-accented) focus-visible:border-(--ui-border-accented) focus-visible:outline-none"
-                @click="runExample(example.sql)"
-              >
-                <span class="flex items-center gap-1.5 text-sm font-medium text-(--ui-text-highlighted)">{{ example.title }}<Icon :icon="ArrowRightIcon" class="size-3.5 text-(--ui-text-muted) opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" /></span>
-                <span class="text-xs text-(--ui-text-muted)">{{ example.description }}</span>
-              </button>
-            </li>
-          </ul>
-        </section>
+        <SuggestedQueries v-else sql :range="range" @run-sql="runSuggestion" />
       </div>
     </section>
+    <QueryCatalogModal v-model:open="catalogOpen" sql :range="range" @run-sql="runSuggestion" />
   </div>
 </template>

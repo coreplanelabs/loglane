@@ -1,5 +1,6 @@
 import { rangeToRouteQuery } from "../dashboards";
 import { resolveTimeframe, type TimeRange } from "./query";
+import type { SuggestedQuery } from "./suggested-queries";
 
 // The Explorer's SQL mode: the API's `POST /telemetry/{workspaceId}/sql`, one SELECT over a table called `events`.
 // `mode=sql` opens it, `sql` holds the query that ran, and the time range is in the URL as on every other page.
@@ -65,11 +66,14 @@ export const SQL_COLUMN_HINTS = [
   "attr_num('cart.total')",
 ] as const;
 
-export type SqlExample = { title: string; description: string; sql: string };
+export type SqlSuggestion = Omit<SuggestedQuery, "query"> & { sql: string };
 
-export const SQL_EXAMPLES: readonly SqlExample[] = [
+// What only SQL can ask, next to the builder's suggested queries.
+export const SQL_SUGGESTIONS: SqlSuggestion[] = [
   {
-    title: "Events by service",
+    id: "sql-events",
+    sketch: "table",
+    title: "Events and errors",
     description: "How many events each service sent, and how many of them are errors.",
     sql: `SELECT service, COUNT(*) AS events, SUM(CASE WHEN isError THEN 1 ELSE 0 END) AS errors
 FROM events
@@ -77,6 +81,8 @@ GROUP BY service
 ORDER BY events DESC`,
   },
   {
+    id: "sql-slowest-spans",
+    sketch: "ranked",
     title: "Slowest span of each service",
     description: "One row per service, with the trace to open.",
     sql: `SELECT service, spanName, durationMs, traceId
@@ -86,6 +92,8 @@ QUALIFY row_number() OVER (PARTITION BY service ORDER BY durationMs DESC) = 1
 ORDER BY durationMs DESC`,
   },
   {
+    id: "sql-calls",
+    sketch: "table",
     title: "Which service calls which",
     description: "Joins each span to its parent and counts the calls that cross services.",
     sql: `SELECT parent.service AS caller, child.service AS callee, COUNT(*) AS calls
@@ -96,6 +104,8 @@ GROUP BY parent.service, child.service
 ORDER BY calls DESC`,
   },
   {
+    id: "sql-failed-traces",
+    sketch: "waterfall",
     title: "Traces with an error",
     description: "The traces where something failed, with the services they went through.",
     sql: `WITH failed AS (
