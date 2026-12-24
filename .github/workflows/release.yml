@@ -100,10 +100,14 @@ jobs:
       id-token: write # Sigstore exchanges it for a short-lived signing certificate, so there is no key to keep
       attestations: write # also lists the provenance on GitHub, for `gh attestation verify`
     steps:
+      # Only the pinned tools, from this run's commit: an older release's tag has no cosign.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: bin
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-package
-      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -114,7 +118,7 @@ jobs:
           TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
         run: |
           for file in *.tgz; do
-            cosign sign-blob --yes --bundle "$file.sigstore.json" "$file"
+            bin/cosign sign-blob --yes --bundle "$file.sigstore.json" "$file"
           done
           jq --compact-output . "$BUNDLE" > "loglane-${TAG#v}.intoto.jsonl"
           gh release upload "$TAG" *.tgz *.sigstore.json *.intoto.jsonl --clobber --repo "$GITHUB_REPOSITORY"
