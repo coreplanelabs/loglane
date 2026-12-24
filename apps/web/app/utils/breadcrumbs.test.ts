@@ -69,6 +69,10 @@ test("incidents are their own section, alert rules and heartbeats are settings",
     ["Settings", "/settings"],
     ["Heartbeats", null],
   ]);
+  expect(labels("/settings/status")).toEqual([
+    ["Settings", "/settings"],
+    ["Status", null],
+  ]);
   expect(labels("/alerts/incidents/inc_1", { "/alerts/incidents/inc_1": "Errors over 5%" })).toEqual([
     ["Incidents", "/alerts"],
     ["Errors over 5%", null],

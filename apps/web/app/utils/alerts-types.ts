@@ -289,7 +289,7 @@ export const endpointState = (endpoint: Pick<Endpoint, "enabled" | "status">) =>
 export const INCIDENT_SOURCE_META: Record<IncidentSource, { label: string; open: string; icon: string; path: (id: string) => string }> = {
   rule: { label: "Alert rule", open: "Open the rule", icon: "i-lucide-bell", path: (id) => `/settings/alert-rules/${id}` },
   heartbeat: { label: "Heartbeat", open: "Open heartbeats", icon: "i-lucide-heart-pulse", path: () => "/settings/heartbeats" },
-  endpoint: { label: "Endpoint", open: "Open the endpoint", icon: "i-lucide-radar", path: (id) => `/status?endpoint=${encodeURIComponent(id)}` },
+  endpoint: { label: "Endpoint", open: "Open the endpoint", icon: "i-lucide-radar", path: (id) => `/settings/status?endpoint=${encodeURIComponent(id)}` },
 };
 
 export function incidentStatusMeta(incident: Pick<Incident, "status" | "acknowledgedAt">): StatusMeta {

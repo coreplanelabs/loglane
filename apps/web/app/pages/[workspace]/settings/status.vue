@@ -253,7 +253,7 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       :can-next="!!neighbours.next"
       previous-label="Previous endpoint"
       next-label="Next endpoint"
-      :share-path="opened ? wp(`/status?endpoint=${opened.id}`) : null"
+      :share-path="opened ? wp(`/settings/status?endpoint=${opened.id}`) : null"
       :menu="menu"
       @previous="openId = neighbours.previous ?? openId"
       @next="openId = neighbours.next ?? openId"
