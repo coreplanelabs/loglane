@@ -10,6 +10,7 @@ import {
   layoutMap,
   type MapEdge,
   type MapNode,
+  mergeTraffic,
   metricExplorerQuery,
   serviceQuery,
 } from "./services-types";
@@ -117,4 +118,16 @@ describe("service map layout", () => {
     expect(focusGraph(nodes, edges, ["a", "f"], 1).edges.map((e) => e.id)).toEqual(["a->b", "e->f"]);
     expect(focusGraph(nodes, edges, ["a", "gone"], 1).nodes.map((n) => n.id)).toEqual(["a", "b"]);
   });
+});
+
+test("a small chart's traffic is added together, not sampled, so no error is lost", () => {
+  const point = (requests: number, errors: number) => ({ time: 0, requests, errors, p90: null });
+  const points = [point(1, 0), point(2, 1), point(3, 0), point(4, 0), point(5, 2)];
+  expect(mergeTraffic(points, 3)).toEqual([
+    { requests: 3, errors: 1 },
+    { requests: 7, errors: 0 },
+    { requests: 5, errors: 2 },
+  ]);
+  expect(mergeTraffic(points, 30)).toHaveLength(5);
+  expect(mergeTraffic([], 30)).toEqual([]);
 });
