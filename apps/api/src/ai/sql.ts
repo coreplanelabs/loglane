@@ -1,5 +1,5 @@
 import type { AlignedBuckets } from "@loglane/core/bucketing";
-import { AI_BLOBS, AI_DOUBLES, type AiBlob, type AiDouble } from "@loglane/receptors/processor/ai";
+import { AI_BLOBS, AI_DOUBLES, AI_FILTERS, type AiBlob, type AiDouble } from "@loglane/receptors/processor/ai";
 import type { Timeframe } from "@loglane/telemetry/query";
 import { waeBucketSql } from "../engine/buckets";
 import { writeTimeWindow } from "../engine/lake-sql";
@@ -11,7 +11,7 @@ import { quoteIdentifier, sqlNumber, sqlString, workspaceClause } from "../engin
 const blob = (name: AiBlob) => `blob${AI_BLOBS.indexOf(name) + 1}`;
 const double = (name: AiDouble) => `double${AI_DOUBLES.indexOf(name) + 1}`;
 
-export const AI_FILTERS = ["model", "provider", "agent", "user", "tool", "service", "environment", "dataset"] as const satisfies readonly AiBlob[];
+export { AI_FILTERS };
 export type AiFilters = Partial<Record<(typeof AI_FILTERS)[number], string>>;
 
 export interface AiScope {
@@ -165,7 +165,8 @@ export function activeSql(scope: AiScope, ids: readonly string[]): string {
 
 /**
  * Traces in which a model was called more than `calls` times: an agent that may go round in circles. These are the calls
- * that arrived, not weighted by a sampling rule or by Analytics Engine, which stand for calls of other traces.
+ * that arrived, not weighted by a sampling rule or by Analytics Engine, which stand for calls of other traces. Only those
+ * in the window and under the filters count, give or take the minute the window starts and ends in.
  */
 export function longTracesSql(scope: AiScope, calls: number): string {
   return `SELECT ${blob("traceId")} AS trace, argMax(${blob("conversation")}, if(${blob("conversation")} = '', 0.0, ${double("timestampMs")})) AS conversation, SUM(${double("traceCalls")}) AS calls\n${from(scope)}\nWHERE ${where(scope, [IS_MODEL, `${blob("traceId")} != ''`])}\nGROUP BY trace\nHAVING calls > ${calls}\nORDER BY calls DESC\nLIMIT 100\nFORMAT JSON`;

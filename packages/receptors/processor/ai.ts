@@ -172,6 +172,8 @@ export const AI_DOUBLES = [
 ] as const;
 export type AiBlob = (typeof AI_BLOBS)[number];
 export type AiDouble = (typeof AI_DOUBLES)[number];
+/** The columns a view can be narrowed by. Ingest keeps a run's calls apart by each of them, so add one here and nowhere else. */
+export const AI_FILTERS = ["model", "provider", "agent", "user", "tool", "service", "environment", "dataset"] as const satisfies readonly AiBlob[];
 /** What an absent time to first token is written as: Analytics Engine has no NULL. */
 export const AI_ABSENT = -1;
 

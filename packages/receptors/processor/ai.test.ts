@@ -222,12 +222,45 @@ describe("AI spans at ingest", () => {
     for (let i = 0; i < 200; i++) expect(callsOf(`t${i}`)).toBeLessThanOrEqual(1);
   });
 
-  test("a long run that sampling leaves out is still seen, and changes no total", async () => {
-    const size = 9_000;
-    // Every position that even spacing picks, for any share of the points: the runs stand between them.
+  // The positions among `size` spans that even spacing never picks, for any share of the points.
+  const unpicked = (size: number) => {
     const picked = new Set<number>();
     for (let kept = 1; kept <= AI_POINTS_PER_REQUEST; kept++) for (let i = 0; i < kept; i++) picked.add(Math.floor((i * size) / kept));
-    const free = Array.from({ length: size }, (_, i) => i).filter((i) => !picked.has(i));
+    return Array.from({ length: size }, (_, i) => i).filter((i) => !picked.has(i));
+  };
+
+  test("a run's calls are counted under their own model and in their own time", async () => {
+    const size = 9_000;
+    const early = new Set(unpicked(size).slice(0, 50));
+    const now = Date.now();
+    const before = now - 10 * 60_000;
+    const at = (time: number) => ({ _timestamp: time, _startTimeMs: time });
+    const others = (i: number) => span(`o${i}`, chat, { _traceId: `t${i}`, ...at(now) });
+    const callsWhere = (matches: (point: AnalyticsEngineDataPoint) => boolean) =>
+      points.filter((point) => blob(point, "traceId") === "run" && matches(point)).reduce((sum, point) => sum + double(point, "traceCalls"), 0);
+
+    // 50 earlier calls to one model, then one to another, in the same run.
+    const calls = Array.from({ length: size }, (_, i) => (early.has(i) ? span(`r${i}`, chat, { _traceId: "run", ...at(now) }) : others(i)));
+    await run([...calls, span("last", { ...chat, "gen_ai.request.model": "model-b" }, { _traceId: "run", ...at(now) })]);
+    expect(callsWhere((point) => blob(point, "model") === "model-b")).toBe(1);
+    expect(callsWhere((point) => blob(point, "model") === "gpt-6-luna")).toBeCloseTo(50, 6);
+
+    // The same, to one model, ten minutes apart. The first span is always picked.
+    points = [];
+    await run(
+      Array.from({ length: size }, (_, i) =>
+        i === 0 ? span("r0", chat, { _traceId: "run", ...at(now) }) : early.has(i) ? span(`r${i}`, chat, { _traceId: "run", ...at(before) }) : others(i),
+      ),
+    );
+    expect(callsWhere((point) => double(point, "timestampMs") > now - 60_000)).toBe(1);
+    expect(callsWhere((point) => double(point, "timestampMs") <= now - 60_000)).toBeCloseTo(50, 6);
+    expect(points.length).toBeLessThanOrEqual(AI_POINTS_PER_REQUEST);
+    expect(total("inputTokens")).toBeCloseTo(size * 1000, 3);
+  });
+
+  test("a long run that sampling leaves out is still seen, and changes no total", async () => {
+    const size = 9_000;
+    const free = unpicked(size);
     const runOf = new Map(free.slice(0, 102).map((position, i) => [position, i % 2 ? "loop-a" : "loop-b"]));
     const entries = Array.from({ length: size }, (_, i) => {
       const trace = runOf.get(i);

@@ -1,6 +1,6 @@
 import * as logger from "@loglane/core/logger";
 import { RUNAWAY_CALLS } from "@loglane/telemetry/ai";
-import { type AiEvent, toAiPoint } from "./ai";
+import { AI_FILTERS, type AiEvent, toAiPoint } from "./ai";
 import type { TelemetryLakeRow } from "./lake";
 
 // Workers Analytics Engine accepts 250 data points per invocation, and the receptor metrics write some.
@@ -195,35 +195,52 @@ interface AiPoint {
   traceCalls: number;
 }
 
-function callsByTrace(items: PendingAi[]): Map<string, PendingAi[]> {
-  const traces = new Map<string, PendingAi[]>();
+const MINUTE_MS = 60_000;
+
+function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
   for (const item of items) {
-    const { kind, traceId } = item.event.record;
-    if (kind !== "model") continue;
-    const calls = traces.get(traceId);
-    if (calls) calls.push(item);
-    else traces.set(traceId, [item]);
+    const name = key(item);
+    const group = groups.get(name);
+    if (group) group.push(item);
+    else groups.set(name, [item]);
   }
-  return traces;
+  return groups;
 }
 
+const isCall = ({ event }: PendingAi) => event.record.kind === "model";
+const traceOf = ({ event }: PendingAi) => event.record.traceId;
+// The calls of a run that no view tells apart: the same for every filter, and in the same minute.
+const partOf = ({ event }: PendingAi) =>
+  JSON.stringify([
+    event.record.traceId,
+    Math.floor(event.record.startMs / MINUTE_MS),
+    ...AI_FILTERS.map((name) => (name === "environment" ? event.environment : event.record[name])),
+  ]);
+
 /**
- * The points to write. Each carries its share of its trace's own model calls, which add up to the calls that arrived: a
- * weight cannot say, as it also stands for calls of other traces. A run that sampling leaves out is written once more, as
- * its last call with a weight of 0, so that it changes no total and a stuck agent is still seen.
+ * The points to write. Each carries its share of its run's own model calls, which add up to the calls that arrived: a
+ * weight cannot say, as it also stands for calls of other traces. A share is only of calls that every filter and window
+ * takes together with the point. A part of a run that sampling leaves out is written once more, as its last call with a
+ * weight of 0, so that it changes no total and a stuck agent is still seen. Past the points held for that, the longest
+ * runs first, a run reads shorter than it was, never longer.
  */
 function aiPoints(pending: PendingAi[], budget: number): AiPoint[] {
-  const runs = callsByTrace(pending);
-  const long = [...runs.values()].filter((calls) => calls.length > RUNAWAY_CALLS).length;
-  const held = pending.length <= budget ? 0 : Math.min(runs.size, Math.max(RUN_POINTS, long), Math.floor(budget / 2));
+  const calls = pending.filter(isCall);
+  const lengths = new Map([...groupBy(calls, traceOf)].map(([trace, own]) => [trace, own.length]));
+  const lengthOf = (part: PendingAi[]) => lengths.get(traceOf(part[0] as PendingAi)) ?? 0;
+  const parts = groupBy(calls, partOf);
+  const long = [...parts.values()].filter((part) => lengthOf(part) > RUNAWAY_CALLS).length;
+  const held = pending.length <= budget ? 0 : Math.min(parts.size, Math.max(RUN_POINTS, long), Math.floor(budget / 2));
   const sampled = sampleAi(pending, budget - held);
-  const written = callsByTrace(sampled.map((point) => point.pending));
+  const written = groupBy(sampled.map((point) => point.pending).filter(isCall), partOf);
   const points = sampled.map(({ pending: item, weight }): AiPoint => {
-    const { kind, traceId } = item.event.record;
-    return { pending: item, weight, traceCalls: kind === "model" ? (runs.get(traceId)?.length ?? 0) / (written.get(traceId)?.length ?? 1) : 0 };
+    if (!isCall(item)) return { pending: item, weight, traceCalls: 0 };
+    const part = partOf(item);
+    return { pending: item, weight, traceCalls: (parts.get(part)?.length ?? 0) / (written.get(part)?.length ?? 1) };
   });
-  const missing = [...runs].filter(([traceId]) => !written.has(traceId)).sort(([, a], [, b]) => b.length - a.length);
-  for (const [, calls] of missing.slice(0, held)) points.push({ pending: calls.at(-1) as PendingAi, weight: 0, traceCalls: calls.length });
+  const missing = [...parts].flatMap(([part, own]) => (written.has(part) ? [] : [own])).sort((a, b) => lengthOf(b) - lengthOf(a) || b.length - a.length);
+  for (const own of missing.slice(0, held)) points.push({ pending: own.at(-1) as PendingAi, weight: 0, traceCalls: own.length });
   return points;
 }
 
