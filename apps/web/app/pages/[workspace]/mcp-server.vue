@@ -10,6 +10,7 @@ import ViewTokenModal from "~/components/settings/ViewTokenModal.vue";
 import { useCreateToken } from "~/composables/tokens/useTokens";
 import { getApiError, type McpClient } from "~/utils/api-types";
 import { BotIcon, CopyIcon, KeyIcon, LinkIcon, PlugIcon, PlusIcon, RefreshCwIcon } from "~/utils/icons";
+import { READ_SCOPES } from "~/utils/workspaces";
 import { LIST_TABLE_UI } from "~/utils/table-rows";
 import { type SortingState, sortHeader } from "~/utils/table-sort";
 const wp = useWorkspacePath();
@@ -45,6 +46,8 @@ async function copyText(text: string, title: string) {
 const { createToken, loading: creating } = useCreateToken("api");
 const createOpen = ref(false);
 const keyName = ref("");
+// What the agent may change follows the key's scopes: read-only unless the person picks otherwise.
+const canWrite = ref(false);
 const created = ref<{ name: string; secret: string } | null>(null);
 const createdOpen = computed({
   get: () => created.value !== null,
@@ -54,13 +57,14 @@ const createdOpen = computed({
 });
 function openCreate() {
   keyName.value = "";
+  canWrite.value = false;
   createOpen.value = true;
 }
 async function submitCreate() {
   const value = keyName.value.trim();
   if (!value) return;
   try {
-    const result = await createToken(value);
+    const result = await createToken(value, canWrite.value ? undefined : READ_SCOPES);
     createOpen.value = false;
     created.value = { name: result.token.name, secret: result.secret };
   } catch (err) {
@@ -172,8 +176,8 @@ const columns: TableColumn<McpClient>[] = [
         </div>
         <p class="mt-3 text-sm text-(--ui-text-muted)">
           Agents find tools with <code class="font-mono text-xs text-(--ui-text)">searchTools</code> and run them with <code class="font-mono text-xs text-(--ui-text)">runTool</code>, or chain them in code with
-          <code class="font-mono text-xs text-(--ui-text)">runCode</code>, <code class="font-mono text-xs text-(--ui-text)">search</code> and <code class="font-mono text-xs text-(--ui-text)">execute</code>. Sessions are read-only
-          unless the agent sends <code class="font-mono text-xs text-(--ui-text)">x-loglane-allow-writes: true</code>.
+          <code class="font-mono text-xs text-(--ui-text)">runCode</code>, <code class="font-mono text-xs text-(--ui-text)">search</code> and <code class="font-mono text-xs text-(--ui-text)">execute</code>. An agent can change
+          what its API key's scopes allow; with a read-only key it changes nothing.
         </p>
       </Panel>
 
@@ -214,9 +218,32 @@ const columns: TableColumn<McpClient>[] = [
 
     <UModal v-model:open="createOpen" title="Create an API key" description="For one agent. It opens the Loglane API, the CLI and the MCP endpoint, but cannot manage API keys.">
       <template #body>
-        <form id="create-mcp-key" class="flex flex-col gap-1.5" @submit.prevent="submitCreate">
-          <label class="text-xs font-medium text-(--ui-text-muted)" for="mcp-key-name">Name</label>
-          <Input id="mcp-key-name" v-model="keyName" maxlength="128" autofocus placeholder="claude-code" />
+        <form id="create-mcp-key" class="flex flex-col gap-5" @submit.prevent="submitCreate">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-xs font-medium text-(--ui-text-muted)" for="mcp-key-name">Name</label>
+            <Input id="mcp-key-name" v-model="keyName" maxlength="128" autofocus placeholder="claude-code" />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <span class="text-xs font-medium text-(--ui-text-muted)">Access</span>
+            <div class="inline-flex w-fit rounded-md p-0.5 shadow-hairline" role="radiogroup" aria-label="Access">
+              <button
+                v-for="option in [
+                  { value: false, label: 'Read only' },
+                  { value: true, label: 'Everything you can do' },
+                ]"
+                :key="String(option.value)"
+                type="button"
+                role="radio"
+                :aria-checked="canWrite === option.value"
+                class="inline-flex h-7 items-center rounded px-3 text-sm transition-colors"
+                :class="canWrite === option.value ? 'bg-(--ui-bg-elevated) text-(--ui-text-highlighted)' : 'text-(--ui-text-muted) hover:text-(--ui-text)'"
+                @click="canWrite = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
+            <p class="text-xs text-(--ui-text-muted)">To pick exact scopes, create the key in <NuxtLink :to="wp('/settings/api-keys')" class="text-(--ui-text) underline underline-offset-2">Settings → API keys</NuxtLink>.</p>
+          </div>
         </form>
       </template>
       <template #footer>

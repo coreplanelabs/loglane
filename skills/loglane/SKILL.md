@@ -31,7 +31,7 @@ The MCP server is the REST API, whole. Five tools:
 - `search({ code })` runs code over the resolved OpenAPI document (`await codemode.spec()`).
 - `execute({ code })` runs code that calls any operation: `await codemode.request({ method, path, query, body })`.
 
-Sessions are **read-only** unless the MCP client sends `x-loglane-allow-writes: true`. A refused write says so. Do not work around it: tell the user what you want to change and let them allow it.
+What you can change follows the **API key's scopes**: `alerts:write` creates and edits alerts, `dashboards:delete` deletes dashboards, and a key with only read scopes changes nothing. Change or delete only what the user asked for. A refused write names what is missing. Do not work around it: tell the user what you want to change and which scope it needs.
 
 If the code tools say code mode is not set up, the deployment lacks the `LOADER` binding: use `searchTools` and `runTool`.
 

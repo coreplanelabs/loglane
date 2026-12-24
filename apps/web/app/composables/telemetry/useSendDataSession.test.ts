@@ -76,6 +76,10 @@ test("copy waits for the real token, so the clipboard never gets the placeholder
   send.choice = "agent";
   await send.copyCode(send.snippet.code, "Copied");
   expect(copy.mock.calls[1]?.[0]).toContain(`claude mcp add --scope user --transport http loglane https://loglane.example/mcp --header "Authorization: Bearer llk_real"`);
+  // The prompt's key only reads: an agent can do over MCP what its key's scopes allow.
+  const [, scopes] = createApiKey.mock.calls[0] as unknown as [string, string[]];
+  expect(scopes).toContain("telemetry:read");
+  expect(scopes.every((scope) => scope.endsWith(":read"))).toBe(true);
 });
 
 test("a failed token create lets the person copy the snippet and fill in a token", async () => {

@@ -1,6 +1,6 @@
 ---
 title: "MCP server"
-description: "Give coding agents the whole Loglane API as tools, read-only by default."
+description: "Give coding agents the whole Loglane API as tools, within the scopes of the key you give them."
 sidebar:
   icon: plug
 ---
@@ -9,7 +9,7 @@ Every deployment serves an MCP server at `https://<domain>/mcp`, over Streamable
 
 ## Connect
 
-Create an API key (`llk_…`) in **Settings → API keys**, then add the server to your agent:
+Create an API key (`llk_…`) on the **MCP** page, read-only or with write access, or pick its exact scopes in **Settings → API keys**. Then add the server to your agent:
 
 <Tabs>
   <Tab title="Claude Code">
@@ -40,15 +40,23 @@ An API key belongs to one [workspace](/concepts/workspaces), and that's the MCP 
 
 Connecting with a signed-in session instead of a key, pick the workspace in the URL, by id or slug: `https://logs.example.com/mcp?workspace=acme`. Without it, the agent lists your workspaces with `workspacesList` and names one (id or slug) in each call.
 
-## Read-only by default
+## Choose what an agent can change
 
-Every session is read-only: an operation that changes something is refused, and the refusal says so. To let the agent create and change saved queries, dashboards, alert rules, markers and the rest, send one more header:
+An agent can do what its key's [scopes](/concepts/tokens-and-keys#api-keys-act-as-you) allow, and nothing else. There's no other switch:
 
-```json
-"headers": { "Authorization": "Bearer llk_...", "x-loglane-allow-writes": "true" }
-```
+| To let the agent | Give its key |
+| --- | --- |
+| Investigate, and change nothing | Only the **Read** and **Query** scopes |
+| Create and edit alerts, status checks and destinations, and resolve incidents | `alerts:write` too |
+| Create and edit dashboards | `dashboards:write` too |
+| Delete any of these | `alerts:delete`, `dashboards:delete`… too |
+| Do everything you can | **Everything you can do** |
 
-Every call goes through the API with the agent's own key, so it can't do more than the key can: what its maker can do in its workspace, within its scopes.
+A write the key's scopes don't cover is refused, and the refusal names the missing scope. A key created without choosing scopes, through the app's **Everything you can do**, the API or `loglane login`, holds all of its maker's scopes, so an agent connected with it can write. A key's scopes can't be changed later: create another and revoke the old one.
+
+A signed-in session, instead of a key, can do what the person can.
+
+Earlier versions refused every write unless the client sent `x-loglane-allow-writes: true`. That header is now ignored.
 
 ## Tools
 

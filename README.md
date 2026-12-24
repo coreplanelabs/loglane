@@ -51,7 +51,7 @@ Coding agents such as Claude Code, Cursor and Codex get the same access through 
 - **[Error tracking](https://loglane.dev/docs/monitor/issues)**: errors grouped into issues as they arrive, reopened when they come back.
 - **[Alerts](https://loglane.dev/docs/monitor/alerts) and [cron monitoring](https://loglane.dev/docs/monitor/heartbeats)**, sent to Slack, Discord, email or a webhook.
 - **[Dashboards](https://loglane.dev/docs/monitor/dashboards), [deploy markers](https://loglane.dev/docs/monitor/markers) and [snapshots](https://loglane.dev/docs/monitor/snapshots)**, shared with a link or embedded in another page.
-- **[MCP server](https://loglane.dev/docs/agents/mcp), [CLI](https://loglane.dev/docs/agents/cli) and [agent skills](https://loglane.dev/docs/agents/skills)** that cover the whole API. MCP sessions are read-only by default.
+- **[MCP server](https://loglane.dev/docs/agents/mcp), [CLI](https://loglane.dev/docs/agents/cli) and [agent skills](https://loglane.dev/docs/agents/skills)** that cover the whole API. An agent can only change what its API key's scopes allow.
 - **[Secret scrubbing and ingest rules](https://loglane.dev/docs/send-data/ingest-rules)**: mask, drop, sample or extract before anything is stored.
 - **Workspaces** with members, roles, invites, API keys and an [audit trail](https://loglane.dev/docs/concepts/audit-trail).
 

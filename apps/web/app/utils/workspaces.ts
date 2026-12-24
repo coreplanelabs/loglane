@@ -120,6 +120,9 @@ export const SCOPE_GROUPS: Array<{ resource: string; label: string; scopes: Arra
   { resource: "mcp_clients", label: "MCP clients", scopes: [{ scope: "mcp_clients:read", label: "Read" }] },
 ];
 
+// Every read scope: what a read-only API key holds. Members of every position hold all of them.
+export const READ_SCOPES: string[] = SCOPE_GROUPS.flatMap((group) => group.scopes.map((entry) => entry.scope)).filter((scope) => scope.endsWith(":read"));
+
 function crud(resource: string) {
   return [
     { scope: `${resource}:read`, label: "Read" },

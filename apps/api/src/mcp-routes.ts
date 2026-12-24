@@ -1,7 +1,7 @@
 // The MCP server's view of the REST API: the OpenAPI document with every $ref resolved inline, and one tool
 // per operation (its name from the operationId, its input from the path and query parameters and the body).
 // Every call an agent makes goes through the REST API with the agent's own credential, so the API's own
-// checks apply; MCP only refuses what the document does not list and, without the opt-in, writes.
+// checks apply; MCP only refuses what the document does not list and, for a read-only API key, writes.
 
 export type JsonSchema = Record<string, unknown>;
 export type OpenApiDocument = { paths?: Record<string, Record<string, Record<string, unknown>>>; components?: Record<string, unknown>; [key: string]: unknown };

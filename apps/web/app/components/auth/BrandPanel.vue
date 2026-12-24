@@ -17,7 +17,7 @@
         <span class="block text-(--ui-primary)">built for agents</span>
       </p>
       <p class="mt-5 max-w-lg text-lg leading-relaxed text-(--ui-text-muted)">Your coding agent can query every log, trace and metric, find what broke and check that the fix worked.</p>
-      <p class="mt-6 text-sm text-(--ui-text-dimmed)">Open source · OpenTelemetry-native · Agents are read-only by default</p>
+      <p class="mt-6 text-sm text-(--ui-text-dimmed)">Open source · OpenTelemetry-native · You choose what agents can change</p>
     </div>
   </aside>
 </template>
