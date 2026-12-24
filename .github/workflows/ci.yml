@@ -10,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  # The merge queue finds the pull request's CI run and downloads its results.
+  # The merge queue and main find the pull request's CI run and download its results.
   actions: read
   pull-requests: read
 

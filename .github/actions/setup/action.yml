@@ -25,7 +25,7 @@ runs:
         key: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-${{ github.sha }}
         restore-keys: ${{ runner.os }}-${{ runner.arch }}-turbo-${{ inputs.cache-name }}-
     # The pull request's own run already did most of this work, and uploaded its results with the share-cache action.
-    - if: github.event_name == 'merge_group'
+    - if: github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
       shell: bash
       env:
         CACHE_NAME: ${{ inputs.cache-name }}
