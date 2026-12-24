@@ -9,7 +9,7 @@ const none: AttributeLookup = async () => [];
 // The labels offered where `|` is.
 async function offered(sql: string, lookup = none): Promise<string[]> {
   const pos = sql.indexOf("|");
-  const state = EditorState.create({ doc: sql.replace("|", ""), extensions: sqlLanguage(lookup) });
+  const state = EditorState.create({ doc: sql.slice(0, pos) + sql.slice(pos + 1), extensions: sqlLanguage(lookup) });
   const context = new CompletionContext(state, pos, false);
   const results = await Promise.all(state.languageDataAt<(context: CompletionContext) => unknown>("autocomplete", pos).map((source) => source(context)));
   return (results as Array<{ options: Array<{ label: string; apply?: unknown }> } | null>).flatMap(
