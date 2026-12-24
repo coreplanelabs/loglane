@@ -72,8 +72,9 @@ jobs:
           # release of the second.
           ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - run: bun install --frozen-lockfile
+      # No cache: this job builds what npm publishes, so it downloads the pinned tools and checks their hashes each time.
+      - uses: $/.github/actions/activate-hermit
+      - run: task ci:install
       # The same package under both of its names: `loglane` is there for the shorter `bunx loglane install`.
       - run: |
           npm pack --pack-destination "$RUNNER_TEMP"

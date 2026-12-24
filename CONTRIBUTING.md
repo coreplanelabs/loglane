@@ -2,10 +2,11 @@
 
 ## Set up
 
-You need [bun](https://bun.sh).
+[Hermit](https://cashapp.github.io/hermit/) pins bun, Node, [Task](https://taskfile.dev) and uv in `bin/`, and downloads them the first time you use them. CI uses the same versions.
 
 ```sh
-bun install
+source bin/activate-hermit
+task init                                    # installs the dependencies
 cd apps/api && bun run migrate && cd ../..   # once, and after a schema change
 bun run dev                                  # every worker and the app
 ```
@@ -16,14 +17,16 @@ Queries need a real Basin SQL and Analytics Engine, so point your local api at a
 
 ## Before you open a pull request
 
-CI runs these on every pull request:
+`task do` runs what CI runs on every pull request:
 
 ```sh
-bun run lint        # `bun run format` fixes formatting
-bun run typecheck
-bun run test        # CI runs `bun run test:coverage`, the same tests with a coverage table
-bun run build
+task lint           # `task format` fixes formatting
+task typecheck
+task test           # CI runs `task test:coverage`, the same tests with a coverage table
+task build
 ```
+
+Each task calls the bun script of the same name, so `bun run lint` works too. `task lake-ops:test` runs the retention container's Python tests without Docker.
 
 Give the pull request a [conventional commit](https://www.conventionalcommits.org) title, such as `fix(ingest): accept empty batches`. Pull requests are squashed, and the titles become the changelog.
 
