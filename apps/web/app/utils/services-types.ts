@@ -135,6 +135,21 @@ export function formatMs(ms: number | null | undefined): string {
   return `${(ms / 60_000).toFixed(1)}m`;
 }
 
+// Traffic in at most `max` points, for a small chart: neighbouring buckets are added together.
+export function mergeTraffic(points: ServicePoint[], max: number): Pick<ServicePoint, "requests" | "errors">[] {
+  const size = Math.max(1, Math.ceil(points.length / max));
+  const merged: Pick<ServicePoint, "requests" | "errors">[] = [];
+  points.forEach((point, index) => {
+    const last = merged.at(-1);
+    if (!last || index % size === 0) merged.push({ requests: point.requests, errors: point.errors });
+    else {
+      last.requests += point.requests;
+      last.errors += point.errors;
+    }
+  });
+  return merged;
+}
+
 // A service's per-bucket numbers as one line for the shared chart, named by `label`.
 export function pointChart(points: ServicePoint[], label: string, value: (point: ServicePoint) => number | null): ChartCalculation[] {
   const groups = [{ key: "series", value: label }];
