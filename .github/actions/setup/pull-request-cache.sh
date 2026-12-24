@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Adds the results that a queued pull request's own CI run uploaded to Turborepo's cache. The merge queue can't read a
-# pull request's Actions cache, but it can download the run's artifacts. Nothing here can fail the job: without the
+# Adds the results that a pull request's own CI run uploaded to Turborepo's cache. The merge queue and main cannot read a
+# pull request's Actions cache, but they can download the run's artifacts. Nothing here can fail the job: without the
 # artifact, Turborepo runs the tasks again.
 set -uo pipefail
 
@@ -9,9 +9,16 @@ skip() {
   exit 0
 }
 
-# GitHub names the queue's branches gh-readonly-queue/main/pr-<number>-<sha>.
-[[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/.+/pr-([0-9]+)-[0-9a-f]+$ ]] || skip "$GITHUB_REF is not a merge queue branch"
-number="${BASH_REMATCH[1]}"
+if [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/.+/pr-([0-9]+)-[0-9a-f]+$ ]]; then
+  # GitHub names the queue's branches gh-readonly-queue/main/pr-<number>-<sha>.
+  number="${BASH_REMATCH[1]}"
+elif [[ "${GITHUB_EVENT_NAME:-}" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+  number="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+    --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA)][0].number // empty')" || skip "could not find a merged pull request for $GITHUB_SHA"
+  [ -n "$number" ] || skip "no merged pull request for main commit $GITHUB_SHA"
+else
+  skip "$GITHUB_REF is not a merge queue branch or a push to main"
+fi
 
 head="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq .head.sha)" || skip "could not read pull request $number"
 

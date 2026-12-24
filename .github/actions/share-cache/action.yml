@@ -1,5 +1,5 @@
 name: "Share the cache with the merge queue"
-description: "Upload Turborepo's cache, so that the merge queue does not run the same tasks again"
+description: "Upload Turborepo's cache, so that the merge queue and main do not run the same tasks again"
 inputs:
   cache-name:
     description: "The same name the job gave the setup action"
@@ -7,7 +7,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # The setup action downloads this in the merge queue. It never uses a fork's, so a fork does not upload one.
+    # The setup action downloads this in the merge queue and on main. It never uses a fork's, so a fork does not upload one.
     - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
       continue-on-error: true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
