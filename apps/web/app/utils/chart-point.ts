@@ -1,4 +1,5 @@
 import type { PlotRect } from "~/utils/chart-brush";
+import { canNarrow, groupFilter } from "~/utils/telemetry/field-actions";
 import type { ExplorerQuery, Filter } from "~/utils/telemetry/query";
 import type { TelemetryGroup } from "~/utils/telemetry/results";
 
@@ -109,19 +110,9 @@ export function stackedSegmentIndex(values: number[], target: number): number {
 // an equality on each group-by key (a missing value as "does not exist"). Under "match any" filters an
 // added condition would widen the match instead, so the group is left out there.
 export function pointQuery(query: ExplorerQuery, point: Pick<ChartPoint, "time" | "grainMs" | "groups">, view: ExplorerQuery["view"]): ExplorerQuery {
-  const keys = new Map(query.groupBys.map((groupBy) => [groupBy.value, groupBy.type]));
-  const narrow = query.filterCombination === "and" || query.filters.length <= 1;
-  const groupFilters: Filter[] = narrow
-    ? point.groups
-        .filter((group) => keys.has(group.key))
-        .map((group): Filter => {
-          const type = keys.get(group.key) ?? "string";
-          const value = group.value as unknown;
-          return value === null || value === undefined || value === ""
-            ? { key: group.key, type, operation: "is_null" }
-            : { key: group.key, type, operation: "eq", value: String(value) };
-        })
-    : [];
+  const keys = new Set(query.groupBys.map((groupBy) => groupBy.value));
+  const narrow = canNarrow(query);
+  const groupFilters: Filter[] = narrow ? point.groups.filter((group) => keys.has(group.key)).map((group) => groupFilter(query, group, "eq")) : [];
   return {
     ...query,
     view,
