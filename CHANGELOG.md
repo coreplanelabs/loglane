@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.0](https://github.com/coreplanelabs/loglane/compare/v1.3.0...v1.4.0) (2026-12-24)
+
+
+### Features
+
+* **mcp:** let an agent write what its API key's scopes allow ([#62](https://github.com/coreplanelabs/loglane/issues/62)) ([7d173c2](https://github.com/coreplanelabs/loglane/commit/7d173c268ca85d17deeb018336188c5e8ba8f40b))
+* **status:** check HTTP endpoints and open incidents when one fails ([#60](https://github.com/coreplanelabs/loglane/issues/60)) ([aa49c9a](https://github.com/coreplanelabs/loglane/commit/aa49c9a6d29d5e4dc11bd4e295b6109c35ff4cd8))
+* **web:** make the service cards quieter ([#55](https://github.com/coreplanelabs/loglane/issues/55)) ([044e64b](https://github.com/coreplanelabs/loglane/commit/044e64b3a16d1702235daa502237fe87042f13ca))
+
 ## [1.3.0](https://github.com/coreplanelabs/loglane/compare/v1.2.0...v1.3.0) (2026-12-24)
 
 
