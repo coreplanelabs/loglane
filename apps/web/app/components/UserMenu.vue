@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from "@nuxt/ui";
 import { Button } from "~/components/ui/button";
 import { Icon } from "~/components/ui/icon";
 import { useSession } from "~/composables/useSession";
-import { EllipsisVerticalIcon, GithubIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, SunMoonIcon } from "~/utils/icons";
+import { DiscordIcon, EllipsisVerticalIcon, GithubIcon, LogOutIcon, MonitorIcon, MoonIcon, SunIcon, SunMoonIcon } from "~/utils/icons";
 
 // The account menu at the foot of the sidebar: who is signed in, the appearance, and signing out.
 const { session, logout } = useSession();
@@ -37,7 +37,10 @@ const items = computed<DropdownMenuItem[][]>(() => [
       })),
     },
   ],
-  [{ label: "GitHub", icon: GithubIcon, to: "https://github.com/coreplanelabs/loglane", target: "_blank" }],
+  [
+    { label: "GitHub", icon: GithubIcon, to: "https://github.com/coreplanelabs/loglane", target: "_blank" },
+    { label: "Discord", icon: DiscordIcon, to: "https://ply.link/discord", target: "_blank" },
+  ],
   [{ label: "Sign out", icon: LogOutIcon, onSelect: logout }],
 ]);
 </script>

@@ -55,6 +55,8 @@ export default defineNuxtConfig({
   },
 
   icon: {
+    // Marks Lucide does not have: app/assets/icons/<name>.svg is `i-loglane-<name>`.
+    customCollections: [{ prefix: "loglane", dir: "./app/assets/icons" }],
     serverBundle: { collections: ["lucide"] },
     clientBundle: {
       scan: { globInclude: ["**/*.{vue,ts}"], globExclude: ["node_modules", ".nuxt", ".output", "dist"] },

@@ -31,6 +31,8 @@ export const Copy01Icon = "i-lucide-copy";
 export const CopyIcon = "i-lucide-copy";
 export const DatabaseIcon = "i-lucide-database";
 export const Delete02Icon = "i-lucide-trash-2";
+// Lucide has no Discord mark: this one is app/assets/icons/discord.svg.
+export const DiscordIcon = "i-loglane-discord";
 export const EllipsisIcon = "i-lucide-ellipsis";
 export const ExpandIcon = "i-lucide-expand";
 export const ExternalLinkIcon = "i-lucide-external-link";
