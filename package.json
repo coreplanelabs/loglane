@@ -66,5 +66,5 @@
     "tar": "8.2.0",
     "ws": "8.23.1"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.5.0"
 }
