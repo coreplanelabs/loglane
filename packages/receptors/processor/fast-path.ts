@@ -1,8 +1,11 @@
 import * as logger from "@loglane/core/logger";
+import { type AiEvent, toAiPoint } from "./ai";
 import type { TelemetryLakeRow } from "./lake";
 
 // Workers Analytics Engine accepts 250 data points per invocation, and the receptor metrics write some.
 export const FAST_PATH_POINTS_PER_REQUEST = 200;
+// How many of those points AI spans may take for their own dataset. A request without any leaves them all to the events.
+export const AI_POINTS_PER_REQUEST = 100;
 
 // Column map of the telemetry Analytics Engine dataset. index1 is the workspace id (Analytics Engine samples
 // per index, so one busy workspace cannot thin out another's points); blob1 is the dataset.
@@ -146,9 +149,12 @@ function strataOf(pending: PendingEntry[], budget: number): PendingEntry[][] {
 }
 
 export function sampleForFastPath(pending: PendingEntry[], budget: number): Array<{ pending: PendingEntry; weight: number }> {
-  if (pending.length <= budget) return pending.map((p) => ({ pending: p, weight: 1 }));
-  const ordered = strataOf(pending, budget).sort((a, b) => a.length - b.length);
-  const out: Array<{ pending: PendingEntry; weight: number }> = [];
+  return pending.length <= budget ? pending.map((p) => ({ pending: p, weight: 1 })) : sampleStrata(strataOf(pending, budget), budget);
+}
+
+function sampleStrata<T>(strata: T[][], budget: number): Array<{ pending: T; weight: number }> {
+  const ordered = strata.sort((a, b) => a.length - b.length);
+  const out: Array<{ pending: T; weight: number }> = [];
   let remaining = budget;
   ordered.forEach((stratum, i) => {
     const share = Math.floor(remaining / (ordered.length - i));
@@ -160,22 +166,79 @@ export function sampleForFastPath(pending: PendingEntry[], budget: number): Arra
   return out;
 }
 
+type PendingAi = { workspaceId: string; event: AiEvent };
+
+// Model calls carry the cost and tokens, so they are left out last: tools and agents share what the calls do not need.
+function sampleAi(pending: PendingAi[], budget: number): Array<{ pending: PendingAi; weight: number }> {
+  if (pending.length <= budget) return pending.map((item) => ({ pending: item, weight: 1 }));
+  const calls = pending.filter(({ event }) => event.record.kind === "model");
+  const others = pending.filter(({ event }) => event.record.kind !== "model");
+  const forCalls = Math.min(calls.length, others.length ? Math.floor(budget * 0.75) : budget);
+  const strata = (items: PendingAi[], key: (event: AiEvent) => string): PendingAi[][] => {
+    const groups = new Map<string, PendingAi[]>();
+    for (const item of items) {
+      const name = `${item.event.record.error ? 1 : 0}:${key(item.event)}`;
+      const group = groups.get(name);
+      if (group) group.push(item);
+      else groups.set(name, [item]);
+    }
+    return [...groups.values()];
+  };
+  return [
+    ...sampleStrata(
+      strata(calls, ({ record }) => record.model ?? ""),
+      forCalls,
+    ),
+    ...sampleStrata(
+      strata(others, ({ record }) => record.kind),
+      budget - forCalls,
+    ),
+  ];
+}
+
 export class TelemetryFastPath {
   private readonly pending: PendingEntry[] = [];
+  private readonly pendingAi: PendingAi[] = [];
 
   constructor(
     private readonly dataset: AnalyticsEngineDataset | undefined,
     private readonly budget = FAST_PATH_POINTS_PER_REQUEST,
+    private readonly aiDataset?: AnalyticsEngineDataset,
   ) {}
+
+  /** The fast path of a request, with every dataset the worker is bound to. */
+  static of(env: { TELEMETRY_EVENTS?: AnalyticsEngineDataset; AI_SPANS?: AnalyticsEngineDataset }): TelemetryFastPath {
+    return new TelemetryFastPath(env.TELEMETRY_EVENTS, undefined, env.AI_SPANS);
+  }
+
+  addAi(workspaceId: string, events: AiEvent[]) {
+    for (const event of events) this.pendingAi.push({ workspaceId, event });
+  }
+
+  private flushAi(): number {
+    if (!this.aiDataset || !this.pendingAi.length) return 0;
+    const sampled = sampleAi(this.pendingAi.splice(0), Math.min(AI_POINTS_PER_REQUEST, Math.floor(this.budget / 2)));
+    let written = 0;
+    try {
+      for (const { pending, weight } of sampled) {
+        this.aiDataset.writeDataPoint(toAiPoint(pending.workspaceId, pending.event, weight));
+        written++;
+      }
+    } catch (error) {
+      logger.error("Could not write AI spans to the fast path", { count: sampled.length, written }, error);
+    }
+    return written;
+  }
 
   add(workspaceId: string, dataset: string, rows: TelemetryLakeRow[]) {
     for (const row of rows) this.pending.push({ workspaceId, dataset, row });
   }
 
   flush(): { received: number; written: number } {
+    const budget = this.budget - this.flushAi();
     const received = this.pending.length;
     if (!this.dataset || received === 0) return { received, written: 0 };
-    const sampled = sampleForFastPath(this.pending.splice(0), this.budget);
+    const sampled = sampleForFastPath(this.pending.splice(0), budget);
     let written = 0;
     // The rows are in the pipeline by now, so a point Analytics Engine refuses must not fail the request.
     try {

@@ -1,6 +1,8 @@
 import * as logger from "@loglane/core/logger";
 import { type DatasetConfig, type DatasetRule, globToRegExp, type RuleCondition, type ScrubDetector, scrubKeyMatcher } from "@loglane/telemetry/datasets";
+import { isAiContentKey } from "@loglane/telemetry/ai/span";
 import type { Entry } from "@loglane/telemetry/models";
+import { isBlockedName } from "@loglane/telemetry/operations";
 
 // A dataset's ingest rules, applied to each event after it is parsed and before it is stored. Rules run in
 // order: a drop, or a sample that leaves the event out, ends the list for that event. Secret values found
@@ -208,6 +210,62 @@ export function scrubText(text: string, detectors: readonly ScrubDetector[]): st
   return scrubbed === head ? text : scrubbed + text.slice(head.length);
 }
 
+// Prompts and replies are kept whole, so they are scanned whole, a stretch at a time. A stretch ends between words when
+// it can, so that a secret is not cut in two.
+const WORD_END = /[\s"'`,;<>(){}[\]\\]/;
+export function scrubLongText(text: string, detectors: readonly ScrubDetector[]): string {
+  if (text.length <= MAX_SCAN_CHARS) return scrubText(text, detectors);
+  const out: string[] = [];
+  for (let start = 0; start < text.length; ) {
+    let end = Math.min(text.length, start + MAX_SCAN_CHARS);
+    if (end < text.length) {
+      const earliest = end - MAX_SCAN_CHARS / 4;
+      let cut = end;
+      while (cut > earliest && !WORD_END.test(text[cut - 1] as string)) cut--;
+      if (cut > earliest) end = cut;
+    }
+    out.push(scrubText(text.slice(start, end), detectors));
+    start = end;
+  }
+  return out.join("");
+}
+
+const MAX_JSON_DEPTH = 12;
+
+function maskJson(value: unknown, blocked: (name: string) => boolean, depth: number): unknown {
+  if (depth > MAX_JSON_DEPTH) return value;
+  // Tool arguments are often JSON written inside JSON.
+  if (typeof value === "string") return maskSecretNames(value, blocked, depth + 1);
+  if (Array.isArray(value)) return value.map((item) => maskJson(item, blocked, depth + 1));
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([name, item]) => {
+      const scalar = typeof item === "string" || typeof item === "number";
+      return [name, scalar && blocked(name) ? maskValue(item) : maskJson(item, blocked, depth + 1)];
+    }),
+  );
+}
+
+// `{"password": "…"}` inside a prompt or a tool call: masked by its name, as an attribute of that name is.
+function maskSecretNames(text: string, blocked: (name: string) => boolean, depth = 0): string {
+  const first = text.trimStart()[0];
+  if (first !== "{" && first !== "[") return text;
+  try {
+    const before = JSON.stringify(JSON.parse(text));
+    const after = JSON.stringify(maskJson(JSON.parse(before), blocked, depth));
+    return after === before ? text : after;
+  } catch {
+    return text;
+  }
+}
+
+function maskContentNames(entry: Entry, matches: (name: string) => boolean) {
+  const source = sourceObject(entry);
+  if (!source) return;
+  const blocked = (name: string) => isBlockedName(name) || matches(name);
+  for (const [key, value] of Object.entries(source)) if (typeof value === "string" && isAiContentKey(key)) source[key] = maskSecretNames(value, blocked);
+}
+
 // The event's own text columns. Ids and the service name are left alone: a long number in one can pass for a card.
 const SCRUBBED_FIELDS = ["_message", "_error", "_url", "_path", "_spanName", "_transactionName"] as const;
 
@@ -216,7 +274,8 @@ function scrubEntry(entry: Entry, detectors: readonly ScrubDetector[]) {
   for (const field of SCRUBBED_FIELDS) if (entry[field]) entry[field] = scrubText(entry[field], detectors);
   if (typeof entry._source === "string") entry._source = scrubText(entry._source, detectors);
   const source = sourceObject(entry);
-  if (source) for (const key of Object.keys(source)) source[key] = scrub(source[key]);
+  if (source)
+    for (const key of Object.keys(source)) source[key] = isAiContentKey(key) && typeof source[key] === "string" ? scrubLongText(source[key], detectors) : scrub(source[key]);
   for (const key of Object.keys(entry)) if (!key.startsWith("_")) entry[key] = scrub(entry[key]);
 }
 
@@ -249,7 +308,7 @@ export function applyDatasetRules(
   const rules = config.rules.filter((rule) => rule.enabled);
   const detectors = config.scrub ? config.scrubDetectors : [];
   const keys = config.scrub ? (config.scrubKeys ?? []) : [];
-  if (!rules.length && !detectors.length && !keys.length) return { kept: entries, dropped: 0 };
+  if (!rules.length && !config.scrub) return { kept: entries, dropped: 0 };
   const scrubbedKey = scrubKeyMatcher(keys);
 
   const kept: Entry[] = [];
@@ -257,6 +316,7 @@ export function applyDatasetRules(
     try {
       if (applyRules(rules, entry)) {
         if (keys.length) maskScrubKeys(entry, scrubbedKey);
+        if (config.scrub) maskContentNames(entry, scrubbedKey);
         if (detectors.length) scrubEntry(entry, detectors);
         kept.push(entry);
       }

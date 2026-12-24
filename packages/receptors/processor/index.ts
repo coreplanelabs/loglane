@@ -8,6 +8,7 @@ import { batchByMaxSize } from "@loglane/core";
 import type { TelemetryReceptorsMetrics } from "../metrics";
 import type { HTTPIngestData } from "../models/http";
 import type { OtelIngestData } from "../models/otel";
+import { type AiEnv, collectAi } from "./ai";
 import type { TelemetryFastPath } from "./fast-path";
 import { annotateIssues, issueEvents, recordIssues } from "./issues";
 import { emitMany, type InternalEventEmitterEnv } from "@loglane/internal-events";
@@ -29,7 +30,7 @@ export {
 } from "./fast-path";
 export { MAX_EVENT_BYTES, type TelemetryLakeRow } from "./lake";
 
-export interface IngestBindings extends Partial<DurableWorkspaceEnv>, InternalEventEmitterEnv {
+export interface IngestBindings extends Partial<DurableWorkspaceEnv>, InternalEventEmitterEnv, AiEnv {
   TELEMETRY_PIPELINE: Pipeline;
 }
 
@@ -100,9 +101,11 @@ export async function ingest(
 
   // The audit trail records Loglane's own actions; a failed one is not an error in the workspace's code.
   const occurrences = dataset.slug === AUDIT_DATASET ? [] : annotateIssues(workspaceId, kept);
+  const aiEvents = dataset.slug === AUDIT_DATASET ? [] : await collectAi(env, workspaceId, dataset, kept);
   const rows = kept.map((entry) => entryToLakeRow({ entry, workspaceId, dataset: dataset.slug, scrub: dataset.settings?.scrub !== false }));
   for (const chunk of batchByMaxSize(rows, maxSendBytes)) await env.TELEMETRY_PIPELINE.send(chunk as unknown as Record<string, unknown>[]);
   fastPath.add(workspaceId, dataset.slug, rows);
+  fastPath.addAi(workspaceId, aiEvents);
   if (occurrences.length) {
     // Issue bookkeeping must never fail an ingest that already reached the pipeline.
     try {

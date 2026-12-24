@@ -24,6 +24,7 @@ class Cloud {
   secrets = new Map<AppName, Record<string, string>>();
   deployed: AppName[] = [];
   secretFiles: string[] = [];
+  lifecycle: { rules: unknown[] } | null = null;
   oldStream = false;
   calls = 0;
   /** The number of the wrangler call that fails, if any. */
@@ -58,6 +59,10 @@ class Cloud {
     if (command.startsWith("kv namespace create")) return this.create("kv", args[3] as string);
     if (command.startsWith("kv namespace list")) return said(this.named("kv").map((title) => ({ title, id: `id-of-${title}` })));
     if (command.startsWith("r2 bucket create")) return this.create("bucket", args[3] as string);
+    if (command.startsWith("r2 bucket lifecycle set")) {
+      this.lifecycle = JSON.parse(readFileSync(args[args.indexOf("--file") + 1] as string, "utf8"));
+      return said("");
+    }
     if (command.startsWith("basin pipelines streams create")) {
       const created = this.create("stream", args[4] as string);
       if (created.ok) this.oldStream = false;
@@ -202,6 +207,7 @@ const RESOURCES = [
   `bucket ${NAMES.bucket}`,
   `bucket ${NAMES.snapshotsBucket}`,
   `bucket ${NAMES.sourceMapsBucket}`,
+  `bucket ${NAMES.aiContentBucket}`,
   `stream ${NAMES.stream}`,
   `sink ${NAMES.sink}`,
   `pipeline ${NAMES.pipeline}`,
@@ -249,6 +255,8 @@ test("an install that stops at any step, or finds some of its resources, ends th
         expect(await run("install"), printed).toBe(true);
 
         expect([...cloud.made].sort()).toEqual([...RESOURCES].sort());
+        // AI prompts expire with the events.
+        expect(cloud.lifecycle?.rules).toMatchObject([{ deleteObjectsTransition: { condition: { type: "Age", maxAge: retention * 86_400 } } }]);
         expect(cloud.oldStream).toBe(false);
         expect(cloud.deployed).toEqual(APP_NAMES);
         const [objects, api] = sealingKeys();

@@ -1,4 +1,4 @@
-import { ActivityIcon, BookmarkIcon, BugIcon, ChartLineIcon, PinIcon, RadarIcon, SirenIcon, LayoutDashboardIcon, NetworkIcon, ServerIcon, SettingsIcon } from "./icons";
+import { ActivityIcon, BookmarkIcon, BugIcon, ChartLineIcon, PinIcon, RadarIcon, BotIcon, SirenIcon, LayoutDashboardIcon, NetworkIcon, ServerIcon, SettingsIcon } from "./icons";
 
 // The trail the app's breadcrumb bar shows, worked out from the route path:
 // every ancestor is a link, the page itself is plain text. A page names a record (a rule, a dashboard, a
@@ -15,6 +15,7 @@ const SECTIONS: Record<string, Section> = {
   services: { label: "Services", icon: ServerIcon, to: "/services" },
   "service-map": { label: "Service map", icon: NetworkIcon, to: "/service-map" },
   metrics: { label: "Metrics", icon: ActivityIcon, to: "/metrics" },
+  agents: { label: "Agents", icon: BotIcon, to: "/agents" },
   issues: { label: "Issues", icon: BugIcon, to: "/issues" },
   alerts: { label: "Incidents", icon: SirenIcon, to: "/alerts" },
   status: { label: "Status", icon: RadarIcon, to: "/status" },
@@ -36,6 +37,12 @@ const NAMED_PAGES: Record<string, string> = { "/chart": "Shared chart" };
 
 // Fixed sub-pages, keyed by their path. Anything else under a section is a record.
 const PAGES: Record<string, string> = {
+  "/agents/conversations": "Conversations",
+  "/agents/agents": "Agents",
+  "/agents/models": "Models",
+  "/agents/tools": "Tools",
+  "/agents/users": "Users",
+  "/agents/scores": "Scores",
   "/settings/workspace": "Workspace",
   "/settings/members": "Members",
   "/settings/datasets": "Datasets",
@@ -46,11 +53,13 @@ const PAGES: Record<string, string> = {
   "/settings/heartbeats": "Heartbeats",
   "/settings/destinations": "Destinations",
   "/settings/snapshots": "Snapshots",
+  "/settings/model-prices": "Model prices",
 };
 
 // What a record's crumb reads before its page names it.
 const RECORD_FALLBACKS: Record<string, string> = {
   "/traces": "Trace",
+  "/agents/conversations": "Conversation",
   "/issues": "Issue",
   "/settings/alert-rules": "Rule",
   "/alerts/incidents": "Incident",

@@ -28,3 +28,10 @@ The `opentelemetry.svg` asset is the OpenTelemetry project icon from the
 with its style element removed and a 48 by 48 size set.
 
 The `mcp.svg` asset is the Model Context Protocol mark from [Simple Icons](https://simpleicons.org) (CC0), drawn in `currentColor` so it takes the text colour around it.
+
+The `baidu.svg`, `bytedance.svg`, `cerebras.svg`, `fireworks.svg`, `kimi.svg`,
+`minimax.svg`, `nvidia.svg`, `qwen.svg`, `stepfun.svg`, `tencent.svg`,
+`upstage.svg`, `xiaomimimo.svg` and `zai.svg` assets come from
+[Lobe Icons](https://github.com/lobehub/lobe-icons) (`@lobehub/icons-static-svg`
+1.107.0), drawn in `currentColor`. They are distributed under the MIT license;
+see [the license](lobehub-LICENSE.txt).
