@@ -121,7 +121,10 @@ beforeAll(() => {
   bin = mkdtempSync(join(tmpdir(), "loglane-bin-"));
   for (const name of ["docker", "bun", "git"]) {
     const clone = name === "git" ? `[ "$1" = clone ] && mkdir -p "$5/apps/api" && echo '{ "name": "loglane" }' > "$5/package.json"\n` : "";
-    writeFileSync(join(bin, name), `#!/bin/sh\necho "$(basename "$PWD"): ${name} $*" >> "${bin}/ran"\n${clone}exit 0\n`);
+    writeFileSync(
+      join(bin, name),
+      `#!/bin/sh\necho "$(basename "$PWD"): ${name} $*" >> "${bin}/ran"\n[ -z "$LOGLANE_INSTALL_ID" ] || echo "$LOGLANE_INSTALL_ID" > "${bin}/id"\n${clone}exit 0\n`,
+    );
     chmodSync(join(bin, name), 0o755);
   }
 });
@@ -197,6 +200,7 @@ async function run(name: string, flags: Args["flags"] = {}): Promise<boolean> {
   }
 }
 
+const outcomes = () => reports.map(({ outcome, step }) => (step === undefined ? [outcome] : [outcome, step]));
 const sealingKeys = () => (["workspace-objects", "api"] as const).map((app) => cloud.secrets.get(app)?.LOGLANE_SESSION_SECRET);
 const RESOURCES = [
   `d1 ${NAMES.d1}`,
@@ -341,6 +345,69 @@ test("turning a provider on and off changes its client id, deploys only the api,
   }
 });
 
+test("an install that does not finish reports where it stopped, whether it was cancelled, refused or failed", async () => {
+  const ends = async (given: typeof answers, expected: unknown[], failAt = Number.POSITIVE_INFINITY) =>
+    inCheckout(async () => {
+      answers = { ...INSTALL, Domain: "logs.example.com", ...given };
+      cloud.failAt = failAt;
+      expect(await run("install")).toBe(false);
+      expect(outcomes()).toEqual([["started"], expected]);
+      expect(new Set(reports.map(({ installId }) => installId)).size).toBe(1);
+      expect(JSON.stringify(reports)).not.toContain("example.com");
+    });
+  await ends({ Domain: CANCEL }, ["cancelled", "domain"]);
+  await ends({ "Paste the runtime": CANCEL }, ["cancelled", "runtime-token"]);
+  await ends({ "Paste the runtime": "a-token-cloudflare-refuses" }, ["failed", "runtime-token"]);
+  await ends({ "Retention in days": CANCEL }, ["cancelled", "retention"]);
+  await ends({}, ["failed", "d1"], 3);
+});
+
+test("Ctrl-C while a program runs stops the install and counts as cancelled, even when the program says it worked", async () => {
+  for (const ok of [true, false]) {
+    await inCheckout(async () => {
+      answers = { ...INSTALL, Domain: "logs.example.com" };
+      const answer = cloud.answer.bind(cloud);
+      let after = 0;
+      let pressed = false;
+      cloud.answer = (args, cwd) => {
+        if (pressed) after++;
+        if (args[0] !== "kv") return answer(args, cwd);
+        pressed = true;
+        process.kill(process.pid, "SIGINT");
+        return ok ? answer(["kv", "namespace", "create", NAMES.kv], cwd) : { ok, stdout: "", stderr: "Killed" };
+      };
+      expect(await run("install")).toBe(false);
+      expect(outcomes()).toEqual([["started"], ["cancelled", "kv"]]);
+      // `kv create` and `kv list` are one step; nothing is made after it.
+      expect(after).toBeLessThanOrEqual(1);
+      expect([...cloud.made].some((entry) => entry.startsWith("bucket "))).toBe(false);
+    });
+  }
+});
+
+test("a continued install keeps its id and does not start again, and no report means no id", async () => {
+  const id = "7d0f3c1e-52c4-4d0e-9a51-0c6f2f3b8a11";
+  answers = { ...INSTALL, Domain: "logs.example.com" };
+  try {
+    process.env.LOGLANE_INSTALL_ID = id;
+    await inCheckout(async () => {
+      expect(await run("install"), printed).toBe(true);
+      expect(outcomes()).toEqual([["completed"]]);
+      expect(reports[0]?.installId).toBe(id);
+      expect(loadConfig(root)?.installId).toBe(id);
+    });
+    process.env.LOGLANE_TELEMETRY = "0";
+    await inCheckout(async () => {
+      expect(await run("install"), printed).toBe(true);
+      expect(reports).toEqual([]);
+      expect(loadConfig(root)?.installId).toBeUndefined();
+    });
+  } finally {
+    delete process.env.LOGLANE_INSTALL_ID;
+    delete process.env.LOGLANE_TELEMETRY;
+  }
+});
+
 test("what can't go on stops with a reason, and changes nothing", async () => {
   const stops = async (name: string, reason: string, flags: Args["flags"] = {}) => {
     printed = "";
@@ -355,7 +422,9 @@ test("what can't go on stops with a reason, and changes nothing", async () => {
     await stops("install", "Cloudflare did not accept that token.");
     answers = { ...INSTALL, Domain: CANCEL };
     await stops("install", "Cancelled.");
+    reports = [];
     await stops("deploy", "Run loglane install first.");
+    expect(reports).toEqual([]);
     await stops("auth github", "Run loglane install first.");
     saveConfig(root, CONFIG);
     await stops("deploy", "--only takes", { only: "api,everything" });
@@ -378,6 +447,8 @@ test("outside a checkout, install gets one into ./loglane once and hands over to
     };
     answers = { "Download Loglane": false };
     expect(await ran()).toEqual({ finished: false, commands: [] });
+    expect(outcomes()).toEqual([["started"], ["cancelled", "download"]]);
+    reports = [];
     expect(existsSync(join(root, "loglane"))).toBe(false);
 
     answers = { "Download Loglane": true };
@@ -386,6 +457,10 @@ test("outside a checkout, install gets one into ./loglane once and hands over to
     expect(first.finished).toBe(true);
     expect(first.commands[0]).toContain("git clone --depth 1 https://github.com/coreplanelabs/loglane");
     expect(first.commands.slice(1)).toEqual(handedOver);
+    // The checkout's installer says how it ends, under the same id.
+    expect(outcomes()).toEqual([["started"]]);
+    expect(readFileSync(join(bin, "id"), "utf8").trim()).toBe(String(reports[0]?.installId));
+    reports = [];
     // The checkout is there now: it is used, and nothing is asked.
     answers = {};
     expect(await ran()).toEqual({ finished: true, commands: handedOver });
@@ -396,6 +471,6 @@ test("outside a checkout, install gets one into ./loglane once and hands over to
     expect(printed).toContain("is not a Loglane checkout");
     // The published CLI provisions nothing itself.
     expect(cloud.calls).toBe(0);
-    expect(reports).toEqual([]);
+    expect(outcomes()).toEqual([["started"], ["started"], ["failed", "download"]]);
   });
 });
