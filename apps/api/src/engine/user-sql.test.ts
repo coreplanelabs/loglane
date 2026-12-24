@@ -150,7 +150,8 @@ test("whatever the tokens, a query compiles to reads of known tables or is refus
       expect(error).toBeInstanceOf(Exception);
       return;
     }
-    expect(sent).not.toMatch(/"?loglane"?\s*\.\s*"?events/);
+    // `"loglane.events"` in one pair of quotes is a name with a dot in it, not the table.
+    expect(sent.replaceAll('"loglane.events"', "")).not.toMatch(/"?loglane"?\s*\.\s*"?events/);
     for (const [, table] of sent.matchAll(/\b(?:FROM|JOIN) (?!\()(\S+)/g)) expect([`"events"`, `"a"`]).toContain(table as string);
   });
 });
