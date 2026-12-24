@@ -17,9 +17,21 @@ import { useListEmpty } from "~/composables/useListEmpty";
 import { useListFilters } from "~/composables/useListFilters";
 import { useRecordList } from "~/composables/useRecordList";
 import { useTabChips } from "~/composables/useTabChips";
-import { formatValue, type Incident, INCIDENT_SOURCE_META, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
+import { formatValue, type Incident, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
 import { getApiError } from "~/utils/api-types";
-import { AlertCircleIcon, ArrowExpand01Icon, BellIcon, CircleCheckIcon, EyeIcon, ListIcon, PanelRightOpenIcon, PlusIcon, SirenIcon, TriangleAlertIcon } from "~/utils/icons";
+import {
+  AlertCircleIcon,
+  ArrowExpand01Icon,
+  BellIcon,
+  CircleCheckIcon,
+  EyeIcon,
+  HeartPulseIcon,
+  ListIcon,
+  PanelRightOpenIcon,
+  PlusIcon,
+  SirenIcon,
+  TriangleAlertIcon,
+} from "~/utils/icons";
 import { type ListFilterProperty, type ListFilters, matchesListFilter } from "~/utils/list-filters";
 import { rowLinkOptions, TABLE_GUTTER } from "~/utils/table-rows";
 const wp = useWorkspacePath();
@@ -77,7 +89,7 @@ const {
     if (key === "title") return incident.title;
     if (key === "severity") return incident.severity === "critical" ? 1 : 0;
     if (key === "state") return stateOf(incident);
-    if (key === "source") return INCIDENT_SOURCE_META[incident.sourceKind].label;
+    if (key === "source") return incident.sourceKind === "heartbeat" ? "Heartbeat" : "Alert rule";
     if (key === "value") return incident.sourceKind === "rule" ? incident.lastValue : null;
     if (key === "resolved") return incident.resolvedAt;
     return incident.openedAt;
@@ -126,7 +138,7 @@ const presets: TablePreset[] = [
     label: "Open",
     icon: SirenIcon,
     description: "Incidents still firing, acknowledged or not.",
-    empty: { title: "Nothing is firing", description: "Incidents open here when an alert rule breaches, a heartbeat misses a ping or an endpoint fails its checks." },
+    empty: { title: "Nothing is firing", description: "Incidents open here when an alert rule breaches or a heartbeat misses a ping." },
   },
   { id: "resolved", label: "Resolved", icon: CircleCheckIcon, description: "Incidents that are over." },
   { id: "all", label: "All", icon: ListIcon, description: "Every incident, open or resolved." },
@@ -164,7 +176,6 @@ const filterProperties = computed<ListFilterProperty[]>(() => [
     options: [
       { value: "rule", label: "Alert rule" },
       { value: "heartbeat", label: "Heartbeat" },
-      { value: "endpoint", label: "Endpoint" },
     ],
   },
 ]);
@@ -185,12 +196,12 @@ const empty = useListEmpty({
   loading,
   query: search,
   filtersOn,
-  none: { title: "No incidents yet", description: "They open when an alert rule breaches, a heartbeat misses a ping or an endpoint fails its checks." },
+  none: { title: "No incidents yet", description: "They open when an alert rule breaches or a heartbeat misses a ping." },
   tab: () => presets.find((preset) => preset.id === tab.value)?.empty,
 });
 
 const href = (incident: Incident) => wp(`/alerts/incidents/${incident.id}`);
-const sourceHref = (incident: Incident) => wp(INCIDENT_SOURCE_META[incident.sourceKind].path(incident.sourceId));
+const sourceHref = (incident: Incident) => wp(incident.sourceKind === "rule" ? `/settings/alert-rules/${incident.sourceId}` : "/settings/heartbeats");
 // An incident opens in the incident panel over the list; cmd, ctrl or shift click opens its page in a new tab.
 const openId = ref<string | null>(null);
 function openRow(event: Event, incident: Incident) {
@@ -300,8 +311,8 @@ const rowItems = (incident: Incident) => [
     { label: "Open", icon: PanelRightOpenIcon, onSelect: () => (openId.value = incident.id) },
     { label: "Open full page", icon: ArrowExpand01Icon, onSelect: () => void navigateTo(href(incident)) },
     {
-      label: INCIDENT_SOURCE_META[incident.sourceKind].open,
-      icon: INCIDENT_SOURCE_META[incident.sourceKind].icon,
+      label: incident.sourceKind === "rule" ? "Open the rule" : "Open heartbeats",
+      icon: incident.sourceKind === "rule" ? BellIcon : HeartPulseIcon,
       onSelect: () => void navigateTo(sourceHref(incident)),
     },
   ],
@@ -329,7 +340,7 @@ const SORT_OPTIONS = Object.entries(SORT_LABELS).map(([key, label]) => ({ key, l
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
-    <PageHeader title="Incidents" description="Opened by alert rules that breach, heartbeats that miss a ping and endpoints that fail, open until resolved.">
+    <PageHeader title="Incidents" description="Opened by alert rules that breach and heartbeats that miss a ping, open until resolved.">
       <template #actions>
         <Button size="sm" as-child><NuxtLink :to="wp({ path: '/settings/alert-rules', query: { new: '1' } })"><Icon :icon="PlusIcon" />New rule</NuxtLink></Button>
       </template>
@@ -396,7 +407,7 @@ const SORT_OPTIONS = Object.entries(SORT_LABELS).map(([key, label]) => ({ key, l
               <span v-if="incident.groupLabel" class="min-w-0 truncate font-mono text-xs text-(--ui-text-muted)"><HighlightedText :text="incident.groupLabel" :query="search" /></span>
             </template>
             <template #meta>
-              <span class="flex shrink-0 items-center gap-1"><Icon :icon="INCIDENT_SOURCE_META[incident.sourceKind].icon" class="size-3" />{{ INCIDENT_SOURCE_META[incident.sourceKind].label }}</span>
+              <span class="flex shrink-0 items-center gap-1"><Icon :icon="incident.sourceKind === 'heartbeat' ? HeartPulseIcon : BellIcon" class="size-3" />{{ incident.sourceKind === "heartbeat" ? "Heartbeat" : "Alert rule" }}</span>
               <span v-if="incident.status === 'open' && incident.acknowledgedAt" class="flex shrink-0 items-center gap-1 text-(--ui-warning)"><Icon :icon="EyeIcon" class="size-3" />Acknowledged</span>
               <span class="shrink-0 text-(--ui-text-dimmed)">opened <Timestamp :date="incident.openedAt" format="relative" action="Opened" /></span>
             </template>

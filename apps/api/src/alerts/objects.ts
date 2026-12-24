@@ -59,7 +59,7 @@ export async function endpointWithState(
     view = await read();
   }
   if (!view) throw new Error(`Endpoint ${endpoint.id} has no object`);
-  return { ...view, endpoint: { ...endpoint, status: view.endpoint.status, lastCheckedAt: view.endpoint.lastCheckedAt } };
+  return { ...view, endpoint: { ...endpoint, status: view.endpoint.status, lastCheckedAt: view.endpoint.lastCheckedAt, alertingSince: view.endpoint.alertingSince } };
 }
 
 // The rule, heartbeat or endpoint was deleted: its object stops its schedule and forgets everything.

@@ -16,7 +16,6 @@ import type {
   HeartbeatDraft,
   Incident,
   IncidentEvent,
-  IncidentSource,
   IncidentStatus,
   RuleDraft,
 } from "~/utils/alerts-types";
@@ -37,7 +36,7 @@ export function useAlertsApi() {
       preview: (body: Pick<RuleDraft, "query" | "comparator" | "threshold" | "windowMinutes" | "noData">) => apiFetch<AlertPreview>(a("/rules/preview"), { method: "POST", body }),
     },
     incidents: {
-      list: (params: { status?: IncidentStatus; sourceKind?: IncidentSource; sourceId?: string; limit?: number } = {}) => {
+      list: (params: { status?: IncidentStatus; sourceKind?: "rule" | "heartbeat"; sourceId?: string; limit?: number } = {}) => {
         const query: Record<string, string> = {};
         for (const [key, value] of Object.entries(params)) if (value !== undefined) query[key] = String(value);
         return apiFetch<{ incidents: Incident[] }>(a("/incidents"), { query }).then((r) => r.incidents);

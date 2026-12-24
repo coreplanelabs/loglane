@@ -1,0 +1,30 @@
+---
+title: "Status"
+description: "Call your HTTP endpoints on a schedule, see their uptime, and get an alert when one stops answering as it should."
+sidebar:
+  icon: radar
+---
+
+Status calls your endpoints on a schedule and shows how they answered: healthy or not, uptime over 24 hours, 7 and 30 days, response times, and why each failed check failed.
+
+Add one in **Settings → Status** with a URL, an interval of at least 30 seconds and the conditions a good answer meets. **Test** calls it once before you save.
+
+## Conditions
+
+An endpoint is healthy when every condition holds. They use [Gatus](https://github.com/TwiN/gatus)'s syntax, one per line:
+
+| Condition | Holds when |
+| --- | --- |
+| `[STATUS] == 200` | The response status is 200 |
+| `[RESPONSE_TIME] < 500` | It answered in under 500 ms |
+| `[CONNECTED] == true` | It answered at all |
+| `[BODY].status == UP` | The JSON body's `status` is `UP` |
+| `len([BODY].items) > 0` | `items` is not empty |
+| `has([BODY].error) == false` | The body has no `error` |
+| `[BODY] == pat(*Welcome*)` | The body contains `Welcome` |
+
+Checks run from Cloudflare's network, so the endpoint has to be reachable from the internet. Certificate and domain expiry, DNS and ping checks aren't supported.
+
+## Alerts
+
+Pick [destinations](/monitor/destinations) on the endpoint. They get an alert when enough checks fail in a row (3 unless you change it), a reminder while it stays down (every hour unless you change it), and a message when it recovers. Alerts go straight to the destinations and open no incident.

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "753b95e3-1afb-4935-9822-96d0cd67799f",
+  "id": "072f2f3a-8607-4820-91a3-ffd83038e3ca",
   "prevId": "7177e340-4dbf-4951-8f0a-bfb4aff9f8bd",
   "tables": {
     "alert": {
@@ -63,6 +63,20 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'{}'"
+        },
+        "alerting_since": {
+          "name": "alerting_since",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "last_alerted_at": {
+          "name": "last_alerted_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "status": {
           "name": "status",

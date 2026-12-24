@@ -51,9 +51,10 @@ export type EndpointDefinition = Omit<EndpointMonitorRow, "conditions" | "destin
   conditions: string[];
   destinationIds: string[];
 };
-// What the endpoint's DurableAlert keeps: how its last check went.
+// What the endpoint's DurableAlert keeps: how its last check went, and since when it is alerting.
 export interface EndpointState {
   status: HeartbeatStatus;
   lastCheckedAt: number | null;
+  alertingSince: number | null;
 }
 export type EndpointMonitor = EndpointDefinition & EndpointState;

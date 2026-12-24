@@ -1,11 +1,11 @@
 ---
 title: "Destinations"
-description: "Send incidents to Slack, Discord, any webhook or email, and verify webhook signatures."
+description: "Send alerts to Slack, Discord, any webhook or email, and verify webhook signatures."
 sidebar:
   icon: megaphone
 ---
 
-A destination is where alerts go. Create them in **Settings → Destinations**, then pick them on each alert rule and heartbeat. **Send test** checks one.
+A destination is where alerts go. Create them in **Settings → Destinations**, then pick them on each alert rule, heartbeat and [Status](/monitor/status) endpoint. **Send test** checks one.
 
 | Type | Setup |
 | --- | --- |
@@ -22,7 +22,7 @@ A webhook receives a JSON `POST` with these headers:
 
 | Header | Value |
 | --- | --- |
-| `x-loglane-event` | `incident.opened`, `incident.renotified`, `incident.resolved` or `test` |
+| `x-loglane-event` | `incident.opened`, `incident.renotified`, `incident.resolved`, `endpoint.down`, `endpoint.still_down`, `endpoint.recovered` or `test` |
 | `x-loglane-delivery` | A stable id for the delivery. Use it to drop duplicates |
 | `x-loglane-signature` | The hex HMAC-SHA256 of the raw body, keyed with the destination's signing secret |
 

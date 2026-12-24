@@ -5,8 +5,8 @@ import IncidentDetails from "~/components/alerts/IncidentDetails.vue";
 import ResizableSlideover from "~/components/ResizableSlideover.vue";
 import StatusText from "~/components/StatusText.vue";
 import { useIncident } from "~/composables/useIncident";
-import { type Incident, INCIDENT_SOURCE_META, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
-import { ArrowExpand01Icon, Clock01Icon } from "~/utils/icons";
+import { type Incident, incidentStatusMeta, SEVERITY_META } from "~/utils/alerts-types";
+import { ArrowExpand01Icon, BellIcon, Clock01Icon, HeartPulseIcon } from "~/utils/icons";
 import { siblingIds } from "~/utils/panel-links";
 const wp = useWorkspacePath();
 
@@ -53,8 +53,8 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       ...(sourceLink.value
         ? [
             {
-              label: INCIDENT_SOURCE_META[current.sourceKind].open,
-              icon: INCIDENT_SOURCE_META[current.sourceKind].icon,
+              label: current.sourceKind === "rule" ? "Open the rule" : "Open heartbeats",
+              icon: current.sourceKind === "rule" ? BellIcon : HeartPulseIcon,
               onSelect: () => (sourceLink.value ? go(sourceLink.value) : undefined),
             },
           ]

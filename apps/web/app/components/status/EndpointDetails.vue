@@ -2,20 +2,18 @@
 import CheckBars from "~/components/status/CheckBars.vue";
 import ConditionList from "~/components/status/ConditionList.vue";
 import Panel from "~/components/Panel.vue";
-import StatusText from "~/components/StatusText.vue";
 import Timestamp from "~/components/Timestamp.vue";
 import { useAlertsApi } from "~/composables/api/alerts";
-import { type Endpoint, type EndpointHour, formatSeconds, formatUptime, type Incident, incidentStatusMeta } from "~/utils/alerts-types";
+import { type Destination, type Endpoint, type EndpointHour, formatSeconds, formatUptime } from "~/utils/alerts-types";
 import { getApiError } from "~/utils/api-types";
 
-// An endpoint's panel: its uptime, response times, latest checks and the incidents it opened. Loads again
+// An endpoint's panel: its uptime, response times, latest checks and where its alerts go. Loads again
 // whenever the list has a newer check.
-const props = defineProps<{ endpoint: Endpoint }>();
+const props = defineProps<{ endpoint: Endpoint; destinations: Destination[] | null }>();
 const api = useAlertsApi();
 const wp = useWorkspacePath();
 
 const detail = ref<{ endpoint: Endpoint; hours: EndpointHour[] } | null>(null);
-const incidents = ref<Incident[]>([]);
 const failed = ref<string | null>(null);
 let sequence = 0;
 
@@ -23,15 +21,11 @@ watch(
   () => [props.endpoint.id, props.endpoint.lastCheckedAt, props.endpoint.version] as const,
   async ([id], previous) => {
     const run = ++sequence;
-    if (previous?.[0] !== id) {
-      detail.value = null;
-      incidents.value = [];
-    }
+    if (previous?.[0] !== id) detail.value = null;
     try {
-      const [next, opened] = await Promise.all([api.endpoints.get(id), api.incidents.list({ sourceKind: "endpoint", sourceId: id, limit: 10 })]);
+      const next = await api.endpoints.get(id);
       if (run !== sequence) return;
       detail.value = next;
-      incidents.value = opened;
       failed.value = null;
     } catch (error) {
       if (run === sequence) failed.value = getApiError("Loglane could not load the endpoint.", error).message;
@@ -47,6 +41,8 @@ const uptimes = computed(() => [
   { label: "7 days", value: props.endpoint.uptime.week },
   { label: "30 days", value: props.endpoint.uptime.month },
 ]);
+
+const sendsTo = computed(() => (props.destinations ?? []).filter((destination) => props.endpoint.destinationIds.includes(destination.id)));
 
 // The average and slowest answers of the last 24 hours, from the hourly totals.
 const responses = computed(() => {
@@ -76,6 +72,25 @@ const responses = computed(() => {
       </template>
       <CheckBars :results="results" :slots="100" scaled />
     </Panel>
+    <Panel title="Alerts">
+      <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-xs">
+        <template v-if="endpoint.alertingSince">
+          <dt class="text-(--ui-text-muted)">Alerting</dt>
+          <dd class="text-(--ui-error)">Since <Timestamp :date="endpoint.alertingSince" /></dd>
+        </template>
+        <dt class="text-(--ui-text-muted)">Sent to</dt>
+        <dd v-if="sendsTo.length">
+          <NuxtLink :to="wp('/settings/destinations')" class="text-(--ui-text-highlighted) underline underline-offset-2">{{ sendsTo.map((destination) => destination.name).join(", ") }}</NuxtLink>
+        </dd>
+        <dd v-else-if="destinations">Nowhere yet. Edit the endpoint to pick destinations.</dd>
+        <dt class="text-(--ui-text-muted)">When</dt>
+        <dd>{{ endpoint.failureThreshold }} failed in a row, and again when {{ endpoint.successThreshold }} passed</dd>
+        <template v-if="endpoint.renotifyMinutes">
+          <dt class="text-(--ui-text-muted)">Reminder</dt>
+          <dd>Every {{ formatSeconds(endpoint.renotifyMinutes * 60) }} while it is down</dd>
+        </template>
+      </dl>
+    </Panel>
     <Panel title="Checks" flush>
       <p v-if="!latest.length" class="px-3 py-4 text-sm text-(--ui-text-muted) sm:px-6">No checks yet</p>
       <ul v-else class="divide-y divide-(--ui-border)">
@@ -91,15 +106,6 @@ const responses = computed(() => {
         </li>
       </ul>
     </Panel>
-    <Panel v-if="incidents.length" title="Incidents" flush>
-      <ul class="divide-y divide-(--ui-border)">
-        <li v-for="incident in incidents" :key="incident.id" class="flex items-center gap-3 px-3 py-2.5 text-xs sm:px-6">
-          <StatusText :meta="incidentStatusMeta(incident)" />
-          <NuxtLink :to="wp(`/alerts/incidents/${incident.id}`)" class="text-(--ui-text-highlighted) underline underline-offset-2">View incident</NuxtLink>
-          <span class="ml-auto text-(--ui-text-muted)">Opened <Timestamp :date="incident.openedAt" /></span>
-        </li>
-      </ul>
-    </Panel>
     <Panel title="Check">
       <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-xs">
         <dt class="text-(--ui-text-muted)">Request</dt>
@@ -108,8 +114,6 @@ const responses = computed(() => {
         <dd class="flex min-w-0 flex-col gap-1 font-mono"><span v-for="condition in endpoint.conditions" :key="condition" class="break-words">{{ condition }}</span></dd>
         <dt class="text-(--ui-text-muted)">Every</dt>
         <dd>{{ formatSeconds(endpoint.intervalSeconds) }}</dd>
-        <dt class="text-(--ui-text-muted)">Incident</dt>
-        <dd>Opens after {{ endpoint.failureThreshold }} failed in a row, resolves after {{ endpoint.successThreshold }} passed</dd>
       </dl>
     </Panel>
   </div>

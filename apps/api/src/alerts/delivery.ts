@@ -8,7 +8,7 @@ import { COMPARATOR_SYMBOLS } from "./lifecycle";
 // short backoff inside the workspace's alert tick; there is no outbox to retry later. A destination's
 // secret (its URL, a webhook's signing secret) is read, decrypted, from the workspace's object.
 
-export type AlertEventType = "incident.opened" | "incident.renotified" | "incident.resolved" | "test";
+export type AlertEventType = "incident.opened" | "incident.renotified" | "incident.resolved" | "endpoint.down" | "endpoint.still_down" | "endpoint.recovered" | "test";
 
 export type AlertSource =
   | {
@@ -21,11 +21,11 @@ export type AlertSource =
       windowMinutes: number;
     }
   | { kind: "heartbeat"; id: string; name: string; intervalSeconds: number; graceSeconds: number; lastPingAt: number | null }
-  | { kind: "endpoint"; id: string; name: string; url: string; reason: string | null };
+  | { kind: "endpoint"; id: string; name: string; url: string; reason: string | null; alertingSince: number | null };
 
 export interface AlertMessage {
   event: AlertEventType;
-  // Stable per (incident, destination, event, tick): retries reuse it, so receivers can deduplicate.
+  // Stable per (incident or endpoint, destination, event, tick): retries reuse it, so receivers can deduplicate.
   deliveryId: string;
   sentAt: number;
   incident: AlertIncident | null;
@@ -69,6 +69,9 @@ const STATUS_WORDS: Record<AlertEventType, string> = {
   "incident.opened": "is firing",
   "incident.renotified": "is still firing",
   "incident.resolved": "is resolved",
+  "endpoint.down": "is down",
+  "endpoint.still_down": "is still down",
+  "endpoint.recovered": "is back up",
   test: "test notification",
 };
 
@@ -118,6 +121,8 @@ export function linesOf(message: AlertMessage): string[] {
   if (source?.kind === "endpoint") {
     lines.push(source.url);
     if (source.reason) lines.push(source.reason);
+    if (source.alertingSince) lines.push(`${message.event === "endpoint.recovered" ? "Was down" : "Down"} since ${new Date(source.alertingSince).toISOString()}`);
+    if (message.links.source) lines.push(message.links.source);
   }
   if (incident) lines.push(`Opened ${new Date(incident.openedAt).toISOString()}`);
   if (message.links.incident) lines.push(message.links.incident);

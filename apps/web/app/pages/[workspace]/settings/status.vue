@@ -100,7 +100,7 @@ const ordered = computed(() => groups.value.flatMap((group) => group.items));
 const groupNames = computed(() => [...new Set((endpoints.value ?? []).map((endpoint) => endpoint.group).filter(Boolean))].sort());
 const down = computed(() => (endpoints.value ?? []).filter((endpoint) => endpointState(endpoint) === "down").length);
 
-// ---------- the panel, in the URL so an incident or a notification can link to it ----------
+// ---------- the panel, in the URL so an alert can link to it ----------
 
 const openId = computed({
   get: () => (typeof route.query.endpoint === "string" ? route.query.endpoint : null),
@@ -267,14 +267,14 @@ const menu = computed<DropdownMenuItem[][]>(() => {
       <template v-if="opened?.enabled" #actions>
         <Button size="xs" variant="secondary" :loading="checking" @click="checkNow(opened)">Check now</Button>
       </template>
-      <EndpointDetails v-if="opened" :endpoint="opened" />
+      <EndpointDetails v-if="opened" :endpoint="opened" :destinations="destinations" />
     </ResizableSlideover>
 
     <EndpointModal v-model:open="modalOpen" :endpoint="editing" :groups="groupNames" :destinations="destinations" :busy="busy" @submit="submit" />
     <ConfirmModal
       v-model:open="deleteOpen"
       :title="`Delete “${deleting?.name ?? ''}”?`"
-      description="Its check history goes too. Past incidents stay."
+      description="Its check history goes too."
       confirm-label="Delete"
       :busy="deleteBusy"
       @confirm="remove"

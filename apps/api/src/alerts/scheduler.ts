@@ -153,8 +153,6 @@ const heartbeatSource = (monitor: HeartbeatMonitor): AlertSource => ({
   lastPingAt: monitor.lastPingAt,
 });
 
-const endpointSource = (endpoint: EndpointMonitor, reason: string | null): AlertSource => ({ kind: "endpoint", id: endpoint.id, name: endpoint.name, url: endpoint.url, reason });
-
 // Where each kind of source is shown in the app.
 const SOURCE_PATHS: Record<AlertSource["kind"], (id: string) => string> = {
   rule: (id) => `/alerts/rules/${id}`,
@@ -199,9 +197,6 @@ async function sendNotifications(
 ): Promise<void> {
   const event: AlertEventType = EVENT_TYPES[kind];
   const alerts = ws.stub.alerts;
-  const destinations = (await Promise.all(destinationIds.map((id) => alerts.getDestination(id)))).filter((d): d is AlertDestination => d?.enabled === true);
-  if (destinations.length === 0) return;
-  if (kind === "renotified") await alerts.addIncidentEvent({ incidentId: incident.id, kind: "renotified", at: now });
   const message = (destinationId: string): AlertMessage => ({
     event,
     deliveryId: `${incident.id}:${destinationId}:${event}:${now}`,
@@ -210,28 +205,11 @@ async function sendNotifications(
     source,
     links: linksFor(env, ws.slug, incident, source),
   });
-  await Promise.all(
-    destinations.map(async (destination) => {
-      let result: DeliveryResult;
-      try {
-        result = await deps.deliver(env, ws.id, destination, message(destination.id));
-      } catch (error) {
-        result = { ok: false, status: null, error: String((error as Error)?.message ?? error), attempts: 0 };
-      }
-      await alerts.recordDelivery(destination.id, { at: now, error: result.error });
-      record(ws, {
-        type: result.ok ? "alert_notification.sent" : "alert_notification.failed",
-        resource: { type: "destination", id: destination.id },
-        data: {
-          incidentId: incident.id,
-          destinationId: destination.id,
-          destinationKind: destination.type,
-          kind: event,
-          attempts: result.attempts,
-          status: result.status,
-          error: result.error,
-        },
-      });
+  await sendToDestinations(env, ws, deps, destinationIds, now, message, {
+    before: async () => {
+      if (kind === "renotified") await alerts.addIncidentEvent({ incidentId: incident.id, kind: "renotified", at: now });
+    },
+    after: async (destination, result) => {
       await alerts.addIncidentEvent({
         incidentId: incident.id,
         kind: "notified",
@@ -240,6 +218,49 @@ async function sendNotifications(
         ok: result.ok,
         detail: result.ok ? `${destination.name}: sent${result.status ? ` (HTTP ${result.status})` : ""}` : `${destination.name}: ${result.error ?? "failed"}`,
       });
+    },
+  });
+}
+
+// Sends one message to each enabled destination and records how each went. `before` runs only when there is
+// someone to tell.
+async function sendToDestinations(
+  env: Bindings,
+  ws: AlertWorkspace,
+  deps: AlertDeps,
+  destinationIds: string[],
+  now: number,
+  message: (destinationId: string) => AlertMessage,
+  hooks: { before?: () => Promise<void>; after?: (destination: AlertDestination, result: DeliveryResult) => Promise<void> } = {},
+): Promise<void> {
+  const alerts = ws.stub.alerts;
+  const destinations = (await Promise.all(destinationIds.map((id) => alerts.getDestination(id)))).filter((d): d is AlertDestination => d?.enabled === true);
+  if (destinations.length === 0) return;
+  await hooks.before?.();
+  await Promise.all(
+    destinations.map(async (destination) => {
+      const sending = message(destination.id);
+      let result: DeliveryResult;
+      try {
+        result = await deps.deliver(env, ws.id, destination, sending);
+      } catch (error) {
+        result = { ok: false, status: null, error: String((error as Error)?.message ?? error), attempts: 0 };
+      }
+      await alerts.recordDelivery(destination.id, { at: now, error: result.error });
+      record(ws, {
+        type: result.ok ? "alert_notification.sent" : "alert_notification.failed",
+        resource: { type: "destination", id: destination.id },
+        data: {
+          incidentId: sending.incident?.id ?? null,
+          destinationId: destination.id,
+          destinationKind: destination.type,
+          kind: sending.event,
+          attempts: result.attempts,
+          status: result.status,
+          error: result.error,
+        },
+      });
+      await hooks.after?.(destination, result);
     }),
   );
 }
@@ -421,8 +442,11 @@ export async function checkHeartbeat(env: Bindings, ws: AlertWorkspace, deps: Al
 
 // ---------- endpoints ----------
 
-// Checks an endpoint once, records it on its object and moves its incident: enough failures in a row open
-// one, enough passes resolve it, with the same lifecycle as a rule's series.
+const ENDPOINT_EVENTS = { opened: "endpoint.down", renotified: "endpoint.still_down", resolved: "endpoint.recovered" } as const;
+
+// Checks an endpoint once, records it on its object and alerts its destinations: after enough failures in a
+// row, again on every reminder, and after enough passes. The lifecycle is a rule's, but there is no incident:
+// the object remembers that it is alerting.
 export async function checkEndpoint(
   env: Bindings,
   ws: AlertWorkspace,
@@ -431,40 +455,30 @@ export async function checkEndpoint(
   current: Extract<AlertState, { kind: "endpoint" }>,
   now: number,
 ): Promise<void> {
-  const { endpoint } = current;
-  const alerts = ws.stub.alerts;
+  const { endpoint, alert } = current;
   const result = await probe(endpoint, now, deps.fetch);
-  // As with rules, a healthy endpoint with nothing open never wakes the workspace's object.
-  const [open] = Object.keys(current.openIncidents).length > 0 || !result.ok ? await alerts.listOpenIncidentsFor(endpoint.id) : [];
   const reason = result.ok ? "Every condition holds." : failureReason(result);
   const plan = planLifecycle({
     policy: { consecutiveBreaches: endpoint.failureThreshold, consecutiveHealthy: endpoint.successThreshold, renotifyMinutes: endpoint.renotifyMinutes },
     evaluation: { status: result.ok ? "healthy" : "breached", value: null, reason, fromNoData: false },
     state: current.states[0] ?? null,
-    openIncident: open ? { openedAt: open.openedAt, lastNotifiedAt: open.lastNotifiedAt, acknowledged: open.acknowledgedAt !== null } : null,
+    openIncident: alert && { openedAt: alert.since, lastNotifiedAt: alert.lastSentAt, acknowledged: false },
     now,
   });
-  // Recorded twice, or turned off or deleted while it was being called: nothing to open.
-  if (!(await object.recordCheck(result, plan.state))) return;
+  const next = plan.notify === "resolved" ? null : plan.notify ? { since: alert?.since ?? now, lastSentAt: now } : alert;
+  // Recorded twice, or turned off or deleted while it was being called: nothing to send.
+  if (!(await object.recordCheck(result, plan.state, next)) || !plan.notify) return;
 
-  const source = endpointSource(endpoint, result.ok ? null : reason);
-  if (plan.transition === "opened") {
-    const opened = await alerts.openIncident({ sourceKind: "endpoint", sourceId: endpoint.id, title: endpoint.name, groupKey: "", severity: "critical", at: now, detail: reason });
-    await object.setOpenIncident("", opened.incident.id);
-    if (opened.created) {
-      record(ws, { type: "incident.opened", resource: { type: "incident", id: opened.incident.id }, data: { incident: opened.incident } });
-      await notify(env, ws, deps, opened.incident, "opened", source, endpoint.destinationIds, now);
-    }
-  } else if (open && plan.notify === "renotified") {
-    await notify(env, ws, deps, open, "renotified", source, endpoint.destinationIds, now);
-  } else if (open && plan.transition === "resolved") {
-    const resolved = await alerts.resolveIncident(open.id, { at: now, manual: false, detail: reason });
-    await object.setOpenIncident("", null);
-    if (resolved) {
-      record(ws, { type: "incident.resolved", resource: { type: "incident", id: resolved.id }, data: { incident: resolved, how: "automatic" } });
-      await notify(env, ws, deps, resolved, "resolved", source, endpoint.destinationIds, now);
-    }
-  } else if (!open && Object.keys(current.openIncidents).length > 0) await object.setOpenIncident("", null);
+  const event = ENDPOINT_EVENTS[plan.notify];
+  const source: AlertSource = { kind: "endpoint", id: endpoint.id, name: endpoint.name, url: endpoint.url, reason, alertingSince: alert?.since ?? now };
+  await sendToDestinations(env, ws, deps, endpoint.destinationIds, now, (destinationId) => ({
+    event,
+    deliveryId: `${endpoint.id}:${destinationId}:${event}:${now}`,
+    sentAt: now,
+    incident: null,
+    source,
+    links: linksFor(env, ws.slug, null, source),
+  }));
 }
 
 // ---------- one alert ----------

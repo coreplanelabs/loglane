@@ -193,7 +193,7 @@ export async function updateRule(env: StoreEnv, id: string, input: Partial<RuleI
   return toRule(row);
 }
 
-export async function resolveSourceIncidents(env: StoreEnv, sourceId: string, resolvedBy: string, detail: string): Promise<void> {
+async function resolveSourceIncidents(env: StoreEnv, sourceId: string, resolvedBy: string, detail: string): Promise<void> {
   const now = Date.now();
   const open = await getDrizzleClient(env)
     .update(alertIncidents)
@@ -282,7 +282,7 @@ export async function addIncidentEvent(
 export async function openIncident(
   env: StoreEnv,
   params: {
-    sourceKind: IncidentSource;
+    sourceKind: "rule" | "heartbeat";
     sourceId: string;
     title: string;
     groupKey: string;

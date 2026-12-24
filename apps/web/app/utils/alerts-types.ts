@@ -19,7 +19,6 @@ export type RuleStatus = "ok" | "firing" | "no_data" | "pending" | "disabled" | 
 export type EvaluationStatus = "breached" | "healthy" | "skipped";
 export type HeartbeatStatus = "pending" | "up" | "down";
 export type IncidentStatus = "open" | "resolved";
-export type IncidentSource = "rule" | "heartbeat" | "endpoint";
 
 export interface RuleGroupState {
   groupKey: string;
@@ -87,7 +86,7 @@ export interface AlertPreview {
 
 export interface Incident {
   id: string;
-  sourceKind: IncidentSource;
+  sourceKind: "rule" | "heartbeat";
   sourceId: string;
   ruleId: string | null;
   heartbeatId: string | null;
@@ -210,6 +209,8 @@ export interface Endpoint {
   disabledAt: number | null;
   status: HeartbeatStatus;
   lastCheckedAt: number | null;
+  /** When enough checks had failed in a row to alert; null while it is not alerting. */
+  alertingSince: number | null;
   /** The latest checks, oldest first. */
   results: EndpointResult[];
   /** The share of checks that passed, 0 to 1. */
@@ -284,13 +285,6 @@ export const ENDPOINT_STATUS_META: Record<HeartbeatStatus | "disabled", StatusMe
   disabled: { label: "Disabled", hint: "This endpoint is not checked.", icon: "i-lucide-circle-pause", class: STATUS_TONE.dimmed },
 };
 export const endpointState = (endpoint: Pick<Endpoint, "enabled" | "status">) => (endpoint.enabled ? endpoint.status : "disabled");
-
-// What opened an incident: its name, the link's label and where it goes in the workspace.
-export const INCIDENT_SOURCE_META: Record<IncidentSource, { label: string; open: string; icon: string; path: (id: string) => string }> = {
-  rule: { label: "Alert rule", open: "Open the rule", icon: "i-lucide-bell", path: (id) => `/settings/alert-rules/${id}` },
-  heartbeat: { label: "Heartbeat", open: "Open heartbeats", icon: "i-lucide-heart-pulse", path: () => "/settings/heartbeats" },
-  endpoint: { label: "Endpoint", open: "Open the endpoint", icon: "i-lucide-radar", path: (id) => `/settings/status?endpoint=${encodeURIComponent(id)}` },
-};
 
 export function incidentStatusMeta(incident: Pick<Incident, "status" | "acknowledgedAt">): StatusMeta {
   if (incident.status === "resolved") return { label: "Resolved", hint: "", icon: "i-lucide-circle-check", class: STATUS_TONE.success };

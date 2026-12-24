@@ -17,6 +17,10 @@ export const alert = sqliteTable("alert", {
   // The rule's open incidents by group key (incident id), mirrored from the workspace's object so an
   // evaluation where nothing is open or breaching needs nothing from it.
   openIncidents: text("open_incidents", { mode: "json" }).$type<Record<string, string>>().notNull().default({}),
+  // Endpoints: since when enough checks failed in a row to alert (null while it is not alerting), and when
+  // that was last sent.
+  alertingSince: integer("alerting_since"),
+  lastAlertedAt: integer("last_alerted_at"),
   // Heartbeats; an endpoint keeps how its last check went in `status` too.
   status: text("status", { enum: HEARTBEAT_STATUSES }).notNull().default("pending"),
   lastPingAt: integer("last_ping_at"),
