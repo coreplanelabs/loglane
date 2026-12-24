@@ -27,9 +27,11 @@ git show -s --format=%b <sha>   # the pull request's description
 
 ## Write the entry
 
-The biggest feature is the title and opens the body. Other features follow under `###`, and the rest goes in the Improvements and Fixes lists. Date a weekly entry the Friday that ends the week.
+The biggest feature is the title and opens the body. Other features follow under `###`, and the rest goes in the Improvements and Fixes lists. Date it the day it goes live, never later.
 
 Name the file `<date>-<slug>.md`. Never rename it once it is live, because the name is its address. Change the title instead.
+
+Show each headline feature in a screenshot from a workspace with demo data, never a real one. Crop it to the part that matters, and save it at 2962 by 1410 as `<name>-light.webp` and `<name>-dark.webp` in `apps/site/public/changelog`. The entry names the light one, `![what it shows](/changelog/<name>-light.webp)`, and the page picks the one for its theme.
 
 Link to docs as `/docs/...`, without a trailing slash.
 

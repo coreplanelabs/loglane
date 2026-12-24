@@ -34,6 +34,7 @@ export const toHtml = (md: string, minHeading: number) => {
     const level = Math.max(minHeading, depth);
     return `<h${level}>${this.parser.parseInline(tokens)}</h${level}>`;
   };
+  renderer.image = ({ href, text }) => screenshot(href, text);
   return marked.parse(md, { async: false, renderer, walkTokens: rewriteLink });
 };
 export const toInlineHtml = (md: string) => marked.parseInline(md, { async: false, walkTokens: rewriteLink });
@@ -41,6 +42,21 @@ export const toInlineHtml = (md: string) => marked.parseInline(md, { async: fals
 function rewriteLink(token: { type: string; href?: string }) {
   if (token.type === "link" && token.href) token.href = linkTo(token.href);
 }
+
+/** Every screenshot in an entry is this size. */
+export const SCREENSHOT = { width: 2962, height: 1410 };
+
+/** An entry names a screenshot's `-light` file. Each theme shows its own, and links to it at full size. */
+const screenshot = (light: string, alt: string) =>
+  [
+    { src: light, show: "dark:hidden" },
+    { src: light.replace(/-light\.webp$/, "-dark.webp"), show: "hidden dark:block" },
+  ]
+    .map(
+      ({ src, show }) =>
+        `<a href="${src}" target="_blank" class="${show}"><img src="${src}" alt="${alt.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" width="${SCREENSHOT.width}" height="${SCREENSHOT.height}" loading="lazy" decoding="async" class="my-5 block h-auto w-full border border-line" /></a>`,
+    )
+    .join("");
 
 /** Markdown whose links work away from the site. */
 const absolute = (md: string) => md.replace(/\]\((\/[^)]*)\)/g, (_, href: string) => `](${new URL(linkTo(href), SITE).href})`);

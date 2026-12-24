@@ -2,7 +2,7 @@
 title: "See what your AI agents do and cost"
 lede: "The new Agents page shows every conversation your AI agents have, what failed and what it cost, from the OpenTelemetry traces you already send."
 description: "Read your AI agents' conversations, find the failed ones and track their cost. Plus HTTP endpoint checks on the new Status page, and read-only SQL queries."
-date: 2026-12-25
+date: 2026-12-24
 why: |
   An agent can answer with no error and still get it wrong, loop on a tool or cost far more than it should. Seeing the conversation beside its model calls, tools and cost shows which of those happened.
 howTo: |
@@ -30,6 +30,8 @@ lists:
 
 [Agents](/docs/monitor/agents) shows your agents' conversations, with the tools they ran, the steps that failed and the cost of each one. It also breaks cost, tokens and errors down by model, agent, tool and user.
 
+![A support agent's trace: its model calls, the tools it ran, and the Qdrant, PostgreSQL and Stripe calls behind them](/changelog/agent-trace-light.webp)
+
 A conversation is marked as failed when a step failed and never worked on a later try, or when someone gave it a thumbs down. It is marked as stuck when one run makes more than 50 model calls. You can score conversations yourself or send your users' ratings through the API.
 
 Prompts and replies are stored with secrets scrubbed. To store none, turn off **AI prompts and replies** in the dataset's settings.
@@ -37,6 +39,8 @@ Prompts and replies are stored with secrets scrubbed. To store none, turn off **
 ### Check your HTTP endpoints
 
 [Status](/docs/monitor/status) calls your endpoints on a schedule and shows their uptime, response times and why a check failed. Build the conditions for a healthy answer from the status code, the response time or the body. When checks keep failing, Loglane opens an incident and notifies the destinations you picked.
+
+![Status shows four endpoints with their latest checks, uptime and response time. The payments API is unhealthy](/changelog/status-light.webp)
 
 ### Query your events with SQL
 
