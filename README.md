@@ -41,35 +41,15 @@ Loglane is a self-hosted observability platform that runs on Cloudflare Workers.
 
 Coding agents such as Claude Code, Cursor and Codex get the same access through an MCP server, so they can find what broke in production and check that a fix worked.
 
-## See what your AI agents do
-
-Send the OpenTelemetry spans your AI SDK already makes, and **[Agents](https://loglane.dev/docs/monitor/agents)** shows every conversation: what people asked, which tools ran, what failed and what it cost.
-
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-conversation-dark.webp"><img src=".github/readme/agent-conversation-light.webp" alt="A support agent's conversation in Loglane: the customer's messages, the agent's reasoning, its lookup_order and issue_refund tool calls, and its answers"></picture>
-</p>
-
-- **Read any conversation**, as messages or as a trace with the database and HTTP calls around each step.
-- **Find the ones that went wrong**: failed tools, thumbs down, agents stuck in a loop, and runs that cost far more than the rest.
-- **Track cost, tokens, errors and response time** per model, agent, tool and user, and get an alert when they jump.
-- **Score answers** with your users' thumbs up and down, or your own checks.
-- **Keep prompts private**: they stay in your own R2 bucket with secrets scrubbed, or turn their storage off.
-
-It works with OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLMetry and OpenInference.
-
-| Conversations                                                                                                                                                                                                                                                                                          | Models                                                                                                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-conversations-dark.webp"><img src=".github/readme/agent-conversations-light.webp" alt="Loglane's list of agent conversations, the most expensive first. Two runs may be stuck, with 64 model calls each"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-models-dark.webp"><img src=".github/readme/agent-models-light.webp" alt="Cost per model over a day in Loglane, with a deploy marked where the cost goes up"></picture> |
-
 ## Features
 
-- **[AI agent observability](https://loglane.dev/docs/monitor/agents)**: conversations, cost, failures and scores for your agents, models and tools.
 - **[Logs, traces and metrics](https://loglane.dev/docs/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://loglane.dev/docs/send-data/sentry)? Change its DSN.
 - **[Explorer](https://loglane.dev/docs/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://loglane.dev/docs/explore/patterns).
 - **[SQL](https://loglane.dev/docs/query/sql)** over your events, with joins, CTEs and window functions, from the Explorer, the API, the CLI or your agent.
 - **[Heatmaps and outliers](https://loglane.dev/docs/explore/outliers)**: draw a box over the slow requests and see what they have in common.
 - **[Distributed tracing](https://loglane.dev/docs/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.
 - **[Services and service map](https://loglane.dev/docs/monitor/services)**: latency, error rate and throughput per service, endpoint and dependency.
+- **[Agents observability](https://loglane.dev/docs/monitor/agents)**: read every conversation your agents have, with its cost, tool calls, failures and scores.
 - **[Error tracking](https://loglane.dev/docs/monitor/issues)**: errors grouped into issues as they arrive, reopened when they come back.
 - **[Alerts](https://loglane.dev/docs/monitor/alerts) and [cron monitoring](https://loglane.dev/docs/monitor/heartbeats)**, sent to Slack, Discord, email or a webhook.
 - **[Dashboards](https://loglane.dev/docs/monitor/dashboards), [deploy markers](https://loglane.dev/docs/monitor/markers) and [snapshots](https://loglane.dev/docs/monitor/snapshots)**, shared with a link or embedded in another page.
@@ -80,6 +60,10 @@ It works with OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLM
 | Service map                                                                                                                                                                                                                                                       | Trace view                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/map.webp"><img src="apps/site/public/screens/light/map.webp" alt="Loglane's service map, with payments and its calls to api.stripe.com marked as degraded"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/trace.webp"><img src="apps/site/public/screens/light/trace.webp" alt="A checkout trace across five services in Loglane, with the call to Stripe taking most of the request"></picture> |
+
+| Agent trace                                                                                                                                                                                                                                                                                                  | Cost by model                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="apps/site/public/screens/dark/agent.webp"><img src="apps/site/public/screens/light/agent.webp" alt="A support agent's trace in Loglane: its model calls, the tools it ran, and the Qdrant, PostgreSQL and Stripe calls behind them"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-models-dark.webp"><img src=".github/readme/agent-models-light.webp" alt="Cost per model over a day in Loglane, with a deploy marked where the cost goes up"></picture> |
 
 ## Deploy
 
@@ -97,12 +81,12 @@ If you'd rather not run it yourself, [Loglane Cloud](https://console.loglane.dev
 
 ## Send data
 
-Create an ingest token in **Settings → Tokens**. In these examples, Loglane is deployed on `logs.example.com`.
+Create an ingest token in **Settings → Tokens**. These examples send to Loglane Cloud. On your own deployment, use your domain in place of `loglane.dev`, and in place of `console.loglane.dev` for the MCP server.
 
 **OpenTelemetry**, from any SDK or the Collector:
 
 ```sh
-OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.logs.example.com
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.loglane.dev
 OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
 OTEL_EXPORTER_OTLP_HEADERS=x-loglane-token=lli_...,x-loglane-dataset=prod
 OTEL_SERVICE_NAME=checkout
@@ -111,7 +95,7 @@ OTEL_SERVICE_NAME=checkout
 **JSON events**, sent to `/v1/<dataset>/<service>`:
 
 ```sh
-curl https://events.logs.example.com/v1/prod/checkout \
+curl https://events.loglane.dev/v1/prod/checkout \
   -H "x-loglane-token: lli_..." \
   -d '[{"level":"error","message":"payment declined","user.id":42,"duration":120}]'
 ```
@@ -125,7 +109,7 @@ Create an API key in **Settings → API keys**. In Claude Code, add the skills a
 ```sh
 claude plugin marketplace add coreplanelabs/loglane
 claude plugin install loglane@loglane
-claude mcp add --scope user --transport http loglane https://logs.example.com/mcp \
+claude mcp add --scope user --transport http loglane https://console.loglane.dev/mcp \
   --header "Authorization: Bearer llk_..."
 ```
 
