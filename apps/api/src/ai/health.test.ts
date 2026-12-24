@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import { AI_DOUBLES } from "@loglane/receptors/processor/ai";
 import { type FailedRun, findProblems } from "./health";
-import { idBatches } from "./sql";
+import { idBatches, longTracesSql } from "./sql";
 
 const group = (name: string, calls: number, errors: number, unpricedCalls = 0) => ({ name, calls, errors, errorRate: errors / calls, unpricedCalls });
 const run = (id: string, over: Partial<FailedRun>): [string, FailedRun] => [`c:${id}`, { id, failure: null, ratedDown: null, ...over }];
@@ -35,4 +36,10 @@ test("every id is asked about, in queries Analytics Engine accepts", () => {
   expect(batches.flat()).toEqual(ids);
   for (const batch of batches) expect(batch.map((id) => `'${id}'`).join(", ").length * 2).toBeLessThan(8_000);
   expect(idBatches(["x".repeat(20_000), "ok"])).toEqual([["ok"]]);
+});
+
+test("a long trace is told by the calls that arrived, not by what its points stand for", () => {
+  const sql = longTracesSql({ workspaceId: `ws_${"0".repeat(32)}`, table: "ai", timeframe: { from: 0, to: 1000 } }, 50);
+  expect(sql).toContain(`SUM(double${AI_DOUBLES.indexOf("traceCalls") + 1}) AS calls`);
+  expect(sql).not.toContain("_sample_interval");
 });

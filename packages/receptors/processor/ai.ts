@@ -1,19 +1,9 @@
 import * as logger from "@loglane/core/logger";
 import { loadAiPrices } from "@loglane/durable-workspaces/operations/ai";
-import {
-  type AiPriceOverride,
-  type AiRecord,
-  type AiSpan,
-  aiAttributes,
-  aiContentOf,
-  aiSpanOf,
-  aiTracePrefix,
-  isAiContentKey,
-  lastUserText,
-  priceSpan,
-} from "@loglane/telemetry/ai";
+import { type AiPriceOverride, type AiRecord, type AiSpan, aiAttributes, aiContentOf, aiSpanOf, aiTracePrefix, lastUserText, priceSpan } from "@loglane/telemetry/ai";
 import type { Entry, IngestDataset } from "@loglane/telemetry/models";
 import { truncateUtf8 } from "./fixed-fields";
+import { keepsAiContent } from "./rules";
 
 // What ingest does for the spans of model calls, agents and tools: works out what each one was and cost, writes that on
 // the span as `$ai.*` attributes, and keeps the whole prompts and replies in R2, since the lake cuts long values.
@@ -69,13 +59,11 @@ export function annotateAi(entries: Entry[], dataset: IngestDataset, prices: rea
   const found = findAiSpans(entries);
   if (!found.length) return [];
   inherit(found, entries);
-  // Without the dataset's settings (they could not be read) nothing has looked for secrets, so the text is not kept.
-  const keepContent = dataset.settings !== undefined && dataset.settings.aiContent !== false;
-  const dropContent = dataset.settings?.aiContent === false;
+  // When it is not kept, ingest has removed the text from the event as well.
+  const keepContent = keepsAiContent(dataset.settings);
   return found.map(({ entry, source, span }) => {
     const cost = priceSpan(span, prices);
     const taken = keepContent ? aiContentOf(source) : null;
-    if (dropContent) for (const key of Object.keys(source)) if (isAiContentKey(key)) delete source[key];
     // First, so that a span with many attributes never loses these to the event's size limit.
     entry._source = { ...aiAttributes(span, cost), ...source };
     const { reportedCost: _reported, ...said } = span;
@@ -180,13 +168,14 @@ export const AI_DOUBLES = [
   "reasoningTokens",
   "cost",
   "timeToFirstTokenMs",
+  "traceCalls",
 ] as const;
 export type AiBlob = (typeof AI_BLOBS)[number];
 export type AiDouble = (typeof AI_DOUBLES)[number];
 /** What an absent time to first token is written as: Analytics Engine has no NULL. */
 export const AI_ABSENT = -1;
 
-export function toAiPoint(workspaceId: string, event: AiEvent, weight: number): AnalyticsEngineDataPoint {
+export function toAiPoint(workspaceId: string, event: AiEvent, weight: number, traceCalls: number): AnalyticsEngineDataPoint {
   const { record } = event;
   const blobs: Record<AiBlob, string | undefined> = {
     dataset: record.dataset,
@@ -213,6 +202,7 @@ export function toAiPoint(workspaceId: string, event: AiEvent, weight: number): 
     durationMs: record.durationMs,
     weight,
     sampleInterval: event.sampleInterval,
+    traceCalls,
     isError: record.error ? 1 : 0,
     inputTokens: record.usage?.inputTokens ?? 0,
     outputTokens: record.usage?.outputTokens ?? 0,

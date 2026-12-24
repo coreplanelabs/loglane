@@ -402,7 +402,9 @@ export const AI_ALERT_TEMPLATES: AiAlertTemplate[] = [
   }),
   template("ai-runaway", "An agent may be stuck", "One trace made more than 50 model calls in 15 minutes.", {
     filters: [MODEL_CALLS],
-    operator: "count",
+    // The trace's own calls: a count also stands for those a sampling rule left out of other traces.
+    operator: "uniq",
+    key: "$metadata.spanId",
     groupBy: "$metadata.traceId",
     threshold: 50,
     windowMinutes: 15,

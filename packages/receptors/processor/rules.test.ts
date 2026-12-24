@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type DatasetRule, DEFAULT_SCRUB_DETECTORS } from "@loglane/telemetry/datasets";
 import type { Entry } from "@loglane/telemetry/models";
-import { applyDatasetRules, sampleBucket, scrubText } from "./rules";
+import { applyDatasetRules, sampleBucket, scrubLongText, scrubText } from "./rules";
 
 const entry = (fields: Partial<Entry> = {}): Entry => ({ _timestamp: 1, _insertId: `i${Math.random()}`, _dataset: "d", _source: {}, ...fields });
 const settings = (rules: DatasetRule[], scrub = false) => ({ enabled: true, scrub, scrubDetectors: DEFAULT_SCRUB_DETECTORS, rules });
@@ -150,5 +150,36 @@ describe("columns copied from attributes", () => {
     expect(applyDatasetRules(settings([rule({ action: "mask", keys: ["user.name"] })]), [span()]).kept[0]?._service).toBe("api");
     const failed = entry({ _error: "card declined", _source: { "exception.message": "card declined" } });
     expect(applyDatasetRules(settings([rule({ action: "remove", keys: ["exception.message"] })]), [failed]).kept[0]?._error).toBe("*".repeat(16));
+  });
+});
+
+describe("a long text is scrubbed as a short one is", () => {
+  const CHUNK = 16 * 1024;
+  const credential = "abcDEF123456.tail-789";
+  const secrets: Array<[string, string]> = [
+    [`Bearer ${credential}`, "Bearer [REDACTED:credential]"],
+    [`Basic \n  ${credential}`, "Basic [REDACTED:credential]"],
+    [`Token${" ".repeat(400)}${credential}`, "Token [REDACTED:credential]"],
+    ["4242 4242 4242 4242", "[REDACTED:card]"],
+    [`eyJ${"a".repeat(20)}.${"b".repeat(60)}.${"c".repeat(20)}`, "[REDACTED:jwt]"],
+    [`sk-proj-${"a1B2".repeat(8)}`, "[REDACTED:api_key]"],
+  ];
+  for (const [secret, redacted] of secrets) {
+    test(`wherever the text is cut: ${redacted}, ${secret.length} characters`, () => {
+      for (let at = CHUNK - secret.length - 2; at <= CHUNK + 2; at++) {
+        const before = `${"lorem ".repeat(CHUNK)}`.slice(0, at - 1);
+        expect(scrubLongText(`${before} ${secret} ${"ipsum ".repeat(4_000)}`, DEFAULT_SCRUB_DETECTORS) === `${before} ${redacted} ${"ipsum ".repeat(4_000)}`).toBe(true);
+      }
+    });
+  }
+
+  test("a credential longer than a stretch goes whole", () => {
+    const text = `Bearer ${"a1".repeat(CHUNK * 2)} end`;
+    expect(scrubLongText(text, DEFAULT_SCRUB_DETECTORS)).toBe("Bearer [REDACTED:credential] end");
+  });
+
+  test("text without secrets is unchanged, words or none", () => {
+    for (const text of ["lorem ipsum ".repeat(5_000), "iVBORw0KGgo".repeat(6_000), "0.1 0.25 ".repeat(6_000), " ".repeat(50_000)])
+      expect(scrubLongText(text, DEFAULT_SCRUB_DETECTORS) === text).toBe(true);
   });
 });

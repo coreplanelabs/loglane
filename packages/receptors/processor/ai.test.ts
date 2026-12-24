@@ -124,9 +124,41 @@ describe("AI spans at ingest", () => {
     expect(records()[0]?.cost).toBeCloseTo(0.0002, 10);
   });
 
-  test("when the dataset's settings cannot be read, whole prompts are not kept", async () => {
-    await run([span("s1", { ...chat, "gen_ai.input.messages": input("hello") })], null);
-    expect(records()[0]?.content).toBeUndefined();
+  test("when the dataset's settings cannot be read, no part of a prompt is stored anywhere", async () => {
+    await run([span("s1", { ...chat, "gen_ai.input.messages": input("private") })], null);
+    expect(JSON.stringify([...objects.values(), rows, points, eventPoints])).not.toContain("private");
+    expect(records()[0]?.model).toBe("gpt-6-luna");
+  });
+
+  test("a dataset that keeps no prompts stores none from events that are not known to be AI spans", async () => {
+    const without = {
+      aiContent: false,
+      rules: [
+        {
+          id: "r",
+          name: "",
+          enabled: true,
+          when: [],
+          action: "remove" as const,
+          keys: ["gen_ai.operation.name", "gen_ai.provider.name", "gen_ai.request.model", "gen_ai.usage.*"],
+        },
+      ],
+    };
+    await run(
+      [
+        span("s1", { ...chat, "gen_ai.input.messages": input("private") }),
+        // As ingest names the attributes of a span's event, the parts of a list, and a log's body.
+        span("s2", { "attributes.gen_ai.prompt": "private", "gen_ai.output.messages.0.content": "private", "body.gen_ai.input.messages": "private" }, { _type: "span_event" }),
+        span("s3", { gen_ai: { input: { messages: ["private"] } }, "llm.input_messages": [{ content: "private" }], note: "kept" }, { _type: "log", _message: "ok" }),
+        span("s4", { "input.value": "private", "gen_ai.prompt.name": "greeting" }, { _message: "private" }),
+      ],
+      without,
+    );
+    const stored = JSON.stringify([...objects.values(), rows, points, eventPoints]);
+    expect(rows).toHaveLength(4);
+    expect(stored).not.toContain("private");
+    expect(stored).toContain("kept");
+    expect(stored).toContain("greeting");
   });
 
   test("prompts that cannot be stored do not lose the events", async () => {
@@ -141,6 +173,31 @@ describe("AI spans at ingest", () => {
     expect(points.length + eventPoints.length).toBeLessThanOrEqual(FAST_PATH_POINTS_PER_REQUEST);
     expect(points.reduce((sum, point) => sum + double(point, "inputTokens") * double(point, "weight"), 0)).toBeCloseTo(400_000, 3);
     expect(points.reduce((sum, point) => sum + double(point, "weight"), 0)).toBeCloseTo(600, 6);
+  });
+
+  const total = (name: AiDouble) => points.reduce((sum, point) => sum + double(point, name) * double(point, "weight"), 0);
+
+  test("a call to each of more models than there are points loses no call, token or cost", async () => {
+    await run(Array.from({ length: AI_POINTS_PER_REQUEST + 1 }, (_, i) => span(`s${i}`, { ...chat, "gen_ai.request.model": `model-${i}`, "gen_ai.usage.cost": 1 })));
+    expect(points.length).toBeLessThanOrEqual(AI_POINTS_PER_REQUEST);
+    expect(points.reduce((sum, point) => sum + double(point, "weight"), 0)).toBeCloseTo(AI_POINTS_PER_REQUEST + 1, 6);
+    expect(total("inputTokens")).toBeCloseTo((AI_POINTS_PER_REQUEST + 1) * 1000, 3);
+    expect(total("cost")).toBeCloseTo(AI_POINTS_PER_REQUEST + 1, 6);
+  });
+
+  test("a trace's calls are those that arrived, whatever its points stand for", async () => {
+    const callsOf = (trace: string) => points.filter((point) => blob(point, "traceId") === trace).reduce((sum, point) => sum + double(point, "traceCalls"), 0);
+    await run([span("s1", chat, { _customerSampleInterval: 100 })]);
+    expect(double(points[0], "sampleInterval")).toBe(100);
+    expect(callsOf("trace1")).toBe(1);
+    points = [];
+    await run([
+      ...Array.from({ length: 300 }, (_, i) => span(`a${i}`, chat, { _traceId: "loop" })),
+      ...Array.from({ length: 200 }, (_, i) => span(`b${i}`, chat, { _traceId: `t${i}` })),
+      span("tool", { "gen_ai.operation.name": "execute_tool", "gen_ai.tool.name": "t" }, { _traceId: "loop" }),
+    ]);
+    expect(callsOf("loop")).toBeCloseTo(300, 6);
+    for (let i = 0; i < 200; i++) expect(callsOf(`t${i}`)).toBeLessThanOrEqual(1);
   });
 
   test("ordinary spans write nothing about AI", async () => {

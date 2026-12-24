@@ -1,6 +1,6 @@
 import * as logger from "@loglane/core/logger";
 import { type DatasetConfig, type DatasetRule, globToRegExp, type RuleCondition, type ScrubDetector, scrubKeyMatcher } from "@loglane/telemetry/datasets";
-import { isAiContentKey } from "@loglane/telemetry/ai/span";
+import { holdsAiContent, isAiContentKey } from "@loglane/telemetry/ai/span";
 import type { Entry } from "@loglane/telemetry/models";
 import { isBlockedName } from "@loglane/telemetry/operations";
 
@@ -148,6 +148,29 @@ function editAttributes(entry: Entry, globs: string[], edit: (value: unknown) =>
   }
 }
 
+// ---------- prompts and replies ----------
+
+/** Whether a dataset keeps what was said to and by its models. Without its settings (they could not be read) nothing has looked for secrets and it may have said no, so it does not. */
+export function keepsAiContent(settings: { aiContent?: boolean } | undefined): boolean {
+  return settings !== undefined && settings.aiContent !== false;
+}
+
+/** Removes what was said to and by a model from an event of any kind. */
+export function removeAiContent(entry: Entry) {
+  const remove = (target: Record<string, unknown>, path: string) => {
+    for (const [key, value] of Object.entries(target)) {
+      if (!path && target === entry && key.startsWith("_")) continue;
+      if (holdsAiContent(path + key)) {
+        editCopies(entry, key, value, undefined);
+        delete target[key];
+      } else if (value && typeof value === "object" && !Array.isArray(value)) remove(value as Record<string, unknown>, `${path}${key}.`);
+    }
+  };
+  const source = sourceObject(entry);
+  if (source) remove(source, "");
+  remove(entry, "");
+}
+
 function maskValue(value: unknown): unknown {
   if (value === null || value === undefined) return value;
   return MASK.slice(0, Math.max(1, Math.min(MASK.length, String(value).length)));
@@ -202,30 +225,55 @@ const DETECTORS: Record<ScrubDetector, (text: string) => string> = {
     text.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g, "[REDACTED:ip]").replace(/\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b/gi, "[REDACTED:ip]"),
 };
 
+const detect = (text: string, detectors: readonly ScrubDetector[]) => detectors.reduce((scrubbed, detector) => DETECTORS[detector](scrubbed), text);
+
 export function scrubText(text: string, detectors: readonly ScrubDetector[]): string {
   if (text.length < 6) return text;
   const head = text.length > MAX_SCAN_CHARS ? text.slice(0, MAX_SCAN_CHARS) : text;
-  let scrubbed = head;
-  for (const detector of detectors) scrubbed = DETECTORS[detector](scrubbed);
+  const scrubbed = detect(head, detectors);
   return scrubbed === head ? text : scrubbed + text.slice(head.length);
 }
 
-// Prompts and replies are kept whole, so they are scanned whole, a stretch at a time. A stretch ends between words when
-// it can, so that a secret is not cut in two.
+// Prompts and replies are kept whole, so they are scanned whole, a stretch at a time. A stretch ends between two words
+// that hold no secret together: a credential follows its `Bearer`, and a card number can have spaces in it.
 const WORD_END = /[\s"'`,;<>(){}[\]\\]/;
+const SPACE = /\s/;
+const SEAM_CHARS = 256;
+
+function isCleanCut(text: string, cut: number, detectors: readonly ScrubDetector[]): boolean {
+  if (!WORD_END.test(text[cut - 1] as string)) return false;
+  // Between spaces, or after more of them than the seam shows, what comes before them is out of sight.
+  if (SPACE.test(text[cut - 1] as string) && SPACE.test(text[cut] as string)) return false;
+  const before = text.slice(Math.max(0, cut - SEAM_CHARS), cut);
+  if (!before.trim()) return false;
+  const after = text.slice(cut, cut + SEAM_CHARS);
+  return detect(before + after, detectors) === detect(before, detectors) + detect(after, detectors);
+}
+
+function stretchEnd(text: string, start: number, detectors: readonly ScrubDetector[]): { end: number; clean: boolean } {
+  const end = start + MAX_SCAN_CHARS;
+  if (end >= text.length) return { end: text.length, clean: true };
+  for (let cut = end; cut > end - MAX_SCAN_CHARS / 2; cut--) if (isCleanCut(text, cut, detectors)) return { end: cut, clean: true };
+  const furthest = Math.min(text.length, end + MAX_SCAN_CHARS);
+  for (let cut = end + 1; cut < furthest; cut++) if (isCleanCut(text, cut, detectors)) return { end: cut, clean: true };
+  return { end: furthest, clean: furthest === text.length };
+}
+
+const CREDENTIAL_REST = /[A-Za-z0-9._~+/=-]*/y;
 export function scrubLongText(text: string, detectors: readonly ScrubDetector[]): string {
   if (text.length <= MAX_SCAN_CHARS) return scrubText(text, detectors);
   const out: string[] = [];
   for (let start = 0; start < text.length; ) {
-    let end = Math.min(text.length, start + MAX_SCAN_CHARS);
-    if (end < text.length) {
-      const earliest = end - MAX_SCAN_CHARS / 4;
-      let cut = end;
-      while (cut > earliest && !WORD_END.test(text[cut - 1] as string)) cut--;
-      if (cut > earliest) end = cut;
-    }
-    out.push(scrubText(text.slice(start, end), detectors));
+    const { end, clean } = stretchEnd(text, start, detectors);
+    const stretch = text.slice(start, end);
+    const scrubbed = detect(stretch, detectors);
+    out.push(scrubbed);
     start = end;
+    // One unbroken word longer than a stretch, such as an image: when it is a secret, the rest of it goes too.
+    if (!clean && scrubbed !== stretch && /\[REDACTED:\w+\]$/.test(scrubbed)) {
+      CREDENTIAL_REST.lastIndex = start;
+      start += CREDENTIAL_REST.exec(text)?.[0].length ?? 0;
+    }
   }
   return out.join("");
 }

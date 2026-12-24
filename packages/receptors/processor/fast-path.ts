@@ -127,21 +127,21 @@ function evenlySpaced<T>(items: T[], count: number): T[] {
 // Splits the budget across strata so that a rare error, service or operation survives a large export. The
 // finest grouping (type, error state, service and span name) is used when it leaves every stratum at least
 // a couple of points, else a coarser one. Each written point carries weight = stratum size / points written for it.
-const STRATA_KEYS: Array<(row: TelemetryLakeRow, error: boolean) => string> = [
-  (row, error) => `${row.type}:${error ? 1 : 0}:${row.service ?? ""}:${row.spanName ?? row.metricName ?? ""}`,
-  (row, error) => `${row.type}:${error ? 1 : 0}:${row.service ?? ""}`,
-  (row, error) => `${row.type}:${error ? 1 : 0}`,
+const STRATA_KEYS: Array<(pending: PendingEntry) => string> = [
+  ({ row }) => `${row.type}:${row.isError ? 1 : 0}:${row.service ?? ""}:${row.spanName ?? row.metricName ?? ""}`,
+  ({ row }) => `${row.type}:${row.isError ? 1 : 0}:${row.service ?? ""}`,
+  ({ row }) => `${row.type}:${row.isError ? 1 : 0}`,
 ];
 
-function strataOf(pending: PendingEntry[], budget: number): PendingEntry[][] {
-  let strata = new Map<string, PendingEntry[]>();
-  for (const key of STRATA_KEYS) {
+function strataOf<T>(items: T[], budget: number, keys: ReadonlyArray<(item: T) => string>): T[][] {
+  let strata = new Map<string, T[]>();
+  for (const key of keys) {
     strata = new Map();
-    for (const p of pending) {
-      const name = key(p.row, p.row.isError);
+    for (const item of items) {
+      const name = key(item);
       const stratum = strata.get(name);
-      if (stratum) stratum.push(p);
-      else strata.set(name, [p]);
+      if (stratum) stratum.push(item);
+      else strata.set(name, [item]);
     }
     if (strata.size * 2 <= budget) break;
   }
@@ -149,7 +149,7 @@ function strataOf(pending: PendingEntry[], budget: number): PendingEntry[][] {
 }
 
 export function sampleForFastPath(pending: PendingEntry[], budget: number): Array<{ pending: PendingEntry; weight: number }> {
-  return pending.length <= budget ? pending.map((p) => ({ pending: p, weight: 1 })) : sampleStrata(strataOf(pending, budget), budget);
+  return pending.length <= budget ? pending.map((p) => ({ pending: p, weight: 1 })) : sampleStrata(strataOf(pending, budget, STRATA_KEYS), budget);
 }
 
 function sampleStrata<T>(strata: T[][], budget: number): Array<{ pending: T; weight: number }> {
@@ -168,32 +168,34 @@ function sampleStrata<T>(strata: T[][], budget: number): Array<{ pending: T; wei
 
 type PendingAi = { workspaceId: string; event: AiEvent };
 
+// As for events: the finest grouping that leaves every group a couple of points, so that no group is left out whole.
+const failedKey = ({ event }: PendingAi) => (event.record.error ? 1 : 0);
+const CALL_STRATA: Array<(item: PendingAi) => string> = [
+  (item) => `${failedKey(item)}:${item.event.record.model ?? ""}`,
+  (item) => `${failedKey(item)}:${item.event.record.provider ?? ""}`,
+  (item) => `${failedKey(item)}`,
+];
+const STEP_STRATA: Array<(item: PendingAi) => string> = [(item) => `${failedKey(item)}:${item.event.record.kind}`];
+
 // Model calls carry the cost and tokens, so they are left out last: tools and agents share what the calls do not need.
 function sampleAi(pending: PendingAi[], budget: number): Array<{ pending: PendingAi; weight: number }> {
   if (pending.length <= budget) return pending.map((item) => ({ pending: item, weight: 1 }));
   const calls = pending.filter(({ event }) => event.record.kind === "model");
   const others = pending.filter(({ event }) => event.record.kind !== "model");
   const forCalls = Math.min(calls.length, others.length ? Math.floor(budget * 0.75) : budget);
-  const strata = (items: PendingAi[], key: (event: AiEvent) => string): PendingAi[][] => {
-    const groups = new Map<string, PendingAi[]>();
-    for (const item of items) {
-      const name = `${item.event.record.error ? 1 : 0}:${key(item.event)}`;
-      const group = groups.get(name);
-      if (group) group.push(item);
-      else groups.set(name, [item]);
-    }
-    return [...groups.values()];
+  return [...sampleStrata(strataOf(calls, forCalls, CALL_STRATA), forCalls), ...sampleStrata(strataOf(others, budget - forCalls, STEP_STRATA), budget - forCalls)];
+}
+
+/** How many of its trace's model calls each point stands for, so that they add up to the calls that arrived. A point's weight cannot say: it also stands for calls of other traces. */
+function callsPerPoint(pending: PendingAi[], sampled: PendingAi[]): (item: PendingAi) => number {
+  const perTrace = (items: PendingAi[]) => {
+    const calls = new Map<string, number>();
+    for (const { event } of items) if (event.record.kind === "model") calls.set(event.record.traceId, (calls.get(event.record.traceId) ?? 0) + 1);
+    return calls;
   };
-  return [
-    ...sampleStrata(
-      strata(calls, ({ record }) => record.model ?? ""),
-      forCalls,
-    ),
-    ...sampleStrata(
-      strata(others, ({ record }) => record.kind),
-      budget - forCalls,
-    ),
-  ];
+  const arrived = perTrace(pending);
+  const written = perTrace(sampled);
+  return ({ event: { record } }) => (record.kind === "model" ? (arrived.get(record.traceId) ?? 0) / (written.get(record.traceId) ?? 1) : 0);
 }
 
 export class TelemetryFastPath {
@@ -217,11 +219,16 @@ export class TelemetryFastPath {
 
   private flushAi(): number {
     if (!this.aiDataset || !this.pendingAi.length) return 0;
-    const sampled = sampleAi(this.pendingAi.splice(0), Math.min(AI_POINTS_PER_REQUEST, Math.floor(this.budget / 2)));
+    const pending = this.pendingAi.splice(0);
+    const sampled = sampleAi(pending, Math.min(AI_POINTS_PER_REQUEST, Math.floor(this.budget / 2)));
+    const traceCalls = callsPerPoint(
+      pending,
+      sampled.map((item) => item.pending),
+    );
     let written = 0;
     try {
-      for (const { pending, weight } of sampled) {
-        this.aiDataset.writeDataPoint(toAiPoint(pending.workspaceId, pending.event, weight));
+      for (const { pending: item, weight } of sampled) {
+        this.aiDataset.writeDataPoint(toAiPoint(item.workspaceId, item.event, weight, traceCalls(item)));
         written++;
       }
     } catch (error) {

@@ -13,7 +13,7 @@ import type { TelemetryFastPath } from "./fast-path";
 import { annotateIssues, issueEvents, recordIssues } from "./issues";
 import { emitMany, type InternalEventEmitterEnv } from "@loglane/internal-events";
 import { entryToLakeRow } from "./lake";
-import { applyDatasetRules } from "./rules";
+import { applyDatasetRules, keepsAiContent, removeAiContent } from "./rules";
 import { annotateTemplates } from "./templates";
 import { processHttp } from "./processors/http";
 import { getFingerprint } from "./utils";
@@ -91,6 +91,8 @@ export async function ingest(
   // The dataset's ingest rules run before anything is derived from an event, so a fingerprint or an
   // issue never sees a value a rule masked or removed.
   const { kept } = dataset.settings ? applyDatasetRules(dataset.settings, timely) : { kept: timely };
+  // Before anything is derived from an event, and whatever the event is: a rule can remove what tells an AI span apart.
+  if (!keepsAiContent(dataset.settings)) for (const entry of kept) removeAiContent(entry);
   // The fingerprint is worked out before the templates, so it stays the value earlier events carry.
   for (const entry of kept) {
     entry._fingerprint = getFingerprint(workspaceId, entry);

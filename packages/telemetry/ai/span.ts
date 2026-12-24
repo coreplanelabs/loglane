@@ -262,6 +262,23 @@ export function isAiContentKey(key: string): boolean {
   return CONTENT_KEYS.has(key) || CONTENT_PREFIX.test(key);
 }
 
+// A prompt's template is described beside it (`gen_ai.prompt.name`), which is not what was said.
+const DESCRIBED: ReadonlySet<string> = new Set(["gen_ai.prompt", "gen_ai.completion"]);
+
+/**
+ * Whether an attribute of any event, not only an AI span, holds what was said, in every way ingest can come to name it:
+ * under `attributes.` on a span's event, under `body.` on a log, or one name per part of a list or an object.
+ */
+export function holdsAiContent(name: string): boolean {
+  const key = name.replace(/^.*?\.(?=gen_ai\.)/, "").replace(/^(?:attributes|body)\./, "");
+  if (isAiContentKey(key) || CONTENT_PREFIX.test(`${key}.0.`)) return true;
+  for (let dot = key.indexOf("."); dot !== -1; dot = key.indexOf(".", dot + 1)) {
+    const parent = key.slice(0, dot);
+    if (CONTENT_KEYS.has(parent) && (!DESCRIBED.has(parent) || /^\d/.test(key.slice(dot + 1)))) return true;
+  }
+  return false;
+}
+
 /** The most text kept of one span's prompts and replies together. */
 export const MAX_AI_CONTENT_CHARS = 1024 * 1024;
 

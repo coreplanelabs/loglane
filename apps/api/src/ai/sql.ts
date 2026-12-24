@@ -163,9 +163,12 @@ export function activeSql(scope: AiScope, ids: readonly string[]): string {
   return `SELECT ${blob("conversation")} AS conversation, ${blob("traceId")} AS trace\n${from(scope)}\nWHERE ${where(scope, [isOneOf(ids)])}\nGROUP BY conversation, trace\nLIMIT 10000\nFORMAT JSON`;
 }
 
-/** Traces in which a model was called more than `calls` times: an agent that may go round in circles. */
+/**
+ * Traces in which a model was called more than `calls` times: an agent that may go round in circles. These are the calls
+ * that arrived, not weighted by a sampling rule or by Analytics Engine, which stand for calls of other traces.
+ */
 export function longTracesSql(scope: AiScope, calls: number): string {
-  return `SELECT ${blob("traceId")} AS trace, argMax(${blob("conversation")}, if(${blob("conversation")} = '', 0.0, ${double("timestampMs")})) AS conversation, ${countIf(IS_MODEL)} AS calls\n${from(scope)}\nWHERE ${where(scope)}\nGROUP BY trace\nHAVING calls > ${calls}\nORDER BY calls DESC\nLIMIT 100\nFORMAT JSON`;
+  return `SELECT ${blob("traceId")} AS trace, argMax(${blob("conversation")}, if(${blob("conversation")} = '', 0.0, ${double("timestampMs")})) AS conversation, SUM(${double("traceCalls")}) AS calls\n${from(scope)}\nWHERE ${where(scope, [IS_MODEL, `${blob("traceId")} != ''`])}\nGROUP BY trace\nHAVING calls > ${calls}\nORDER BY calls DESC\nLIMIT 100\nFORMAT JSON`;
 }
 
 export const CONVERSATION_SORTS = ["worst", "recent", "cost", "tokens", "errors"] as const;
