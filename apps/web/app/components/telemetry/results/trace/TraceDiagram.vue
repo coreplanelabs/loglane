@@ -4,6 +4,7 @@ import { VueFlow, useVueFlow } from "@vue-flow/core";
 import { Icon } from "~/components/ui/icon";
 import { ExpandIcon, ZoomInIcon, ZoomOutIcon } from "~/utils/icons";
 import SpanSidePanel from "./SpanSidePanel.vue";
+import TraceDiagramEdge from "./TraceDiagramEdge.vue";
 import TraceDiagramNode from "./TraceDiagramNode.vue";
 import { pinchZoom } from "~/utils/telemetry/diagram-zoom";
 import { useLinkedSpan } from "~/composables/telemetry/useLinkedSpan";
@@ -37,14 +38,9 @@ const flowEdges = computed(() =>
     id: edge.id,
     source: edge.source,
     target: edge.target,
-    type: "smoothstep",
+    type: "calls",
     markerEnd: "arrowclosed",
-    style: { stroke: "var(--ui-border-accented)", strokeWidth: 1.4 },
-    label: edge.count > 1 ? `${edge.count}x` : undefined,
-    labelStyle: { fill: "var(--ui-text-highlighted)", fontSize: "11px", fontWeight: 500 },
-    labelBgStyle: { fill: "var(--ui-bg-elevated)", stroke: "var(--ui-border)" },
-    labelBgPadding: [6, 3] as [number, number],
-    labelBgBorderRadius: 5,
+    data: { count: edge.count },
   })),
 );
 
@@ -114,9 +110,12 @@ useResizeObserver(frame, ([entry]) => {
         <template #node-span="{ data }">
           <TraceDiagramNode :node="data" :selected="selectedNodeId === data.id" />
         </template>
+        <template #edge-calls="edge">
+          <TraceDiagramEdge v-bind="edge" />
+        </template>
         <Background pattern-color="var(--ui-border-muted)" :gap="16" />
       </VueFlow>
-      <div class="absolute right-2 bottom-2 z-10 flex items-center divide-x divide-(--ui-border-muted) rounded border border-(--ui-border-muted) bg-(--ui-bg-elevated)">
+      <div data-screenshot-skip class="absolute right-2 bottom-2 z-10 flex items-center divide-x divide-(--ui-border-muted) rounded border border-(--ui-border-muted) bg-(--ui-bg-elevated)">
         <UTooltip text="Zoom out">
           <button type="button" class="flex size-8 items-center justify-center text-(--ui-text-muted) hover:text-(--ui-text)" aria-label="Zoom out" @click="zoomOut()">
             <Icon :icon="ZoomOutIcon" class="size-4" />
