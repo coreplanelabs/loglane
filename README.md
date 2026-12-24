@@ -15,10 +15,10 @@
 
 <p align="center">
   <a href="https://loglane.dev">Website</a> ·
-  <a href="https://docs.loglane.dev">Docs</a> ·
-  <a href="https://docs.loglane.dev/get-started/quickstart">Quickstart</a> ·
-  <a href="https://docs.loglane.dev/agents/mcp">MCP server</a> ·
-  <a href="https://docs.loglane.dev/api">API reference</a> ·
+  <a href="https://loglane.dev/docs">Docs</a> ·
+  <a href="https://loglane.dev/docs/get-started/quickstart">Quickstart</a> ·
+  <a href="https://loglane.dev/docs/agents/mcp">MCP server</a> ·
+  <a href="https://loglane.dev/docs/api">API reference</a> ·
   <a href="https://console.loglane.dev">Loglane Cloud</a>
 </p>
 
@@ -43,17 +43,17 @@ Coding agents such as Claude Code, Cursor and Codex get the same access through 
 
 ## Features
 
-- **[Logs, traces and metrics](https://docs.loglane.dev/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://docs.loglane.dev/send-data/sentry)? Change its DSN.
-- **[Explorer](https://docs.loglane.dev/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://docs.loglane.dev/explore/patterns).
-- **[Heatmaps and outliers](https://docs.loglane.dev/explore/outliers)**: draw a box over the slow requests and see what they have in common.
-- **[Distributed tracing](https://docs.loglane.dev/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.
-- **[Services and service map](https://docs.loglane.dev/monitor/services)**: latency, error rate and throughput per service, endpoint and dependency.
-- **[Error tracking](https://docs.loglane.dev/monitor/issues)**: errors grouped into issues as they arrive, reopened when they come back.
-- **[Alerts](https://docs.loglane.dev/monitor/alerts) and [cron monitoring](https://docs.loglane.dev/monitor/heartbeats)**, sent to Slack, Discord, email or a webhook.
-- **[Dashboards](https://docs.loglane.dev/monitor/dashboards), [deploy markers](https://docs.loglane.dev/monitor/markers) and [snapshots](https://docs.loglane.dev/monitor/snapshots)**, shared with a link or embedded in another page.
-- **[MCP server](https://docs.loglane.dev/agents/mcp), [CLI](https://docs.loglane.dev/agents/cli) and [agent skills](https://docs.loglane.dev/agents/skills)** that cover the whole API. MCP sessions are read-only by default.
-- **[Secret scrubbing and ingest rules](https://docs.loglane.dev/send-data/ingest-rules)**: mask, drop, sample or extract before anything is stored.
-- **Workspaces** with members, roles, invites, API keys and an [audit trail](https://docs.loglane.dev/concepts/audit-trail).
+- **[Logs, traces and metrics](https://loglane.dev/docs/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://loglane.dev/docs/send-data/sentry)? Change its DSN.
+- **[Explorer](https://loglane.dev/docs/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://loglane.dev/docs/explore/patterns).
+- **[Heatmaps and outliers](https://loglane.dev/docs/explore/outliers)**: draw a box over the slow requests and see what they have in common.
+- **[Distributed tracing](https://loglane.dev/docs/explore/traces)**: a waterfall and a diagram of every service, database and API a request touched.
+- **[Services and service map](https://loglane.dev/docs/monitor/services)**: latency, error rate and throughput per service, endpoint and dependency.
+- **[Error tracking](https://loglane.dev/docs/monitor/issues)**: errors grouped into issues as they arrive, reopened when they come back.
+- **[Alerts](https://loglane.dev/docs/monitor/alerts) and [cron monitoring](https://loglane.dev/docs/monitor/heartbeats)**, sent to Slack, Discord, email or a webhook.
+- **[Dashboards](https://loglane.dev/docs/monitor/dashboards), [deploy markers](https://loglane.dev/docs/monitor/markers) and [snapshots](https://loglane.dev/docs/monitor/snapshots)**, shared with a link or embedded in another page.
+- **[MCP server](https://loglane.dev/docs/agents/mcp), [CLI](https://loglane.dev/docs/agents/cli) and [agent skills](https://loglane.dev/docs/agents/skills)** that cover the whole API. MCP sessions are read-only by default.
+- **[Secret scrubbing and ingest rules](https://loglane.dev/docs/send-data/ingest-rules)**: mask, drop, sample or extract before anything is stored.
+- **Workspaces** with members, roles, invites, API keys and an [audit trail](https://loglane.dev/docs/concepts/audit-trail).
 
 | Service map                                                                                                                                                                                                                                                       | Trace view                                                                                                                                                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -67,9 +67,9 @@ You need a Cloudflare account on the **Workers Paid** plan ($5 a month) with **R
 bunx loglane install
 ```
 
-The installer downloads Loglane into `./loglane`, signs in to Cloudflare, asks for your domain, creates the storage and deploys the workers. To update later, run `git pull && bun install && bun run loglane deploy` in that folder. The [deploy guide](https://docs.loglane.dev/get-started/deploy) covers each step, and [configuration](https://docs.loglane.dev/self-host/configuration) lists every setting and limit.
+The installer downloads Loglane into `./loglane`, signs in to Cloudflare, asks for your domain, creates the storage and deploys the workers. To update later, run `git pull && bun install && bun run loglane deploy` in that folder. The [deploy guide](https://loglane.dev/docs/get-started/deploy) covers each step, and [configuration](https://loglane.dev/docs/self-host/configuration) lists every setting and limit.
 
-The installer sends an [anonymous install count](https://docs.loglane.dev/self-host/configuration#install-count): a random id, the command, whether it finished and the version. Set `LOGLANE_TELEMETRY=0` to turn it off.
+The installer sends an [anonymous install count](https://loglane.dev/docs/self-host/configuration#install-count): a random id, the command, whether it finished and the version. Set `LOGLANE_TELEMETRY=0` to turn it off.
 
 If you'd rather not run it yourself, [Loglane Cloud](https://console.loglane.dev) is the same app, hosted.
 
@@ -94,7 +94,7 @@ curl https://events.logs.example.com/v1/prod/checkout \
   -d '[{"level":"error","message":"payment declined","user.id":42,"duration":120}]'
 ```
 
-More in [Send data](https://docs.loglane.dev/send-data), including gRPC, Vector, Fluent Bit and syslog.
+More in [Send data](https://loglane.dev/docs/send-data), including gRPC, Vector, Fluent Bit and syslog.
 
 ## Connect your coding agent
 
@@ -107,13 +107,13 @@ claude mcp add --scope user --transport http loglane https://logs.example.com/mc
   --header "Authorization: Bearer llk_..."
 ```
 
-For Cursor, Codex, OpenCode and others, run `npx skills add coreplanelabs/loglane` and add the [MCP server](https://docs.loglane.dev/agents/mcp) to the agent's configuration. Then ask:
+For Cursor, Codex, OpenCode and others, run `npx skills add coreplanelabs/loglane` and add the [MCP server](https://loglane.dev/docs/agents/mcp) to the agent's configuration. Then ask:
 
 - "Checkout's error rate jumped after lunch. What broke?"
 - "Which endpoint got slower since yesterday's deploy?"
 - "Add OpenTelemetry to this service and check the traces arrive."
 
-A coding agent can also [do the whole setup](https://docs.loglane.dev/get-started/agents), from instrumenting your project to checking that events arrive.
+A coding agent can also [do the whole setup](https://loglane.dev/docs/get-started/agents), from instrumenting your project to checking that events arrive.
 
 ## How it works
 
@@ -129,7 +129,7 @@ A coding agent can also [do the whole setup](https://docs.loglane.dev/get-starte
                                                           └─ lake-ops container (daily retention)
 ```
 
-Event lists, traces and full-text search read the Iceberg tables. Charts, counts and alert checks run on a sampled copy in Analytics Engine, which is faster. You choose how long data is kept (30 days by default). See [Architecture](https://docs.loglane.dev/self-host/architecture) and [Storage and retention](https://docs.loglane.dev/concepts/storage).
+Event lists, traces and full-text search read the Iceberg tables. Charts, counts and alert checks run on a sampled copy in Analytics Engine, which is faster. You choose how long data is kept (30 days by default). See [Architecture](https://loglane.dev/docs/self-host/architecture) and [Storage and retention](https://loglane.dev/docs/concepts/storage).
 
 ## Contributing
 

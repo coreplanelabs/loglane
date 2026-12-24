@@ -22,7 +22,7 @@
     "ai-agents",
     "cli"
   ],
-  "homepage": "https://docs.loglane.dev/agents/cli",
+  "homepage": "https://loglane.dev/docs/agents/cli",
   "bugs": "https://github.com/coreplanelabs/loglane/issues",
   "repository": {
     "type": "git",

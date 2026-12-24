@@ -18,7 +18,7 @@ loglane events --service api --level error --last 30m
 loglane query --calc count --group-by '$metadata.service' --last 24h
 ```
 
-`loglane --help` lists every command. The [CLI docs](https://docs.loglane.dev/agents/cli) cover profiles, CI and deploy markers.
+`loglane --help` lists every command. The [CLI docs](https://loglane.dev/docs/agents/cli) cover profiles, CI and deploy markers.
 
 ## Self-host Loglane
 
@@ -26,7 +26,7 @@ loglane query --calc count --group-by '$metadata.service' --last 24h
 bunx loglane install
 ```
 
-The installer downloads Loglane into `./loglane`, creates the storage and deploys the workers. It needs git, [bun](https://bun.sh), Docker and a Cloudflare account on the Workers Paid plan. Read the [deploy guide](https://docs.loglane.dev/get-started/deploy) first.
+The installer downloads Loglane into `./loglane`, creates the storage and deploys the workers. It needs git, [bun](https://bun.sh), Docker and a Cloudflare account on the Workers Paid plan. Read the [deploy guide](https://loglane.dev/docs/get-started/deploy) first.
 
 ## License
 

@@ -1,4 +1,4 @@
-# Deploys Loglane Cloud: the workers, loglane.dev and docs.loglane.dev. Runs when CI passes on main, or by hand.
+# Deploys Loglane Cloud: the workers, and loglane.dev with the docs under /docs. Runs when CI passes on main, or by hand.
 # Each deploy, finished or failed, is a marker in Loglane. The `production` environment holds:
 #   CLOUDFLARE_API_TOKEN  secret: a token that can deploy to the production account
 #   LOGLANE_CONFIG        secret: the contents of loglane.config.json
@@ -67,12 +67,17 @@ jobs:
       - name: Build loglane.dev
         working-directory: apps/site
         env:
-          PUBLIC_DOCS_URL: https://docs.loglane.dev
+          PUBLIC_DOCS_URL: https://loglane.dev/docs
           PUBLIC_CLOUD_URL: https://console.loglane.dev
         run: bun run build
-      - name: Build docs.loglane.dev
+      - name: Build loglane.dev/docs
         working-directory: apps/docs
         run: bun run build
+      # One worker serves both. Cloudflare reads _headers, and crawlers read robots.txt, only at the root.
+      - name: Put the docs in the site
+        run: |
+          cp -R apps/docs/dist apps/site/dist/docs
+          mv apps/site/dist/docs/_headers apps/site/dist/docs/robots.txt apps/site/dist/
 
       # Database migrations, then every worker.
       - name: Deploy the workers
@@ -85,11 +90,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: ../../node_modules/.bin/wrangler deploy --name loglane-site --assets ./dist --domain loglane.dev --compatibility-date 2026-11-01
-      - name: Deploy docs.loglane.dev
+      - name: Redirect docs.loglane.dev to loglane.dev/docs
         working-directory: apps/docs
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: ../../node_modules/.bin/wrangler deploy --name loglane-docs --assets ./dist --domain docs.loglane.dev --compatibility-date 2026-11-01
+        run: ../../node_modules/.bin/wrangler deploy --name loglane-docs --assets ./old-domain --domain docs.loglane.dev --compatibility-date 2026-11-01
 
       # Nothing changed in production if the workers' step never ran.
       - name: Mark the deploy in Loglane
