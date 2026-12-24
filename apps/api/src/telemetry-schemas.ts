@@ -317,5 +317,5 @@ export const SqlResultSchema = z.object({
   rowCount: z.number(),
   limit: z.number().openapi({ description: "The LIMIT that applied" }),
   limitReached: z.boolean().openapi({ description: "The result has as many rows as the limit, so there may be more" }),
-  statistics: z.object({ elapsed: z.number().openapi({ description: "Milliseconds" }), bytesRead: z.number().nullable() }),
+  statistics: z.object({ elapsed: z.number().openapi({ description: "Milliseconds" }) }),
 });

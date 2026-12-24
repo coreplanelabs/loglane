@@ -13,7 +13,7 @@ import { assertKey, quoteIdentifier, sqlString, workspaceClause } from "./sql";
 // 2. `a.b` is a column of a table or alias the query declares, never a namespace and its table.
 // 3. Every column of `events` is NULL unless the row is the workspace's. The engine merges the query's own
 //    conditions into the scan, next to the workspace's, in no promised order: without this, a cast or a division
-//    that fails on another workspace's row could show in whether the query fails, and in the error's text.
+//    that fails on another workspace's row could show in whether the query fails.
 
 export const SQL_TABLE = "events";
 export const MAX_SQL_CHARS = 20_000;

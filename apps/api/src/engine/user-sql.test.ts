@@ -167,16 +167,41 @@ describe("running one", () => {
       rowCount: 2,
       limit: 2,
       limitReached: true,
-      statistics: { elapsed: 12, bytesRead: 34 },
+      statistics: { elapsed: 12 },
     });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.[1]).toBe(1);
   });
 
   test("the caller sees why its SQL failed, but not why the lake did", async () => {
-    await expect(runSql(failing("400", "column foo not found"), request)).rejects.toMatchObject({ statusCode: 400, detail: "The query failed: column foo not found" });
+    await expect(
+      runSql(failing("400", "invalid query: No field named foo.\nValid fields are events.__ingest_ts"), { ...request, query: "SELECT foo FROM events" }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      detail: 'The query failed: There is no column "foo". Names are case-sensitive.',
+      metadata: { code: "sql_failed" },
+    });
     await expect(runSql(failing("403", "bad token"), request)).rejects.toMatchObject({ statusCode: 500, detail: "The telemetry lake did not answer the query" });
     await expect(runSql(failing("422", "", "engine_shed"), request)).rejects.toMatchObject({ statusCode: 503 });
+  });
+
+  test("the engine's text reaches neither the caller nor the cause that is logged", async () => {
+    const SAID = [
+      ["400", "invalid query: Cannot cast string 'canary' to value of Int64 type"],
+      ["400", "invalid query: No field named canary."],
+      ["400", "invalid query: Function 'canary' failed to match any signature"],
+      ["400", "invalid query: sql parser error: Expected: end of statement, found: canary"],
+      ["400", "something new about 'canary'"],
+      ["403", "canary"],
+      ["404", "no warehouse canary"],
+      ["500", "canary"],
+    ] as const;
+    for (const [code, message] of SAID) {
+      const error = (await runSql(failing(code, message), request).catch((e: unknown) => e)) as Exception;
+      expect(error).toBeInstanceOf(Exception);
+      expect(JSON.stringify([error.message, error.detail, error.metadata, error.cause])).not.toContain("canary");
+      expect(error.metadata?.code).toBeString();
+    }
   });
 
   test("before the first event there are no rows", async () => {

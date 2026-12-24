@@ -136,12 +136,13 @@ test("SQL is refused before it runs when it names another table, and needs telem
   const e = testEnv({ CLOUDFLARE_ACCOUNT_ID: "account", BASIN_SQL_TOKEN: "token", ANALYTICS_ENGINE_API_TOKEN: "token" } as Partial<Bindings>);
   const ada = await testMember(e, app);
   const path = `/api/v1/telemetry/${ada.workspace.id}/sql`;
-  const body = { query: "SELECT * FROM loglane.events", timeframe: { from: 0, to: 60_000 } };
+  const body = { query: "SELECT * FROM canary_table", timeframe: { from: 0, to: 60_000 } };
   const refused = await ada.send(path, "POST", body);
   expect(refused.status).toBe(400);
   expect(await refused.json()).toMatchObject({ data: { code: "invalid_sql" } });
   const bob = await testMember(e, app, { email: "bob@example.com", name: "Bob" });
   expect((await bob.send(path, "POST", body)).status).toBe(403);
   const events = await sentEvents(e, "telemetry.query_executed");
-  expect(events.map((event) => [event.data.kind, event.data.ok])).toEqual([["sql", false]]);
+  expect(events.map((event) => [event.data.kind, event.data.ok, event.data.error])).toEqual([["sql", false, "invalid_sql"]]);
+  expect(JSON.stringify(events)).not.toContain("canary");
 });
