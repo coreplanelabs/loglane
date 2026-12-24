@@ -43,6 +43,7 @@ const PAGES: Record<string, string> = {
   "/settings/health": "Health",
   "/settings/alert-rules": "Alert rules",
   "/settings/heartbeats": "Heartbeats",
+  "/settings/status": "Status",
   "/settings/destinations": "Destinations",
   "/settings/snapshots": "Snapshots",
 };

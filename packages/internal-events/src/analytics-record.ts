@@ -94,6 +94,7 @@ const CONTAINER_KEYS: ReadonlySet<string> = new Set([
   "issue",
   "rule",
   "heartbeat",
+  "endpoint",
   "destination",
   "incident",
   "session",

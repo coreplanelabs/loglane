@@ -120,3 +120,18 @@ test("email goes through the EMAIL binding, and says so when there is none", asy
     error: "E_RECIPIENT_NOT_ALLOWED: not allowed",
   });
 });
+
+test("the global fetch is called without a receiver, which Workers refuse", async () => {
+  const e = env();
+  const { destination } = await createDestination(e, { type: "webhook", name: "Hook", url: "https://hooks.example.com/in" });
+  const original = globalThis.fetch;
+  globalThis.fetch = async function (this: unknown) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return new Response("ok");
+  } as unknown as typeof globalThis.fetch;
+  try {
+    expect(await deliver(e, WS, destination, message, { sleep: noSleep })).toMatchObject({ ok: true, status: 200 });
+  } finally {
+    globalThis.fetch = original;
+  }
+});

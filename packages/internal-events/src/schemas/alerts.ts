@@ -1,4 +1,12 @@
-import type { AlertDestination, AlertIncident, AlertRule, AlertRuleDefinition, HeartbeatDefinition, HeartbeatState } from "@loglane/durable-workspaces/models/alerts";
+import type {
+  AlertDestination,
+  AlertIncident,
+  AlertRule,
+  AlertRuleDefinition,
+  EndpointDefinition,
+  HeartbeatDefinition,
+  HeartbeatState,
+} from "@loglane/durable-workspaces/models/alerts";
 import type { Event } from "./event";
 
 export const alertEventTypes = [
@@ -11,6 +19,9 @@ export const alertEventTypes = [
   "heartbeat.updated",
   "heartbeat.deleted",
   "heartbeat.checked",
+  "endpoint.created",
+  "endpoint.updated",
+  "endpoint.deleted",
   "destination.created",
   "destination.updated",
   "destination.deleted",
@@ -45,6 +56,12 @@ export type HeartbeatDeleted = HeartbeatEvent<"heartbeat.deleted">;
 // Its deadline was checked: `up`, `down` (missed), or `waiting` for its first ping.
 export type HeartbeatChecked = HeartbeatEvent<"heartbeat.checked", { heartbeatName: string; status: string; lastPingAt: number | null; opened: boolean; resolved: boolean }>;
 
+// Single checks are not events: an endpoint is checked as often as every 30 seconds, and its object keeps them.
+type EndpointEvent<Type extends string, Data extends Record<string, unknown> = { endpoint: EndpointDefinition }> = Event<Type, "endpoint", Data>;
+export type EndpointCreated = EndpointEvent<"endpoint.created">;
+export type EndpointUpdated = EndpointEvent<"endpoint.updated", { endpoint: EndpointDefinition; changes: string[] }>;
+export type EndpointDeleted = EndpointEvent<"endpoint.deleted">;
+
 type DestinationEvent<Type extends string, Data extends Record<string, unknown> = { destination: AlertDestination }> = Event<Type, "destination", Data>;
 export type DestinationCreated = DestinationEvent<"destination.created">;
 export type DestinationUpdated = DestinationEvent<"destination.updated", { destination: AlertDestination; changes: string[] }>;
@@ -70,6 +87,9 @@ export type AlertInternalEvent =
   | HeartbeatUpdated
   | HeartbeatDeleted
   | HeartbeatChecked
+  | EndpointCreated
+  | EndpointUpdated
+  | EndpointDeleted
   | DestinationCreated
   | DestinationUpdated
   | DestinationDeleted

@@ -19,6 +19,7 @@ export type RuleStatus = "ok" | "firing" | "no_data" | "pending" | "disabled" | 
 export type EvaluationStatus = "breached" | "healthy" | "skipped";
 export type HeartbeatStatus = "pending" | "up" | "down";
 export type IncidentStatus = "open" | "resolved";
+export type IncidentSource = "rule" | "heartbeat" | "endpoint";
 
 export interface RuleGroupState {
   groupKey: string;
@@ -86,7 +87,7 @@ export interface AlertPreview {
 
 export interface Incident {
   id: string;
-  sourceKind: "rule" | "heartbeat";
+  sourceKind: IncidentSource;
   sourceId: string;
   ruleId: string | null;
   heartbeatId: string | null;
@@ -173,6 +174,63 @@ export interface Heartbeat {
 
 export type HeartbeatDraft = Pick<Heartbeat, "name" | "enabled" | "intervalSeconds" | "graceSeconds" | "destinationIds">;
 
+// ---------- endpoints (the Status page) ----------
+
+export interface EndpointCondition {
+  condition: string;
+  ok: boolean;
+  /** What the condition saw, when it failed. */
+  actual: string | null;
+}
+
+export interface EndpointResult {
+  at: number;
+  ok: boolean;
+  /** 0 when no response came. */
+  status: number;
+  responseTimeMs: number;
+  error: string | null;
+  conditions: EndpointCondition[];
+}
+
+export interface Endpoint {
+  id: string;
+  name: string;
+  group: string;
+  url: string;
+  method: "GET" | "HEAD" | "POST";
+  conditions: string[];
+  intervalSeconds: number;
+  timeoutSeconds: number;
+  failureThreshold: number;
+  successThreshold: number;
+  renotifyMinutes: number;
+  destinationIds: string[];
+  enabled: boolean;
+  disabledAt: number | null;
+  status: HeartbeatStatus;
+  lastCheckedAt: number | null;
+  /** The latest checks, oldest first. */
+  results: EndpointResult[];
+  /** The share of checks that passed, 0 to 1. */
+  uptime: { day: number | null; week: number | null; month: number | null };
+  createdAt: number;
+  updatedAt: number;
+  version: number;
+}
+
+export interface EndpointHour {
+  hour: number;
+  checks: number;
+  passed: number;
+  avgResponseTimeMs: number | null;
+  maxResponseTimeMs: number;
+}
+
+export type EndpointTarget = Pick<Endpoint, "url" | "method" | "conditions" | "timeoutSeconds">;
+export type EndpointDraft = EndpointTarget &
+  Pick<Endpoint, "name" | "group" | "intervalSeconds" | "failureThreshold" | "successThreshold" | "renotifyMinutes" | "destinationIds" | "enabled">;
+
 // ---------- labels ----------
 
 export const COMPARATOR_LABELS: Record<AlertComparator, string> = {
@@ -219,6 +277,21 @@ export const HEARTBEAT_STATUS_META: Record<HeartbeatStatus, StatusMeta> = {
   down: { label: "Down", hint: "A ping was missed, or the job reported a failure.", icon: "i-lucide-circle-x", class: STATUS_TONE.error },
 };
 
+export const ENDPOINT_STATUS_META: Record<HeartbeatStatus | "disabled", StatusMeta> = {
+  pending: { label: "Pending", hint: "Not checked yet.", icon: "i-lucide-clock", class: STATUS_TONE.dimmed },
+  up: { label: "Healthy", hint: "The last check passed every condition.", icon: "i-lucide-circle-check", class: STATUS_TONE.success },
+  down: { label: "Unhealthy", hint: "The last check failed.", icon: "i-lucide-circle-x", class: STATUS_TONE.error },
+  disabled: { label: "Disabled", hint: "This endpoint is not checked.", icon: "i-lucide-circle-pause", class: STATUS_TONE.dimmed },
+};
+export const endpointState = (endpoint: Pick<Endpoint, "enabled" | "status">) => (endpoint.enabled ? endpoint.status : "disabled");
+
+// What opened an incident: its name, the link's label and where it goes in the workspace.
+export const INCIDENT_SOURCE_META: Record<IncidentSource, { label: string; open: string; icon: string; path: (id: string) => string }> = {
+  rule: { label: "Alert rule", open: "Open the rule", icon: "i-lucide-bell", path: (id) => `/settings/alert-rules/${id}` },
+  heartbeat: { label: "Heartbeat", open: "Open heartbeats", icon: "i-lucide-heart-pulse", path: () => "/settings/heartbeats" },
+  endpoint: { label: "Endpoint", open: "Open the endpoint", icon: "i-lucide-radar", path: (id) => `/settings/status?endpoint=${encodeURIComponent(id)}` },
+};
+
 export function incidentStatusMeta(incident: Pick<Incident, "status" | "acknowledgedAt">): StatusMeta {
   if (incident.status === "resolved") return { label: "Resolved", hint: "", icon: "i-lucide-circle-check", class: STATUS_TONE.success };
   if (incident.acknowledgedAt) return { label: "Acknowledged", hint: "Someone is on it; reminders are disabled.", icon: "i-lucide-eye", class: STATUS_TONE.warning };
@@ -239,6 +312,13 @@ export function formatSeconds(seconds: number): string {
   if (seconds % 3_600 === 0 && seconds >= 3_600) return `${seconds / 3_600} h`;
   if (seconds % 60 === 0 && seconds >= 60) return `${seconds / 60} min`;
   return `${seconds} s`;
+}
+
+// "99.95%", never rounding a failure up to 100%; a dash without checks.
+export function formatUptime(share: number | null): string {
+  if (share === null) return "-";
+  const percent = Math.floor(share * 10_000) / 100;
+  return `${percent}%`;
 }
 
 // How an incident is named in the breadcrumb: its title (the rule or heartbeat name) and when it opened, to

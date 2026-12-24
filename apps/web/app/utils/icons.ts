@@ -84,6 +84,7 @@ export const SaveIcon = "i-lucide-save";
 export const ArrowLeftIcon = "i-lucide-arrow-left";
 export const ArrowRightSmallIcon = "i-lucide-arrow-right";
 export const CopyPlusIcon = "i-lucide-copy-plus";
+export const RadarIcon = "i-lucide-radar";
 export const ActivityIcon = "i-lucide-activity";
 export const BellIcon = "i-lucide-bell";
 export const BugIcon = "i-lucide-bug";

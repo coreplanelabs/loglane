@@ -24,6 +24,7 @@ import {
   alertIncidents,
   alertRules,
   type DestinationType,
+  endpointMonitors,
   heartbeatMonitors,
   type IncidentEventKind,
   type IncidentSource,
@@ -47,17 +48,17 @@ const liveDestination = isNull(alertDestinations.deletedAt);
 const liveHeartbeat = isNull(heartbeatMonitors.deletedAt);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-const stringList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
+export const stringList = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : []);
 // Drizzle wraps the driver's error, so look at its cause too.
 const isUniqueViolation = (error: unknown): boolean =>
   /UNIQUE constraint failed/i.test(String((error as Error)?.message ?? error)) || (error instanceof Error && error.cause !== undefined && isUniqueViolation(error.cause));
 
-function bounded(name: string, value: number, min: number, max: number): number {
+export function bounded(name: string, value: number, min: number, max: number): number {
   if (!Number.isInteger(value) || value < min || value > max) throw new Exception(`${name} must be a whole number from ${min} to ${max}.`, 400);
   return value;
 }
 
-async function assertDestinationsExist(env: StoreEnv, ids: string[]): Promise<string[]> {
+export async function assertDestinationsExist(env: StoreEnv, ids: string[]): Promise<string[]> {
   const unique = [...new Set(ids)];
   if (unique.length === 0) return [];
   const rows = await getDrizzleClient(env)
@@ -192,7 +193,7 @@ export async function updateRule(env: StoreEnv, id: string, input: Partial<RuleI
   return toRule(row);
 }
 
-async function resolveSourceIncidents(env: StoreEnv, sourceId: string, resolvedBy: string, detail: string): Promise<void> {
+export async function resolveSourceIncidents(env: StoreEnv, sourceId: string, resolvedBy: string, detail: string): Promise<void> {
   const now = Date.now();
   const open = await getDrizzleClient(env)
     .update(alertIncidents)
@@ -281,7 +282,7 @@ export async function addIncidentEvent(
 export async function openIncident(
   env: StoreEnv,
   params: {
-    sourceKind: "rule" | "heartbeat";
+    sourceKind: IncidentSource;
     sourceId: string;
     title: string;
     groupKey: string;
@@ -525,7 +526,7 @@ export async function updateDestination(env: SecretEnv, id: string, edit: Destin
   return toDestination(row);
 }
 
-// Soft: the row stays with deleted_at set. Rules and heartbeats that pointed at it simply stop notifying it.
+// Soft: the row stays with deleted_at set. Rules, heartbeats and endpoints that pointed at it simply stop notifying it.
 export async function deleteDestination(env: StoreEnv, id: string, deletedBy?: string | null): Promise<void> {
   const db = getDrizzleClient(env);
   const rows = await db
@@ -534,7 +535,7 @@ export async function deleteDestination(env: StoreEnv, id: string, deletedBy?: s
     .where(and(eq(alertDestinations.id, id), liveDestination))
     .returning({ id: alertDestinations.id });
   if (rows.length === 0) throw notFound("destination", id);
-  for (const table of [alertRules, heartbeatMonitors] as const) {
+  for (const table of [alertRules, heartbeatMonitors, endpointMonitors] as const) {
     const owners = await db.select({ id: table.id, destinationIds: table.destinationIds }).from(table);
     for (const owner of owners) {
       const ids = stringList(owner.destinationIds);

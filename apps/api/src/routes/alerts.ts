@@ -34,6 +34,7 @@ import { emailFrom } from "../alerts/delivery";
 import { configureHeartbeat, configureRule, heartbeatWithState, quietAfterManualResolve, removeAlert, ruleWithState } from "../alerts/objects";
 import { type AlertDeps, defaultDeps, linksFor, previewRule, type WorkspaceStub } from "../alerts/scheduler";
 import type { Bindings } from "../bindings";
+import { registerEndpointRoutes } from "./endpoints";
 import { changedFields, emitEvent, emitEvents, type EventInput } from "../events";
 import { actorId, workspaceStub } from "../workspace";
 import { body, errors, json, ok, workspaceAnd, workspaceParam } from "./openapi";
@@ -56,7 +57,7 @@ function checkAlertable(query: { calculations?: Array<{ operator: string }> } | 
   }
 }
 
-const conflict = { 409: { description: "Changed since it was read (`code: version_conflict`)" } } as const;
+export const conflict = { 409: { description: "Changed since it was read (`code: version_conflict`)" } } as const;
 const idParam = workspaceAnd({ id: z.string().min(1).max(128) });
 const security = [{ apiKey: [] }];
 
@@ -72,7 +73,7 @@ function withoutToken<T extends { token?: string }>(monitor: T): Omit<T, "token"
 }
 
 // Deleting a rule or heartbeat, or disabling a rule, resolves its open incidents.
-function removedIncidents(open: AlertIncident[]): EventInput[] {
+export function removedIncidents(open: AlertIncident[]): EventInput[] {
   const now = Date.now();
   return open.map((incident) => ({
     type: "incident.resolved",
@@ -110,7 +111,7 @@ async function timedPreview<T extends { groups: { status: string }[] }>(c: Conte
   }
 }
 
-const depsFor = (c: Context<RouteEnv>) => (depsOverride ? depsOverride(c.env) : defaultDeps(c.env, c.get("workspace").id));
+export const depsFor = (c: Context<RouteEnv>) => (depsOverride ? depsOverride(c.env) : defaultDeps(c.env, c.get("workspace").id));
 
 // ---------- shaping ----------
 
@@ -176,6 +177,8 @@ export function registerAlertsRoutes(app: OpenAPIHono<RouteEnv>, { authorize }: 
   const canRead = [authorize([PermissionScopes.ALERTS_READ])];
   const canWrite = [authorize([PermissionScopes.ALERTS_WRITE])];
   const canDelete = [authorize([PermissionScopes.ALERTS_DELETE])];
+
+  registerEndpointRoutes(app, { authorize });
 
   // ---------- rules ----------
 
@@ -365,8 +368,8 @@ export function registerAlertsRoutes(app: OpenAPIHono<RouteEnv>, { authorize }: 
         params: workspaceParam,
         query: z.object({
           status: z.enum(INCIDENT_STATUSES).optional(),
-          sourceKind: z.enum(INCIDENT_SOURCES).optional().openapi({ description: "Only incidents a rule opened, or only those a heartbeat opened." }),
-          sourceId: z.string().max(128).optional().openapi({ description: "A rule or heartbeat id." }),
+          sourceKind: z.enum(INCIDENT_SOURCES).optional().openapi({ description: "Only incidents a rule opened, a heartbeat opened or an endpoint opened." }),
+          sourceId: z.string().max(128).optional().openapi({ description: "A rule, heartbeat or endpoint id." }),
           limit: z.coerce.number().int().min(1).max(500).optional(),
         }),
       },
@@ -535,7 +538,7 @@ export function registerAlertsRoutes(app: OpenAPIHono<RouteEnv>, { authorize }: 
       middleware: canDelete,
       tags: ["Alerts"],
       summary: "Delete a notification destination",
-      description: "Rules and heartbeats that used it stop notifying it.",
+      description: "Rules, heartbeats and endpoints that used it stop notifying it.",
       security,
       request: { params: idParam },
       responses: { 200: ok, ...errors },

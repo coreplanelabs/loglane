@@ -1,6 +1,6 @@
 import type { ExplorerQuery } from "@loglane/telemetry/explorer";
 import type { SoftDeleteColumns } from "./soft-delete";
-import type { alertDestinations, alertIncidentEvents, alertIncidents, alertRules, HeartbeatStatus, heartbeatMonitors } from "../schemas/alerts";
+import type { alertDestinations, alertIncidentEvents, alertIncidents, alertRules, endpointMonitors, HeartbeatStatus, heartbeatMonitors } from "../schemas/alerts";
 
 export type AlertRuleRow = typeof alertRules.$inferSelect;
 // A rule as the operations hand it out: its query read back through the explorer's sanitiser. Rules,
@@ -44,3 +44,16 @@ export interface HeartbeatState {
   quietSince: number | null;
 }
 export type HeartbeatMonitor = HeartbeatDefinition & HeartbeatState;
+
+export type EndpointMonitorRow = typeof endpointMonitors.$inferSelect;
+export type EndpointDefinition = Omit<EndpointMonitorRow, "conditions" | "destinationIds" | SoftDeleteColumns> & {
+  enabled: boolean;
+  conditions: string[];
+  destinationIds: string[];
+};
+// What the endpoint's DurableAlert keeps: how its last check went.
+export interface EndpointState {
+  status: HeartbeatStatus;
+  lastCheckedAt: number | null;
+}
+export type EndpointMonitor = EndpointDefinition & EndpointState;

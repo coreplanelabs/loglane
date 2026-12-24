@@ -7,9 +7,11 @@ import migrations from "./drizzle/migrations";
 import * as ops from "./operations/alert";
 import * as schema from "./schemas";
 
-// One per alert rule and one per heartbeat monitor, named `<workspace id>:<alert id>` (see stub.ts). The
+type DropDb<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
+
+// One per alert rule, heartbeat monitor and Status page endpoint, named `<workspace id>:<alert id>` (see stub.ts). The
 // workspace's object keeps the definitions and incidents; this one owns what changes on every evaluation
-// (a rule's series counters, its last run and error; a heartbeat's pings and up/down) and its own schedule,
+// (a rule's series counters, its last run and error; a heartbeat's pings and up/down; an endpoint's results and uptime) and its own schedule,
 // so a workspace with many alerts never wakes its workspace object every minute. Its alarm queues the
 // evaluation on loglane-alerts; the api worker runs it.
 export class DurableAlert extends Neuron<DurableAlertsBindings> {
@@ -101,13 +103,21 @@ export class DurableAlert extends Neuron<DurableAlertsBindings> {
     });
   }
 
+  // The api finished one check of an endpoint. False when it was recorded before.
+  async recordCheck(...args: DropDb<Parameters<typeof ops.recordCheck>>): Promise<boolean> {
+    return this.run(() => ops.recordCheck(this.db, ...args));
+  }
+
+  async endpointView(...args: DropDb<Parameters<typeof ops.endpointView>>): Promise<ops.EndpointView | null> {
+    return this.run(() => ops.endpointView(this.db, ...args));
+  }
+
   // The schedule's callback: hands the evaluation to the api worker.
   async tick() {
     const state = await ops.getState(this.db);
     if (!state) return;
-    const alertId = state.kind === "rule" ? state.rule.id : state.heartbeat.id;
     if (state.kind === "heartbeat") await this.schedule(new Date(Date.now() + ops.HEARTBEAT_RECHECK_MS), "tick");
-    await this.env.ALERTS_QUEUE.send({ workspaceId: state.workspaceId, alertId, kind: state.kind, at: Date.now() });
+    await this.env.ALERTS_QUEUE.send({ workspaceId: state.workspaceId, alertId: ops.alertIdOf(state), kind: state.kind, at: Date.now() });
   }
 
   private async reschedule() {

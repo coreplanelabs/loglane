@@ -34,8 +34,8 @@ async function purgeWorkspace(env: Bindings, workspace: Workspace, now: number):
   const { id } = workspace;
   const stub = getWorkspaceStub(env, id);
   // The alerts' own objects are found through the workspace's, so they go before it does.
-  const [rules, heartbeats] = await Promise.all([stub.alerts.listRules(), stub.alerts.listHeartbeats()]);
-  for (const alert of [...rules, ...heartbeats]) await removeAlert(env, id, alert.id);
+  const [rules, heartbeats, endpoints] = await Promise.all([stub.alerts.listRules(), stub.alerts.listHeartbeats(), stub.endpoints.listEndpoints()]);
+  for (const alert of [...rules, ...heartbeats, ...endpoints]) await removeAlert(env, id, alert.id);
   await unregisterWorkspaceLinks(env, id);
   await deleteObjects(env.SNAPSHOTS, snapshotPrefix(id));
   await deleteObjects(env.SOURCE_MAPS, sourceMapPrefix(id));
