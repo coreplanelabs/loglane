@@ -11,7 +11,9 @@ export const MAX_CONDITIONS = 20;
 export const MAX_CONDITION_LENGTH = 300;
 
 const UNAVAILABLE = ["[CERTIFICATE_EXPIRATION]", "[DOMAIN_EXPIRATION]", "[IP]", "[DNS_RCODE]"];
-const CONDITION = /^(.+?)\s+(==|!=|<=|>=|<|>)\s+(.+)$/;
+// Finds the first operator, one space either side. Matching the operands too would take quadratic time on a
+// long run of spaces.
+const OPERATOR = /\s(==|!=|<=|>=|<|>)\s/;
 type Operator = "==" | "!=" | "<=" | ">=" | "<" | ">";
 
 type Operand =
@@ -79,9 +81,14 @@ function parseOperand(raw: string): Operand {
 }
 
 function parse(text: string): Condition {
-  const match = CONDITION.exec(text.trim());
+  const trimmed = text.trim();
+  const match = OPERATOR.exec(trimmed);
   if (!match) throw new ConditionError("Write it as `[STATUS] == 200`, with spaces around the operator.");
-  const condition: Condition = { left: parseOperand(match[1] as string), operator: match[2] as Operator, right: parseOperand(match[3] as string) };
+  const condition: Condition = {
+    left: parseOperand(trimmed.slice(0, match.index)),
+    operator: match[1] as Operator,
+    right: parseOperand(trimmed.slice(match.index + match[0].length)),
+  };
   for (const side of [condition.left, condition.right])
     if ((side.kind === "any" || side.kind === "pattern") && condition.operator !== "==" && condition.operator !== "!=")
       throw new ConditionError("any() and pat() work only with == and !=.");

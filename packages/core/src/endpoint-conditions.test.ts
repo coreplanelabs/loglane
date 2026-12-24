@@ -66,3 +66,12 @@ test("patterns", () => {
   expect(matchesPattern("a*a", "a")).toBe(false);
   expect(matchesPattern("abc", "abcd")).toBe(false);
 });
+
+test("extra spaces are fine, and a long run of them does not slow parsing", () => {
+  expect(ok("  [STATUS]   ==   200  ")).toBe(true);
+  for (const missing of ["== 200", "[STATUS] ==", "[STATUS]"]) expect(conditionProblem(missing)).toContain("spaces around");
+  const started = performance.now();
+  expect(evaluateCondition(`a${" ".repeat(200_000)}b`, seen).ok).toBe(false);
+  expect(evaluateCondition(`a < ${" ".repeat(200_000)}\n`, seen).ok).toBe(false);
+  expect(performance.now() - started).toBeLessThan(1_000);
+});
