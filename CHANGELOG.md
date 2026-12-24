@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/coreplanelabs/loglane/compare/v1.4.0...v1.5.0) (2026-12-24)
+
+
+### Features
+
+* link to Discord and show GitHub stars ([#63](https://github.com/coreplanelabs/loglane/issues/63)) ([0aa7201](https://github.com/coreplanelabs/loglane/commit/0aa7201cf4516be7314bf3bc4923b191712a5464))
+
 ## [1.4.0](https://github.com/coreplanelabs/loglane/compare/v1.3.0...v1.4.0) (2026-12-24)
 
 
