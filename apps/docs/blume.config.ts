@@ -26,7 +26,7 @@ export default defineConfig({
   reference: [openapi({ spec: "./openapi.json", route: "/api", codeSamples: ["curl", "js", "python"] })],
   markdown: { imageZoom: true },
   // Whole URLs in the social tags, and a card for each page with its title and description, in the site's look.
-  deployment: { site: "https://docs.loglane.dev" },
+  deployment: { site: "https://loglane.dev", base: "/docs" },
   seo: {
     og: {
       logo: "/logo-dark.svg",

@@ -13,7 +13,7 @@ bun run dev                                  # every worker and the app
 
 Open `http://localhost:3000` and sign up with an email and password. No email is sent locally: the verification code is printed in the api worker's output.
 
-Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://docs.loglane.dev/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
+Queries need a real Basin SQL and Analytics Engine, so point your local api at a deployed lake to see data. [Local development](https://loglane.dev/docs/self-host/local-development) covers that, GitHub and Google sign-in, and how the workers run together.
 
 ## Report a bug or ask for a feature
 
@@ -48,7 +48,7 @@ Each merge to `main` updates a release pull request with the next version and ch
 | `apps/api`                    | API worker: query engine, auth, workspaces, alerts, issues, MCP, retention                 |
 | `apps/durable-object-proxies` | The workers that host the Durable Objects: `workspace`, `user` and `alert`                 |
 | `apps/web`                    | The app (Nuxt)                                                                             |
-| `apps/docs`                   | [docs.loglane.dev](https://docs.loglane.dev)                                               |
+| `apps/docs`                   | [loglane.dev/docs](https://loglane.dev/docs)                                               |
 | `apps/site`                   | [loglane.dev](https://loglane.dev)                                                         |
 | `packages/telemetry`          | Event model, query types, and redaction of credential-looking attributes                   |
 | `packages/otel`               | OTLP protobuf bindings and the OTLP to event processors                                    |
