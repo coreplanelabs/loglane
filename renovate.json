@@ -55,7 +55,7 @@
   },
   "lockFileMaintenance": {
     "enabled": true,
-    "automerge": false
+    "automerge": true
   },
   "prConcurrentLimit": 20,
   "prHourlyLimit": 60,
