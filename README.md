@@ -137,6 +137,6 @@ Event lists, traces and full-text search read the Iceberg tables. Charts, counts
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE): free for personal use, research, and non-profit, educational and government organisations. Commercial use needs a separate license.
+[MIT](LICENSE)
 
 Loglane is made by [Polylane](https://polylane.com/?ref=loglane).

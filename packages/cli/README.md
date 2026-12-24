@@ -30,4 +30,4 @@ The installer downloads Loglane into `./loglane`, creates the storage and deploy
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](https://github.com/coreplanelabs/loglane/blob/main/LICENSE)
+[MIT](https://github.com/coreplanelabs/loglane/blob/main/LICENSE)

@@ -10,7 +10,7 @@
       "description": "Skills to investigate production with Loglane, instrument projects for it, and use the loglane CLI",
       "homepage": "https://loglane.dev",
       "repository": "https://github.com/coreplanelabs/loglane",
-      "license": "PolyForm-Noncommercial-1.0.0",
+      "license": "MIT",
       "category": "devops",
       "keywords": ["loglane", "observability", "opentelemetry", "logs", "traces", "metrics", "cloudflare", "mcp", "cli"]
     }

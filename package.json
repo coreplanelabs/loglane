@@ -28,7 +28,7 @@
     "type": "git",
     "url": "git+https://github.com/coreplanelabs/loglane.git"
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "type": "module",
   "workspaces": [
     "apps/*",
