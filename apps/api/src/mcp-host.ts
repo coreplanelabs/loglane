@@ -1,8 +1,9 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { isReadOnlyScopes } from "@loglane/store/permissions";
 import { getWorkspace, getWorkspaceBySlug } from "@loglane/store/workspaces";
 import type { Context } from "hono";
 import type { Bindings, Variables } from "./bindings";
-import { ALLOW_WRITES_HEADER, type CodeExecutor, type McpContext, type McpWorkspace, McpWorkspaceError } from "./mcp";
+import { type CodeExecutor, type McpContext, type McpWorkspace, McpWorkspaceError } from "./mcp";
 import { type OpenApiDocument, resolveDocument } from "./mcp-routes";
 import { emitEvent, type EventInput } from "./events";
 import { isAuthorisedForWorkspace, WORKSPACE_ACCESS_DENIED_DETAIL } from "./middleware/authorize";
@@ -45,13 +46,13 @@ async function resolveWorkspace(c: Context<Env>, ref: string): Promise<McpWorksp
 }
 
 export function mcpContext(c: Context<Env>, app: OpenAPIHono<Env>, config: DocConfig): McpContext {
+  const apiKey = c.get("apiKey");
   // The session's workspace: `?workspace=<id or slug>`, else an API key's own. Resolved once per request.
   let workspace: Promise<McpWorkspace | null> | null = null;
   const sessionWorkspace = () => {
     workspace ??= (async () => {
       const named = c.req.query("workspace")?.trim();
       if (named) return resolveWorkspace(c, named);
-      const apiKey = c.get("apiKey");
       return apiKey ? resolveWorkspace(c, apiKey.workspaceId) : null;
     })();
     return workspace;
@@ -70,7 +71,7 @@ export function mcpContext(c: Context<Env>, app: OpenAPIHono<Env>, config: DocCo
         // No execution context (a test calling the handler directly): the send still runs.
       }
     },
-    allowWrites: c.req.header(ALLOW_WRITES_HEADER)?.toLowerCase() === "true",
+    allowWrites: !apiKey || !isReadOnlyScopes(apiKey.scopes),
     executor: codeExecutor(c.env),
     spec: () => {
       resolved ??= Promise.resolve(resolveDocument(app.getOpenAPIDocument(config) as unknown as OpenApiDocument));

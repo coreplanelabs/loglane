@@ -140,7 +140,7 @@ Add it to your user-level configuration, never to a file in the project's reposi
 claude mcp add --scope user --transport http loglane "$LOGLANE/mcp" --header "Authorization: Bearer $LOGLANE_API_KEY"
 \`\`\`
 
-For other agents, see ${docs("/agents/mcp")}. Most load a new server only after a restart; until then, call the REST API with the same key. MCP sessions are read-only unless you also send \`x-loglane-allow-writes: true\`, which is the person's choice to make.
+For other agents, see ${docs("/agents/mcp")}. Most load a new server only after a restart; until then, call the REST API with the same key. This key holds all the person's scopes, so the MCP server lets you change things with it: change only what they asked for. If they want you to only read, they create a key with read scopes in Settings → API keys and you connect with that one.
 
 ### Create an ingest token
 

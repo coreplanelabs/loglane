@@ -12,7 +12,8 @@
 //   retention              daily job at 04:17 UTC, 30 days by default, whole Parquet files dropped, runs listed in
 //                          Settings → General; Analytics Engine keeps three months and queries never start before the cutoff
 //                          (docs: concepts/storage)
-//   MCP                    read-only sessions unless x-loglane-allow-writes is sent (docs: agents/mcp)
+//   MCP                    an agent can change what its API key's scopes allow; keys made on the MCP page are
+//                          read-only unless the person picks otherwise (docs: agents/mcp)
 // Not claimed on purpose: SSO/SAML, audit logs, role-based access, pentests, anything about Loglane Cloud beyond the trust center.
 export interface Cell {
   title: string;
@@ -116,7 +117,10 @@ export const SECURITY_PAGE = {
     heading: "Agents",
     body: "Agents get the same limits as everyone else, and can't change anything unless you let them.",
     cells: [
-      { title: "Read-only by default", body: "Every MCP session is read-only. To let an agent create dashboards, alerts or markers, its client sends one more header." },
+      {
+        title: "You choose what it can change",
+        body: "An agent can do what its API key's scopes allow. With a read-only key it changes nothing; to let it create dashboards, alerts or markers, give the key those scopes.",
+      },
       { title: "Their own key", body: "Each agent uses its own API key, and markers it creates are recorded under that key's name." },
       { title: "Revoke in a minute", body: "Delete the key and the agent is locked out within a minute." },
     ] satisfies Cell[],

@@ -10,7 +10,8 @@ import { type ApiRequest, findRoute, requestPath, type OpenApiDocument, type Rou
 //   chained in code with `runCode`, where each one is `tools.<name>(args)`;
 // - code mode on top: `search` runs code over the document, `execute` runs code that calls the API.
 // Code runs in a Dynamic Worker (the LOADER binding) with no network; its only way out is the API, called with
-// the agent's own credential. Writes need the agent to opt in with the x-loglane-allow-writes header.
+// the agent's own credential. What it may change follows that credential: an API key's scopes, or what the
+// signed-in person can do. A key with only read scopes gets a read-only session, refused before the API is called.
 // The only state is a record of who connected: `initialize` records the client (its clientInfo, against the
 // caller) in the session's workspace and answers with an Mcp-Session-Id naming that record, so later calls in
 // the session count towards it.
@@ -22,7 +23,6 @@ import { type ApiRequest, findRoute, requestPath, type OpenApiDocument, type Rou
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
 const SUPPORTED_VERSIONS = new Set(["2024-11-05", "2025-03-26", "2025-06-18"]);
-export const ALLOW_WRITES_HEADER = "x-loglane-allow-writes";
 
 // The sandbox's side of code mode: runs a parameterless async arrow with each provider's functions under its
 // name (`codemode.spec()`, `tools.telemetryQuery()`), and never throws.
@@ -40,6 +40,7 @@ export type McpContext = {
   call: (request: ApiRequest) => Promise<{ status: number; body: unknown }>;
   /** Null when the deployment has no LOADER binding: the code tools then say so. */
   executor: CodeExecutor | null;
+  /** False for an API key with no write or delete scope. True leaves each write to the API's own scope check. */
   allowWrites: boolean;
   /** TypeScript declarations for tools, for `tools.__describe`; falls back to JSON Schema. */
   describe?: (tools: RouteTool[]) => Promise<string>;
@@ -79,7 +80,8 @@ const KEYS_NOTE =
 const WORKSPACE_NOTE =
   "Every workspace operation takes `workspaceId`, the workspace's id (ws_…) or its slug. When this session has a workspace (an API key's own, or the one the MCP URL names with `?workspace=<id or slug>`), leave it out and the session's workspace is used; in `execute` paths write `{workspaceId}` and it is filled in. List the workspaces you can reach with workspacesList.";
 
-const WRITES_NOTE = `Read-only by default: an operation that changes something (creating, editing or deleting saved queries, dashboards, alerts, datasets, markers, snapshots, resolving issues…) is refused unless the MCP client sends the header \`${ALLOW_WRITES_HEADER}: true\`. The API also checks the credential on every call.`;
+const WRITES_NOTE =
+  "What you can change follows the API key's scopes: `alerts:write` creates and edits alerts, `dashboards:delete` deletes dashboards, and a key with only read scopes changes nothing. `searchTools` answers `writesAllowed: false` for a read-only key. A refusal names what is missing: tell the user, and do not work around it. Change or delete only what the user asked for.";
 
 export const SERVER_INSTRUCTIONS = `Loglane holds this deployment's logs, traces and metrics, and what the team built on them: saved queries, dashboards, alerts and incidents, error issues, services and the service map, datasets and ingest rules, markers (deploys and incidents) and snapshots.
 
@@ -233,7 +235,7 @@ async function toolsOf(ctx: McpContext): Promise<RouteTool[]> {
 }
 
 function writeRefusal(what: string): string {
-  return `${what} changes data, and this MCP session is read-only. Ask the user whether to allow it; to allow writes, the MCP client sends the header \`${ALLOW_WRITES_HEADER}: true\`.`;
+  return `${what} changes data, and this session's API key is read-only: it holds no write or delete scope. Ask the user whether to allow it; if so, they create a key with the scope it needs (such as \`alerts:write\`) in Settings → API keys and connect with that one.`;
 }
 
 const BAD_PATH = "A path cannot hold `#`, a backslash, a control character, or a `.` or `..` segment. Percent-encode a value that has one.";
@@ -348,7 +350,7 @@ async function callTool(ctx: McpContext, name: string, input: Input): Promise<un
       const limit = Math.min(25, Math.max(1, Math.trunc(Number(input.limit) || 10)));
       const tools = await toolsOf(ctx);
       const found = searchRouteTools(tools, typeof input.query === "string" ? input.query : undefined, limit);
-      return { tools: found.map(describeEntry), total: tools.length, writesAllowed: ctx.allowWrites };
+      return { writesAllowed: ctx.allowWrites, total: tools.length, tools: found.map(describeEntry) };
     }
     case "runTool": {
       const toolName = typeof input.toolName === "string" ? input.toolName : "";

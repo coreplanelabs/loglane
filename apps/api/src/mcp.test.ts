@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { type ApiKey, createApiKey } from "@loglane/store/api-keys";
-import { ALL_PERMISSIONS } from "@loglane/store/permissions";
+import { ALL_PERMISSIONS, getReadPermissionScopes, type PermissionString } from "@loglane/store/permissions";
 import released from "../../../packages/cli/package.json";
 import { app } from "./app";
 import type { Bindings } from "./bindings";
-import { ALLOW_WRITES_HEADER, budgeted, type CodeExecutor, handleMcp, handleMcpMessage, MCP_SESSION_HEADER, type McpContext, mcpCallerOf } from "./mcp";
+import { budgeted, type CodeExecutor, handleMcp, handleMcpMessage, MCP_SESSION_HEADER, type McpContext, mcpCallerOf } from "./mcp";
 import { type OpenApiDocument, requestForTool, resolveDocument, resolveRefs, routeTools, toolNameOf } from "./mcp-routes";
 import { testCtx as ctx, sentEvents, testEnv, testMember } from "./test-env";
 
@@ -18,6 +18,13 @@ async function signedIn(): Promise<Session> {
   const env = testEnv();
   const ada = await testMember(env, app);
   return { env, headers: { cookie: ada.cookie, origin: ORIGIN }, ws: ada.workspace.id, slug: ada.workspace.slug, query: `?workspace=${ada.workspace.id}` };
+}
+
+// The same workspace through an API key with these scopes, which is how agents connect.
+async function withKey(session: Session, scopes: PermissionString[]): Promise<Session> {
+  const ada = await testMember(session.env, app);
+  const { secret } = await createApiKey(session.env, { workspaceId: session.ws, ownerId: ada.user.id, name: "agent", scopes });
+  return { ...session, headers: { authorization: `Bearer ${secret}` }, query: "" };
 }
 
 let rpcId = 0;
@@ -118,21 +125,55 @@ describe("the REST API as tools", () => {
     const entries = found.value.tools as Array<{ name: string; inputSchema: unknown }>;
     expect(entries).toHaveLength(3);
     expect(entries.every((t) => t.name.toLowerCase().includes("dashboard"))).toBe(true);
-    expect(found.value.writesAllowed).toBe(false);
+    expect(found.value.writesAllowed).toBe(true);
 
     expect((await tool(session, "runTool", { toolName: "dashboardsList" })).value).toMatchObject({ dashboards: [] });
   });
 
-  test("writes are refused until the client opts in with the header", async () => {
-    const session = await signedIn();
-    const body = { name: "Deploy api", type: "deployment" };
-    const refused = await tool(session, "runTool", { toolName: "markersCreate", params: { body } });
-    expect(refused.isError).toBe(true);
-    expect(refused.text).toContain(ALLOW_WRITES_HEADER);
+  const createMarker = { toolName: "markersCreate", params: { body: { name: "Deploy api", type: "deployment" } } };
 
-    const created = await tool(session, "runTool", { toolName: "markersCreate", params: { body } }, { [ALLOW_WRITES_HEADER]: "true" });
+  test("a key with the write scope writes, with no header", async () => {
+    const agent = await withKey(await signedIn(), ["markers:read", "markers:write"]);
+    expect((await tool(agent, "searchTools", { limit: 1 })).value.writesAllowed).toBe(true);
+    const created = await tool(agent, "runTool", createMarker);
     expect(created.isError).toBe(false);
     expect(created.value).toMatchObject({ marker: { name: "Deploy api" } });
+  });
+
+  test("a write scope opens only its own writes, and the refusal names the missing one", async () => {
+    const agent = await withKey(await signedIn(), ["markers:read", "markers:write"]);
+    const created = await tool(agent, "runTool", createMarker);
+    const { id } = created.value.marker as { id: string };
+    const deleted = await tool(agent, "runTool", { toolName: "markersDelete", params: { id } });
+    expect(deleted.value).toMatchObject({ error: { status: 403, message: expect.stringContaining("markers:delete") } });
+    const dashboard = await tool(agent, "runTool", { toolName: "dashboardsCreate", params: { body: { name: "Overview" } } });
+    expect(dashboard.value).toMatchObject({ error: { status: 403, message: expect.stringContaining("dashboards:write") } });
+    expect((await tool(agent, "runTool", { toolName: "markersList" })).value).toMatchObject({ markers: [{ id }] });
+  });
+
+  test("a read-only key changes nothing, whatever the old opt-in header says", async () => {
+    const session = await signedIn();
+    const agent = await withKey(session, getReadPermissionScopes());
+    expect((await tool(agent, "searchTools", { limit: 1 })).value.writesAllowed).toBe(false);
+    for (const headers of [{}, { "x-loglane-allow-writes": "true" }] as Array<Record<string, string>>) {
+      const refused = await tool(agent, "runTool", createMarker, headers);
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain("read-only");
+    }
+    // Leaving a workspace needs only a read scope in the API, so the session itself has to refuse it.
+    const leave = await tool(agent, "runTool", { toolName: "membersRemove", params: { userId: "usr_1" } });
+    expect(leave.isError).toBe(true);
+    expect((await tool(agent, "runTool", { toolName: "markersList" })).value).toEqual({ markers: [] });
+  });
+
+  test("a key that holds no scopes can neither read nor write", async () => {
+    const agent = await withKey(await signedIn(), []);
+    expect((await tool(agent, "runTool", createMarker)).isError).toBe(true);
+    expect((await tool(agent, "runTool", { toolName: "markersList" })).value).toMatchObject({ error: { status: 403 } });
+  });
+
+  test("a signed-in person writes as they can in the app", async () => {
+    expect((await tool(await signedIn(), "runTool", createMarker)).value).toMatchObject({ marker: { name: "Deploy api" } });
   });
 
   test("an unknown tool or argument says what to use instead", async () => {
@@ -167,7 +208,7 @@ describe("code mode", () => {
     expect(value).toEqual(expect.arrayContaining(["/api/v1/markers/{workspaceId}", "/api/v1/markers/{workspaceId}/{id}"]));
   });
 
-  test("execute calls the API, refuses what the document does not list, and writes without the opt-in", async () => {
+  test("execute calls the API, refuses what the document does not list, and writes in a read-only session", async () => {
     const session = await signedIn();
     const read = await code(codeContext(session), "execute", "async () => codemode.request({ method: 'GET', path: '/api/v1/dashboards/{workspaceId}' })");
     expect(read.value).toEqual({ dashboards: [] });
@@ -312,8 +353,8 @@ describe("workspaces", () => {
     const agent = { "user-agent": "claude-code/1.0", "cf-connecting-ip": "203.0.113.7" };
     await mcp(session, "initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "claude-code", version: "1.0" } }, agent);
     await tool(session, "runTool", { toolName: "dashboardsList" }, agent);
+    await tool(await withKey(session, getReadPermissionScopes()), "runTool", { toolName: "dashboardsCreate", params: { body: { name: "Overview" } } }, agent);
     await tool(session, "runTool", { toolName: "dashboardsCreate", params: { body: { name: "Overview" } } }, agent);
-    await tool(session, "runTool", { toolName: "dashboardsCreate", params: { body: { name: "Overview" } } }, { ...agent, [ALLOW_WRITES_HEADER]: "true" });
 
     const [created] = await sentEvents(session.env, "mcp_session.created");
     expect(created).toMatchObject({

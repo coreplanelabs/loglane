@@ -87,6 +87,11 @@ export function getDefaultPermissionScopes(position: WorkspacePosition): Permiss
   }
 }
 
+// Whether these scopes can change nothing: no write or delete among them. Holding none counts as read-only.
+export function isReadOnlyScopes(held: readonly string[]): boolean {
+  return held.every((scope) => scope.endsWith(":read"));
+}
+
 export function getReadPermissionScopes(): PermissionString[] {
   return ALL_PERMISSIONS.filter((p) => p.endsWith(":read"));
 }

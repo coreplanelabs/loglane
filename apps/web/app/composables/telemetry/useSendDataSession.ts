@@ -1,6 +1,7 @@
 import { useTelemetryArrivals } from "~/composables/telemetry/useTelemetryArrivals";
 import { useCreateToken } from "~/composables/tokens/useTokens";
 import { useSettings } from "~/composables/useSettings";
+import { READ_SCOPES } from "~/utils/workspaces";
 import { encodeExplorerQuery } from "~/utils/telemetry/query";
 import {
   type Arrival,
@@ -35,7 +36,7 @@ export function useSendDataSession(options: { active: Ref<boolean>; onReceived?:
   const secret = useState<string | null>("send-data-token", () => null);
   const tokenFailed = useState("send-data-token-failed", () => false);
   const creating = useState("send-data-token-creating", () => false);
-  // The agent prompt also connects the agent to the MCP server, with an API key made the same way.
+  // The agent prompt also connects the agent to the MCP server, with a read-only API key made the same way.
   const apiKey = useState<string | null>("send-data-api-key", () => null);
   const apiKeyDone = useState("send-data-api-key-done", () => false);
   const tokenReady = computed(() => (secret.value !== null || tokenFailed.value) && apiKeyDone.value);
@@ -47,7 +48,7 @@ export function useSendDataSession(options: { active: Ref<boolean>; onReceived?:
       void loadSettings();
       if (secret.value || creating.value) return;
       creating.value = true;
-      const [created, key] = await Promise.all([createToken("send-data").catch(() => null), createApiKey("coding agent (send data)").catch(() => null)]);
+      const [created, key] = await Promise.all([createToken("send-data").catch(() => null), createApiKey("coding agent (send data)", READ_SCOPES).catch(() => null)]);
       creating.value = false;
       secret.value = created?.secret ?? null;
       tokenFailed.value = secret.value === null;
