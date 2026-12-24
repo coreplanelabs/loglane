@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import sharp from "sharp";
 
 // The rules for a changelog entry that its schema (src/content.config.ts) can't express, checked on every entry.
 const repo = new URL("../../../../", import.meta.url);
@@ -38,6 +39,21 @@ for (const { file, data, body } of entries) {
   test(`${file}: is named after its date`, () => {
     const date = new Date(data.date).toISOString().slice(0, 10);
     expect(file).toMatch(new RegExp(`^${date}-[a-z0-9]+(-[a-z0-9]+)*\\.md$`));
+  });
+
+  test(`${file}: is not dated in the future`, () => {
+    expect(new Date(data.date).valueOf()).toBeLessThanOrEqual(Date.now());
+  });
+
+  test(`${file}: has each screenshot in both themes, at 2962 by 1410`, async () => {
+    for (const [, alt, light = ""] of body.matchAll(/!\[([^\]]*)\]\(([^)]*)\)/g)) {
+      expect(alt, `${light} has no description`).toBeTruthy();
+      expect(light).toMatch(/^\/changelog\/[a-z0-9-]+-light\.webp$/);
+      for (const src of [light, light.replace(/-light\.webp$/, "-dark.webp")]) {
+        const { width, height } = await sharp(new URL(`apps/site/public${src}`, repo).pathname).metadata();
+        expect({ src, width, height }).toEqual({ src, width: 2962, height: 1410 });
+      }
+    }
   });
 
   test(`${file}: links to docs pages that exist`, () => {
