@@ -47,7 +47,7 @@ export class QueryRunner {
   constructor(
     private readonly lake: LakeExecutor,
     private readonly wae: WaeExecutor,
-    private readonly dry: boolean,
+    readonly dry: boolean,
   ) {}
 
   async runLake(query: string): Promise<Row[]> {
