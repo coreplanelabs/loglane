@@ -11,9 +11,10 @@ import { provideShownResults } from "~/composables/useResultsSnapshot";
 import { useApi } from "~/composables/useApi";
 import { useBreadcrumbs } from "~/composables/useBreadcrumbs";
 import { useSettings } from "~/composables/useSettings";
+import { agentsPath } from "~/utils/ai";
 import { getApiError, type SavedQuery } from "~/utils/api-types";
 import { canPinToDashboard } from "~/utils/dashboards";
-import { BookmarkIcon, ChartLineIcon, ChevronDownIcon, SaveIcon, Share08Icon } from "~/utils/icons";
+import { BookmarkIcon, ChartLineIcon, ChevronDownIcon, BotIcon, SaveIcon, Share08Icon } from "~/utils/icons";
 import { copyName, matchingSavedQuery } from "~/utils/saved-queries";
 import { decodeExplorerQuery, encodeExplorerQuery, sameExplorerQuery } from "~/utils/telemetry/query";
 const wp = useWorkspacePath();
@@ -37,6 +38,8 @@ onMounted(async () => {
 });
 
 const current = computed(() => decodeExplorerQuery(route.query.q));
+// A query about AI spans has a page in Agents that says the same in fewer clicks.
+const agents = computed(() => agentsPath(current.value));
 const pinnable = computed(() => canPinToDashboard(current.value));
 
 // ---------- the saved queries, for the menu and to recognise the one the page is on ----------
@@ -207,6 +210,7 @@ useBreadcrumbs(() => (saved.value ? [{ label: "Queries", icon: BookmarkIcon, to:
             </span>
           </template>
           <template #actions>
+            <Button v-if="agents" variant="ghost" size="sm" :to="wp(agents)"><Icon :icon="BotIcon" />Open in Agents</Button>
             <ExploreMenu
               :active="saved"
               :modified="modified"

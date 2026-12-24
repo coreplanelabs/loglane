@@ -107,3 +107,11 @@ test("the first crumb's root is its section's, except a page with no list behind
   expect(sectionRoot("/settings/tokens")).toBe("/settings");
   expect(sectionRoot("/chart")).toBeUndefined();
 });
+
+test("a conversation sits under its list, in Agents", () => {
+  expect(labels("/agents/conversations/thread", { "/agents/conversations/thread": "conv_1" })).toEqual([
+    ["Agents", "/agents"],
+    ["Conversations", "/agents/conversations"],
+    ["conv_1", null],
+  ]);
+});

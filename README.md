@@ -10,7 +10,7 @@
 <h3 align="center">Open-source, OpenTelemetry-native observability, built for agents</h3>
 
 <p align="center">
-  Logs, traces and metrics that you and your coding agent can query, on your own Cloudflare account.
+  Logs, traces and metrics for your services and your AI agents, on your own Cloudflare account.
 </p>
 
 <p align="center">
@@ -37,12 +37,33 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
-Loglane is a self-hosted observability platform that runs on Cloudflare Workers. Send it OpenTelemetry or plain JSON, then search logs, follow traces, chart metrics, track errors and set alerts. Events are stored as Apache Iceberg tables in your own R2 bucket.
+Loglane is a self-hosted observability platform that runs on Cloudflare Workers. Send it OpenTelemetry or plain JSON, then search logs, follow traces, chart metrics, track errors, see what your AI agents do and cost, and set alerts. Events are stored as Apache Iceberg tables in your own R2 bucket.
 
 Coding agents such as Claude Code, Cursor and Codex get the same access through an MCP server, so they can find what broke in production and check that a fix worked.
 
+## See what your AI agents do
+
+Send the OpenTelemetry spans your AI SDK already makes, and **[Agents](https://loglane.dev/docs/monitor/agents)** shows every conversation: what people asked, which tools ran, what failed and what it cost.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-conversation-dark.webp"><img src=".github/readme/agent-conversation-light.webp" alt="A support agent's conversation in Loglane: the customer's messages, the agent's reasoning, its lookup_order and issue_refund tool calls, and its answers"></picture>
+</p>
+
+- **Read any conversation**, as messages or as a trace with the database and HTTP calls around each step.
+- **Find the ones that went wrong**: failed tools, thumbs down, agents stuck in a loop, and runs that cost far more than the rest.
+- **Track cost, tokens, errors and response time** per model, agent, tool and user, and get an alert when they jump.
+- **Score answers** with your users' thumbs up and down, or your own checks.
+- **Keep prompts private**: they stay in your own R2 bucket with secrets scrubbed, or turn their storage off.
+
+It works with OpenTelemetry's `gen_ai.*` conventions, the Vercel AI SDK, OpenLLMetry and OpenInference.
+
+| Conversations                                                                                                                                                                                                                                                                                          | Models                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-conversations-dark.webp"><img src=".github/readme/agent-conversations-light.webp" alt="Loglane's list of agent conversations, the most expensive first. Two runs may be stuck, with 64 model calls each"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/agent-models-dark.webp"><img src=".github/readme/agent-models-light.webp" alt="Cost per model over a day in Loglane, with a deploy marked where the cost goes up"></picture> |
+
 ## Features
 
+- **[AI agent observability](https://loglane.dev/docs/monitor/agents)**: conversations, cost, failures and scores for your agents, models and tools.
 - **[Logs, traces and metrics](https://loglane.dev/docs/send-data)** over OTLP/HTTP, OTLP/gRPC or JSON, from any OpenTelemetry SDK, the Collector, Vector, Fluent Bit or `curl`. Already on a [Sentry SDK](https://loglane.dev/docs/send-data/sentry)? Change its DSN.
 - **[Explorer](https://loglane.dev/docs/explore/explorer)**: filter, group and calculate over any field, with full-text search and [log patterns](https://loglane.dev/docs/explore/patterns).
 - **[Heatmaps and outliers](https://loglane.dev/docs/explore/outliers)**: draw a box over the slow requests and see what they have in common.

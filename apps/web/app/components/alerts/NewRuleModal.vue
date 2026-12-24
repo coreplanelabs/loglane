@@ -19,7 +19,11 @@ const wp = useWorkspacePath();
 // about it, then one check run now before it is created. Earlier steps stay one click away in the
 // indicator; later ones open once the steps before them are complete.
 const open = defineModel<boolean>("open", { required: true });
-const props = defineProps<{ initialQuery?: ExplorerQuery | null }>();
+const props = defineProps<{
+  initialQuery?: ExplorerQuery | null /** A ready-made rule to start from. */;
+  initialDraft?: RuleDraft | null /** Stay on this page once the rule is made. */;
+  stay?: boolean;
+}>();
 
 const api = useAlertsApi();
 const toast = useToast();
@@ -34,12 +38,13 @@ const STEPS = [
 type Step = (typeof STEPS)[number]["id"];
 
 const startQuery = (): ExplorerQuery => {
-  const query = props.initialQuery ?? defaultExplorerQuery();
+  const query = props.initialDraft?.query ?? props.initialQuery ?? defaultExplorerQuery();
   return { ...query, view: "calculations", calculations: query.calculations.length ? query.calculations : [{ operator: "count" }] };
 };
 
 const step = ref<Step>("query");
-const draft = ref<RuleDraft>(defaultRuleDraft(startQuery()));
+const startDraft = (): RuleDraft => ({ ...defaultRuleDraft(startQuery()), ...props.initialDraft, query: startQuery() });
+const draft = ref<RuleDraft>(startDraft());
 const query = ref<ExplorerQuery>(startQuery());
 const explorer = ref<{ draft: ExplorerQuery } | null>(null);
 const session = ref(0);
@@ -47,10 +52,20 @@ const destinations = ref<Destination[] | null>(null);
 const creating = ref(false);
 
 // Every opening starts over.
+// Each opening remounts the window, so it lands on top of a side panel it is opened from (see ResizableSlideover).
+const mountKey = ref(0);
+watch(
+  open,
+  (now, before) => {
+    if (now && !before) mountKey.value++;
+  },
+  { flush: "sync" },
+);
 watch(open, (isOpen) => {
   if (!isOpen) return;
-  step.value = "query";
-  draft.value = defaultRuleDraft(startQuery());
+  // A ready-made rule is complete: what is left to decide is when it breaches.
+  step.value = props.initialDraft ? "condition" : "query";
+  draft.value = startDraft();
   query.value = startQuery();
   session.value += 1;
   void loadSettings();
@@ -95,9 +110,10 @@ async function create() {
     toast.add({
       title: "Rule created",
       description: `Checked every ${created.evaluationIntervalMinutes === 1 ? "minute" : `${created.evaluationIntervalMinutes} minutes`} from now on.`,
+      actions: props.stay ? [{ label: "Open the rule", onClick: () => void navigateTo(wp(`/settings/alert-rules/${created.id}`)) }] : undefined,
     });
     open.value = false;
-    await navigateTo(wp(`/settings/alert-rules/${created.id}`));
+    if (!props.stay) await navigateTo(wp(`/settings/alert-rules/${created.id}`));
   } catch (error) {
     toast.add({ title: getApiError("Loglane could not create the rule.", error).message, color: "error" });
   } finally {
@@ -107,9 +123,9 @@ async function create() {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="New alert rule" :ui="{ content: 'sm:max-w-6xl h-[min(56rem,92vh)] flex flex-col', body: 'flex min-h-0 flex-1 flex-col p-0 sm:p-0', footer: 'justify-between' }">
+  <UModal :key="mountKey" v-model:open="open" title="New alert rule" :ui="{ content: 'sm:max-w-6xl h-[min(56rem,92vh)] flex flex-col', body: 'flex min-h-0 flex-1 flex-col p-0 sm:p-0', footer: 'justify-between' }">
     <template #header>
-      <ModalSteps title="New alert rule" :steps="STEPS" :index="index" :reachable="reachable" @go="go" @close="open = false" />
+      <ModalSteps :title="initialDraft?.name ? `New alert rule: ${initialDraft.name}` : 'New alert rule'" :steps="STEPS" :index="index" :reachable="reachable" @go="go" @close="open = false" />
     </template>
 
     <template #body>
@@ -137,8 +153,8 @@ async function create() {
       <Button variant="ghost" size="sm" :class="index === 0 && 'invisible'" @click="go(index - 1)"><Icon :icon="ArrowLeftIcon" />Back</Button>
       <div class="flex min-w-0 items-center gap-3">
         <p v-if="problem" class="min-w-0 truncate text-sm text-(--ui-text-muted)" :title="problem">{{ problem }}</p>
-        <Button v-if="step !== 'preview'" size="sm" :disabled="!!problem" @click="go(index + 1)">Next: {{ STEPS[index + 1]?.label }}</Button>
-        <Button v-else size="sm" :loading="creating" @click="create">Create rule</Button>
+        <Button v-if="step !== 'preview'" size="sm" :variant="initialDraft ? 'secondary' : undefined" :disabled="!!problem" @click="go(index + 1)">Next: {{ STEPS[index + 1]?.label }}</Button>
+        <Button v-if="step === 'preview' || initialDraft" size="sm" :disabled="STEPS.some((item) => problems[item.id])" :loading="creating" @click="create">Create rule</Button>
       </div>
     </template>
   </UModal>

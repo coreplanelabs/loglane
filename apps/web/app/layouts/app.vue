@@ -29,6 +29,8 @@ import {
   SettingsIcon,
   SirenIcon,
   UsersIcon,
+  BotIcon,
+  CoinsIcon,
 } from "~/utils/icons";
 import { useWorkspace, useWorkspacePath } from "~/composables/useWorkspace";
 import { pathInWorkspace } from "~/utils/workspaces";
@@ -50,6 +52,7 @@ const here = computed(() => pathInWorkspace(route.path));
 const main: NavItem[] = [
   // Traces are a tab of Explorer, and a trace's own page belongs to it too.
   { label: "Explorer", icon: ChartLineIcon, to: "/explore", active: () => here.value === "/explore" || here.value.startsWith("/traces") },
+  { label: "Agents", icon: BotIcon, to: "/agents", active: () => here.value === "/agents" || here.value.startsWith("/agents/") },
   { label: "Services", icon: ServerIcon, to: "/services", active: () => here.value.startsWith("/services") },
   { label: "Service map", icon: NetworkIcon, to: "/service-map", active: () => here.value === "/service-map" },
   { label: "Metrics", icon: ActivityIcon, to: "/metrics", active: () => here.value === "/metrics" },
@@ -69,6 +72,7 @@ const settings: NavItem[] = [
   { label: "API keys", icon: KeyIcon, to: "/settings/api-keys", active: () => here.value === "/settings/api-keys" },
   { label: "Alert rules", icon: BellIcon, to: "/settings/alert-rules", active: () => here.value.startsWith("/settings/alert-rules") },
   { label: "Destinations", icon: MegaphoneIcon, to: "/settings/destinations", active: () => here.value === "/settings/destinations" },
+  { label: "Model prices", icon: CoinsIcon, to: "/settings/model-prices", active: () => here.value === "/settings/model-prices" },
   { label: "Snapshots", icon: CameraIcon, to: "/settings/snapshots", active: () => here.value === "/settings/snapshots" },
   { label: "Heartbeats", icon: HeartPulseIcon, to: "/settings/heartbeats", active: () => here.value === "/settings/heartbeats" },
   { label: "Health", icon: GaugeIcon, to: "/settings/health", active: () => here.value === "/settings/health" },

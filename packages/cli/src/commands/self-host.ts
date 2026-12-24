@@ -2,7 +2,8 @@
 import * as p from "@clack/prompts";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { Command } from "../command";
 import {
@@ -168,9 +169,28 @@ function streamId(wrangler: Wrangler): string {
   return stream.id;
 }
 
-// Shared query results and source maps each have their own bucket. `deploy` ensures them too, for installs made before they existed.
+// Shared query results, source maps and AI prompts each have their own bucket. `deploy` ensures them too, for installs made before they existed.
 async function ensureBuckets(wrangler: Wrangler) {
-  for (const name of [NAMES.snapshotsBucket, NAMES.sourceMapsBucket]) await step(`R2 bucket ${name}`, () => wrangler.ensure(["r2", "bucket", "create", name]));
+  for (const name of [NAMES.snapshotsBucket, NAMES.sourceMapsBucket, NAMES.aiContentBucket])
+    await step(`R2 bucket ${name}`, () => wrangler.ensure(["r2", "bucket", "create", name]));
+}
+
+// AI prompts and replies go when the events they belong to do: after the retention period, or never when the deployment
+// has no container to enforce it. R2 expires them itself.
+export function aiContentLifecycle(config: Pick<LoglaneConfig, "retentionContainer" | "retentionDays">) {
+  const age = { condition: { type: "Age", maxAge: config.retentionDays * 24 * 60 * 60 } };
+  return { rules: config.retentionContainer ? [{ id: "loglane-retention", enabled: true, conditions: { prefix: "" }, deleteObjectsTransition: age }] : [] };
+}
+
+async function expireAiContent(wrangler: Wrangler, config: LoglaneConfig) {
+  const dir = mkdtempSync(join(tmpdir(), "loglane-lifecycle-"));
+  const file = join(dir, "lifecycle.json");
+  try {
+    writeFileSync(file, JSON.stringify(aiContentLifecycle(config)));
+    await step(`Retention of ${NAMES.aiContentBucket}`, () => wrangler.run(["r2", "bucket", "lifecycle", "set", NAMES.aiContentBucket, "--file", file, "--force"]));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // What workspaces added: the DO index D1, the alerts queue and the internal events queue. `deploy` ensures them too, for installs made before.
@@ -459,6 +479,7 @@ async function install(installId: string | undefined) {
   writeWranglerConfigs(root, config);
   // The sealing key is made once and shared with the workspace objects: a new one could not open what is stored.
   const shared = await step("Session secret", () => sessionSecrets(root, wrangler, !existing));
+  await expireAiContent(wrangler, config);
   await deployApps(root, wrangler, config, { secrets: mergeSecrets({ api: secrets }, shared) });
 
   p.note(
@@ -528,7 +549,10 @@ async function deploy(onlyFlag: string | undefined, installId: string | undefine
     }
   }
   const wrangler = new Wrangler(root, config.accountId);
-  if (!only || only.includes("api") || only.includes("ingest")) await ensureBuckets(wrangler);
+  if (!only || only.includes("api") || only.includes("ingest")) {
+    await ensureBuckets(wrangler);
+    await expireAiContent(wrangler, config);
+  }
   // Installs made before workspaces: the DO index and the alerts queue, and the stream's schema.
   const { doIndex } = await ensureWorkspaceResources(wrangler);
   if (config.doIndexId !== doIndex) {

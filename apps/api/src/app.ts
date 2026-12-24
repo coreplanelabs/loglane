@@ -29,6 +29,7 @@ import { runQuery } from "./engine/run-query";
 import { MAX_TIMEFRAME_DAYS } from "./engine/validate";
 import { INGESTION_STATS_WINDOWS, type IngestionStatsRange, type IngestionStatsWindow, ingestionStats, MAX_CUSTOM_RANGE_MS } from "./ingestion-stats";
 import { registerLibraryRoutes } from "./library-routes";
+import { registerAiRoutes } from "./routes/ai";
 import { registerAlertsRoutes } from "./routes/alerts";
 import { authProviders, registerAuthRoutes } from "./routes/auth";
 import { CLI_OPEN_PATHS, registerCliSessionRoutes } from "./routes/cli-sessions";
@@ -256,6 +257,7 @@ for (const register of [
   registerAlertsRoutes,
   registerIssuesRoutes,
   registerServicesRoutes,
+  registerAiRoutes,
   registerSharesRoutes,
   registerSnapshotsRoutes,
   registerSourceMapsRoutes,

@@ -14,7 +14,8 @@ export type TelemetryQueryKind =
   | "metrics"
   | "metric_series"
   | "issue_services"
-  | "ingestion";
+  | "ingestion"
+  | "ai";
 // One query run against the workspace's telemetry, from the explorer, a dashboard, an alert preview, the CLI or an agent.
 export type TelemetryQueryExecuted = Event<
   "telemetry.query_executed",
