@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/coreplanelabs/loglane/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* license Loglane under MIT ([#35](https://github.com/coreplanelabs/loglane/issues/35)) ([28d5815](https://github.com/coreplanelabs/loglane/commit/28d5815cd88e6b51e53970674ebdd4f6ec4cd5b8))
+
 ## [1.1.0](https://github.com/coreplanelabs/loglane/compare/v1.0.0...v1.1.0) (2026-12-23)
 
 
