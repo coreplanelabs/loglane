@@ -2,7 +2,7 @@
 
 ## Set up
 
-[Hermit](https://cashapp.github.io/hermit/) pins bun, Node, [Task](https://taskfile.dev) and uv in `bin/`, and downloads them the first time you use them. CI uses the same versions.
+[Hermit](https://cashapp.github.io/hermit/) pins bun, Node, [Task](https://taskfile.dev), uv and cosign in `bin/`, and downloads them the first time you use them. CI uses the same versions.
 
 ```sh
 source bin/activate-hermit
