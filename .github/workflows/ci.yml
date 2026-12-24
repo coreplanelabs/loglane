@@ -22,7 +22,7 @@ concurrency:
 jobs:
   # The web app takes about as long to type-check as everything else together, so it has a runner of its own.
   typecheck-web:
-    runs-on: ubuntu-latest
+    runs-on: depot-ubuntu-24.04-4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +36,7 @@ jobs:
           cache-name: typecheck-web
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: depot-ubuntu-24.04-4
     outputs:
       badge: ${{ steps.test.outputs.badge }}
     steps:
@@ -55,7 +55,7 @@ jobs:
           cache-name: test
 
   build:
-    runs-on: ubuntu-latest
+    runs-on: depot-ubuntu-24.04-4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
