@@ -129,5 +129,9 @@
   "crypto_pfs_status": "Met",
   "crypto_pfs_justification": "Cloudflare terminates TLS and supports forward-secret key exchange, which TLS 1.3 always uses.",
   "dynamic_analysis_enable_assertions_status": "Unmet",
-  "dynamic_analysis_enable_assertions_justification": "The property tests check invariants from outside; the code itself has no run-time assertions."
+  "dynamic_analysis_enable_assertions_justification": "The property tests check invariants from outside; the code itself has no run-time assertions.",
+  "vulnerability_report_response_status": "N/A",
+  "vulnerability_report_response_justification": "No vulnerability has been reported so far. SECURITY.md promises an answer within two business days.",
+  "no_leaked_credentials_status": "Met",
+  "no_leaked_credentials_justification": "GitHub secret scanning and push protection are on, with no open alerts."
 }
