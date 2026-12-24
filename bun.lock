@@ -42,6 +42,9 @@
       "dependencies": {
         "blume": "2.2.7",
       },
+      "devDependencies": {
+        "@loglane/api": "workspace:*",
+      },
     },
     "apps/durable-object-proxies/alert": {
       "name": "@loglane/alert-objects",
@@ -150,6 +153,7 @@
       },
       "devDependencies": {
         "@loglane/core": "workspace:*",
+        "@loglane/telemetry": "workspace:*",
       },
     },
     "packages/core": {

@@ -11,8 +11,25 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it replaces. Every other run has a group of its own.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  check:
+  # The web app takes about as long to type-check as everything else together, so it has a runner of its own.
+  typecheck-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache-name: typecheck-web
+      - run: task typecheck -- --filter=@loglane/web
+
+  test:
     runs-on: ubuntu-latest
     outputs:
       badge: ${{ steps.test.outputs.badge }}
@@ -20,20 +37,40 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: $/.github/actions/activate-hermit
+      - uses: $/.github/actions/setup
         with:
-          cache: "true"
-      - run: task ci:install
+          cache-name: test
       - run: task lint
-      - run: task typecheck
+      - run: task typecheck -- --filter=!@loglane/web
       - id: test
         run: task test:coverage
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache-name: build
       - run: task build
+
+  # The one check that the ruleset requires. It runs even when a job above fails, because GitHub lets a skipped check pass.
+  check:
+    needs: [typecheck-web, test, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          PASSED: ${{ needs.typecheck-web.result == 'success' && needs.test.result == 'success' && needs.build.result == 'success' }}
+        run: test "$PASSED" = true
 
   # Puts the README's coverage badge on the `badges` branch, which holds that one file. It runs none of the repository's
   # code, because its token can write. A failure here must not fail CI, because Deploy waits for CI to pass.
   coverage-badge:
-    needs: check
+    needs: [check, test]
     if: github.repository == 'coreplanelabs/loglane' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -42,7 +79,7 @@ jobs:
       contents: write
     steps:
       - env:
-          BADGE: ${{ needs.check.outputs.badge }}
+          BADGE: ${{ needs.test.outputs.badge }}
           GH_TOKEN: ${{ github.token }}
         run: |
           git init -q -b badges

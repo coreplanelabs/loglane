@@ -32,9 +32,9 @@ tasks:
       - bun run format
 
   typecheck:
-    desc: Type-check every package
+    desc: Type-check every package, or some of them (`task typecheck -- --filter=@loglane/web`)
     cmds:
-      - bun run typecheck
+      - bun run typecheck {{.CLI_ARGS}}
 
   test:
     desc: Run every test
