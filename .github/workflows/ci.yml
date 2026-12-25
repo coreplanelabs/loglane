@@ -27,11 +27,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           cache-name: typecheck-web
       - run: task typecheck -- --filter=@loglane/web
-      - uses: $/.github/actions/share-cache
+      - uses: ./.github/actions/share-cache
         with:
           cache-name: typecheck-web
 
@@ -43,14 +43,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           cache-name: test
       - run: task lint
       - run: task typecheck -- --filter=!@loglane/web
       - id: test
         run: task test:coverage
-      - uses: $/.github/actions/share-cache
+      - uses: ./.github/actions/share-cache
         with:
           cache-name: test
 
@@ -60,11 +60,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           cache-name: build
       - run: task build
-      - uses: $/.github/actions/share-cache
+      - uses: ./.github/actions/share-cache
         with:
           cache-name: build
 

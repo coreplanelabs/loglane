@@ -45,7 +45,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
       # No cache: this job deploys to production, so it downloads the pinned tools and checks their hashes each time.
-      - uses: $/.github/actions/activate-hermit
+      - uses: ./.github/actions/activate-hermit
       - run: task ci:install
 
       - name: Write loglane.config.json

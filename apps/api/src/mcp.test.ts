@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { compileFunction } from "node:vm";
 import { getWorkspaceStub } from "@loglane/durable-workspaces/stub";
 import { type ApiKey, createApiKey } from "@loglane/store/api-keys";
 import { ALL_PERMISSIONS, getReadPermissionScopes, type PermissionString } from "@loglane/store/permissions";
@@ -54,7 +55,7 @@ const localExecutor: CodeExecutor = {
   async execute(code, providers) {
     const names = providers.map((p) => p.name);
     try {
-      const fn = new Function(...names, `return (${code})();`) as (...args: unknown[]) => Promise<unknown>;
+      const fn = compileFunction(`return (${code})();`, names) as (...args: unknown[]) => Promise<unknown>;
       return { result: await fn(...providers.map((p) => p.fns)) };
     } catch (error) {
       return { result: undefined, error: error instanceof Error ? error.message : String(error) };
