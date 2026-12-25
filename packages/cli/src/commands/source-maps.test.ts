@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { compileFunction } from "node:vm";
 import { main } from "../main";
 import { fakeDeps, fakeFetch } from "../test/fakes";
 import { debugIdFor, injectDebugId } from "./source-maps";
@@ -84,7 +85,7 @@ test("a hashbang and directives stay first, and the snippet runs", () => {
   expect(lines[0]).toBe("#!/usr/bin/env node");
   expect(lines[1]).toStartWith('"use strict";!function');
   expect(lines.slice(2).join("\n")).toBe(`/*! banner */\n"use strict";\nvar a = 1;`);
-  new Function(lines.slice(1).join("\n"))();
+  compileFunction(lines.slice(1).join("\n"))();
   const ids = (globalThis as { _sentryDebugIds?: Record<string, string> })._sentryDebugIds ?? {};
   expect(Object.values(ids)).toContain(ID);
 });

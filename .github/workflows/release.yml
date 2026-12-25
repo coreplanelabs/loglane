@@ -74,7 +74,7 @@ jobs:
           ref: refs/tags/${{ inputs.tag || needs.release-please.outputs.tag_name }}
           persist-credentials: false
       # No cache: this job builds what npm publishes, so it downloads the pinned tools and checks their hashes each time.
-      - uses: $/.github/actions/activate-hermit
+      - uses: ./.github/actions/activate-hermit
       - run: task ci:install
       # The same package under both of its names: `loglane` is there for the shorter `bunx loglane install`.
       - run: |
