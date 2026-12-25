@@ -54,7 +54,7 @@
     "@types/node": "26.6.11",
     "fast-check": "5.0.1",
     "turbo": "2.11.10",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "wrangler": "4.157.0"
   },
   "overrides": {
