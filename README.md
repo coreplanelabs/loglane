@@ -37,6 +37,8 @@
   <a href="https://scorecard.dev/viewer/?uri=github.com/coreplanelabs/loglane"><img src="https://api.scorecard.dev/projects/github.com/coreplanelabs/loglane/badge" alt="OpenSSF Scorecard"></a>
 </p>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-coreplanelabs-loglane-7fe0bbaf/badge.svg)](https://www.tensorblock.co/mcp/servers/github-coreplanelabs-loglane-7fe0bbaf)
+
 Loglane is a self-hosted observability platform that runs on Cloudflare Workers. Send it OpenTelemetry or plain JSON, then search logs, follow traces, chart metrics, track errors, see what your AI agents do and cost, and set alerts. Events are stored as Apache Iceberg tables in your own R2 bucket.
 
 Coding agents such as Claude Code, Cursor and Codex get the same access through an MCP server, so they can find what broke in production and check that a fix worked.
