@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Icon from "../components/Icon.astro";
+import MobileMenu from "../components/MobileMenu.astro";
 import PolylaneLogo from "../components/PolylaneLogo.astro";
 import SetupWith from "../components/SetupWith.astro";
 import ThemeSwitch from "../components/ThemeSwitch.astro";
@@ -133,15 +134,16 @@ const columns: { title: string; links: FooterLink[] }[] = [
           {nav.map((item) => (
             <a href={item.href} class:list={["hidden px-2 text-sm transition-colors hover:text-highlighted", item.key === "changelog" ? "lg:block" : "md:block", active === item.key ? "text-highlighted" : "text-muted"]} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>
           ))}
-          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Join us on Discord" title="Discord" class="inline-flex size-8 shrink-0 items-center justify-center text-muted transition-colors hover:text-highlighted max-[22rem]:hidden">
+          <a href={DISCORD_URL} target="_blank" rel="noopener" aria-label="Join us on Discord" title="Discord" class="inline-flex size-8 shrink-0 items-center justify-center text-muted transition-colors hover:text-highlighted max-[25rem]:hidden">
             <Icon name="discord" class="size-4.5" />
           </a>
-          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label={STARS ? `Star Loglane on GitHub, ${STARS} stars` : "Star Loglane on GitHub"} class="inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-sm font-medium whitespace-nowrap text-highlighted transition-colors hover:bg-elevated">
+          <a href={GITHUB_URL} target="_blank" rel="noopener" aria-label={STARS ? `Star Loglane on GitHub, ${STARS} stars` : "Star Loglane on GitHub"} class="inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-sm font-medium whitespace-nowrap text-highlighted transition-colors hover:bg-elevated max-[22.5rem]:hidden">
             <Icon name="github" class="size-4" /><span class:list={[STARS && "max-sm:hidden"]}>Star</span><span class="-ml-0.5 hidden xl:inline">on GitHub</span>
             {STARS && <span class="tabular-nums sm:ml-1 sm:border-l sm:border-line-strong sm:pl-2.5 sm:text-muted">{STARS}</span>}
           </a>
           <SetupWith class="hidden lg:block" />
           <a href={CLOUD_URL} class="inline-flex h-8 items-center bg-highlighted px-3 text-sm font-medium whitespace-nowrap text-canvas transition-opacity hover:opacity-85">Get started</a>
+          <MobileMenu items={nav} active={active} />
         </div>
       </div>
     </header>

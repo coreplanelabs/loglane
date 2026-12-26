@@ -1,0 +1,53 @@
+---
+// The header links that don't fit on a small screen, behind a menu button. The panel hangs from the header, which is its
+// positioned ancestor. Discord and GitHub are listed only at the widths where the
+// header drops them.
+import { DISCORD_URL, GITHUB_URL } from "../site";
+import Icon from "./Icon.astro";
+
+const { items, active } = Astro.props as { items: { key: string; label: string; href: string }[]; active?: string };
+const LINK = "flex h-12 items-center border-t border-line px-4 text-base transition-colors first:border-t-0 hover:bg-elevated hover:text-highlighted sm:px-8";
+---
+<div data-mobile-menu class="lg:hidden">
+  <button type="button" data-menu-toggle aria-label="Menu" aria-expanded="false" aria-controls="mobile-menu" class="group -mr-1 grid size-8 place-items-center text-muted transition-colors hover:text-highlighted">
+    <Icon name="menu" class="size-5 group-aria-expanded:hidden" />
+    <Icon name="x" class="hidden size-5 group-aria-expanded:block" />
+  </button>
+  <nav id="mobile-menu" data-menu-panel aria-label="Main" hidden class="absolute inset-x-0 top-full max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-y border-line bg-canvas shadow-lg">
+    {items.map((item) => (
+      <a href={item.href} class:list={[LINK, active === item.key ? "text-highlighted" : "text-muted"]} aria-current={active === item.key ? "page" : undefined}>{item.label}</a>
+    ))}
+    <a href={DISCORD_URL} target="_blank" rel="noopener" class:list={[LINK, "text-muted min-[25rem]:hidden"]}>Discord</a>
+    <a href={GITHUB_URL} target="_blank" rel="noopener" class:list={[LINK, "text-muted min-[22.5rem]:hidden"]}>GitHub</a>
+  </nav>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>("[data-mobile-menu]")) {
+    const toggle = root.querySelector<HTMLButtonElement>("[data-menu-toggle]");
+    const panel = root.querySelector<HTMLElement>("[data-menu-panel]");
+    if (!toggle || !panel) continue;
+
+    const setMenu = (open: boolean) => {
+      panel.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+    };
+
+    toggle.addEventListener("click", () => setMenu(panel.hidden));
+    // Product and Pricing are sections of the homepage: following them there loads no new page to close the menu.
+    panel.addEventListener("click", (event) => {
+      if ((event.target as Element).closest("a")) setMenu(false);
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!root.contains(event.target as Node)) setMenu(false);
+    });
+    root.addEventListener("focusout", (event) => {
+      if (event.relatedTarget && !root.contains(event.relatedTarget as Node)) setMenu(false);
+    });
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || panel.hidden) return;
+      setMenu(false);
+      toggle.focus();
+    });
+  }
+</script>

@@ -200,15 +200,11 @@ describe("errors", () => {
       { abs_path: "/app/main.py", filename: "main.py", function: "<module>", lineno: 3 },
       { abs_path: "/app/bill.py", filename: "bill.py", function: "charge", lineno: 8 },
     ];
-    await post(
-      envelope([
-        "event",
-        { timestamp: "2026-12-23T20:26:23.680999Z", platform: "python", exception: { values: [{ type: "ValueError", value: "unpaid", stacktrace: { frames } }] } },
-      ]),
-      {
-        headers: {},
-      },
-    );
+    // Python sends microseconds. The time is the current one because ingest drops events that are too old.
+    const timestamp = new Date().toISOString().replace("Z", "999Z");
+    await post(envelope(["event", { timestamp, platform: "python", exception: { values: [{ type: "ValueError", value: "unpaid", stacktrace: { frames } }] } }]), {
+      headers: {},
+    });
     expect(attributes(rows[0])["exception.stacktrace"]).toBe(
       ["Traceback (most recent call last):", '  File "/app/main.py", line 3, in <module>', '  File "/app/bill.py", line 8, in charge', "ValueError: unpaid"].join("\n"),
     );
