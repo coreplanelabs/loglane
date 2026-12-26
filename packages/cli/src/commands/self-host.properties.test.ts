@@ -4,7 +4,7 @@ import * as hegel from "@hegeldev/hegel";
 import * as gs from "@hegeldev/hegel/generators";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join, relative } from "node:path";
+import { basename, delimiter, join, relative } from "node:path";
 import type { Args } from "../command";
 import { APP_NAMES, APPS, type AppName, loadConfig, type LoglaneConfig, NAMES, saveConfig } from "../config";
 import { Wrangler } from "../wrangler";
@@ -296,6 +296,7 @@ test("a deploy ships the workers it was asked for, in order, and both sealing wo
       const only = tc.draw(gs.arrays(gs.sampledFrom(APP_NAMES), { maxSize: 3 }), "only");
       const holders = tc.draw(gs.arrays(gs.sampledFrom(["workspace-objects", "api"] as const), { maxSize: 2 }), "holders");
       const ci = tc.draw(gs.booleans(), "ci");
+      const prebuilt = tc.draw(gs.booleans(), "prebuilt");
       await inCheckout(async () => {
         answers = {};
         saveConfig(root, CONFIG);
@@ -304,7 +305,13 @@ test("a deploy ships the workers it was asked for, in order, and both sealing wo
         cloud.deployed = [...APP_NAMES];
         if (ci) process.env.CI = "true";
         else delete process.env.CI;
+        mkdirSync(join(root, "apps/web/.output/server"), { recursive: true });
+        if (prebuilt) {
+          writeFileSync(join(root, "apps/web/.output/server/index.mjs"), "// built by CI");
+          writeFileSync(join(root, "apps/web/.output/.ci-prebuilt"), "");
+        }
 
+        const commandsBefore = readFileSync(join(bin, "ran"), "utf8").length;
         const before = cloud.deployed.length;
         const finished = await run("deploy", only.length ? { only: only.join(",") } : {});
         const deployed = cloud.deployed.slice(before);
@@ -316,6 +323,10 @@ test("a deploy ships the workers it was asked for, in order, and both sealing wo
         if (!finished) return expect(deployed).toEqual([]);
         const wanted = new Set<AppName>([...(only.length ? only : APP_NAMES), ...(keyLost && seals ? (["workspace-objects", "api"] as const) : [])]);
         expect(deployed).toEqual(APP_NAMES.filter((app) => wanted.has(app)));
+        if (wanted.has("web")) {
+          const commands = readFileSync(join(bin, "ran"), "utf8").slice(commandsBefore);
+          expect(commands.includes(`${basename(root)}: bun run build --filter=@loglane/web`)).toBe(!(ci && prebuilt));
+        }
         const [objects, api] = sealingKeys();
         if (seals) expect(objects).toBe(api as string);
         if (!keyLost) expect(objects).toBe("kept");

@@ -15,8 +15,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Deploy downloads the build produced by the triggering CI run.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: deploy-production
@@ -47,6 +49,19 @@ jobs:
       # No cache: this job deploys to production, so it downloads the pinned tools and checks their hashes each time.
       - uses: ./.github/actions/activate-hermit
       - run: task ci:install
+      # The successful main CI run built this commit. Use its output, or build again if no artifact is available.
+      - name: Download the CI web build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          directory="$(mktemp -d)"
+          if gh run download "${{ github.event.workflow_run.id }}" --name "web-build-${{ github.sha }}" --dir "$directory" && test -f "$directory/server/index.mjs"; then
+            mkdir -p apps/web/.output
+            cp -R "$directory"/. apps/web/.output/
+            touch apps/web/.output/.ci-prebuilt
+          else
+            echo "::notice::No web build artifact is available. Deploy will build the web app."
+          fi
 
       - name: Write loglane.config.json
         env:
