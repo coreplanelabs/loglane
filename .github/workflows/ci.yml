@@ -64,6 +64,14 @@ jobs:
         with:
           cache-name: build
       - run: task build
+      - name: Upload the web build for Deploy
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@5678f82e154ce32c2f3a27a07d3a2a2a484b6e26e548d6eb017fdfcf66bd1e9e95f2 # v7.0.0
+        with:
+          name: web-build-${{ github.sha }}
+          path: apps/web/.output
+          include-hidden-files: true
+          retention-days: 1
       - uses: ./.github/actions/share-cache
         with:
           cache-name: build

@@ -403,9 +403,11 @@ function deployApps(root: string, wrangler: Wrangler, config: LoglaneConfig, opt
     for (const app of apps) {
       const { dir, worker } = APPS[app];
       const cwd = join(root, dir);
-      if (app === "web") {
+      const prebuilt = app === "web" && process.env.CI === "true" && existsSync(join(cwd, ".output", ".ci-prebuilt")) && existsSync(join(cwd, ".output", "server", "index.mjs"));
+      if (app === "web" && !prebuilt) {
         at("build");
-        await step("Build web", () => sh("bun", ["run", "build"], cwd) || fail("The web build failed."));
+        // Run through Turbo at the repository root so deployment can restore CI's result for this commit.
+        await step("Build web", () => sh("bun", ["run", "build", "--filter=@loglane/web"], root) || fail("The web build failed."));
       }
       at("deploy");
       await step(`Deploy ${worker}`, () => {
