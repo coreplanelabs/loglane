@@ -12,8 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@cloudflare/codemode": "0.5.6",
-    "@hono/zod-openapi": "1.6.4",
+    "@cloudflare/codemode": "0.5.11",
+    "@hono/zod-openapi": "1.6.5",
     "@loglane/basin-sql": "workspace:*",
     "@loglane/core": "workspace:*",
     "@loglane/durable-alerts": "workspace:*",
@@ -23,9 +23,9 @@
     "@loglane/receptors": "workspace:*",
     "@loglane/store": "workspace:*",
     "@loglane/telemetry": "workspace:*",
-    "@scalar/hono-api-reference": "0.12.17",
+    "@scalar/hono-api-reference": "0.12.34",
     "arctic": "3.7.0",
-    "hono": "4.13.26",
+    "hono": "4.13.28",
     "zod": "4.6.7"
   }
 }

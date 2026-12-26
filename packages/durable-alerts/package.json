@@ -20,7 +20,7 @@
     "@loglane/core": "workspace:*",
     "@loglane/durable-workspaces": "workspace:*",
     "@loglane/neuron": "workspace:*",
-    "agents": "0.35.1",
+    "agents": "0.38.1",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {
