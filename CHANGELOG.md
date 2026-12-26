@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/coreplanelabs/loglane/compare/v1.6.0...v1.7.0) (2026-12-26)
+
+
+### Features
+
+* **site:** add a menu for the header links on small screens ([#83](https://github.com/coreplanelabs/loglane/issues/83)) ([62a6ccd](https://github.com/coreplanelabs/loglane/commit/62a6ccd4a3796015ade158128b6764b86d3ee936))
+
 ## [1.6.0](https://github.com/coreplanelabs/loglane/compare/v1.5.0...v1.6.0) (2026-12-24)
 
 
