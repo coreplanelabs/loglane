@@ -10,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  # The merge queue and main find the pull request's CI run and download its results.
+  # The merge queue and main find earlier CI runs and download their results.
   actions: read
   pull-requests: read
 
@@ -27,30 +27,59 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/reuse-merge-group
       - uses: ./.github/actions/setup
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: typecheck-web
-      - run: task typecheck -- --filter=@loglane/web
+      - if: steps.reuse.outputs.run == ''
+        run: task typecheck -- --filter=@loglane/web
       - uses: ./.github/actions/share-cache
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: typecheck-web
 
   test:
     runs-on: depot-ubuntu-24.04-4
     outputs:
-      badge: ${{ steps.test.outputs.badge }}
+      badge: ${{ steps.test.outputs.badge || steps.reuse.outputs.badge }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/reuse-merge-group
       - uses: ./.github/actions/setup
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: test
-      - run: task lint
-      - run: task typecheck -- --filter=!@loglane/web
+      - if: steps.reuse.outputs.run == ''
+        run: task lint
+      - if: steps.reuse.outputs.run == ''
+        run: task typecheck -- --filter=!@loglane/web
       - id: test
+        if: steps.reuse.outputs.run == ''
         run: task test:coverage
+      - if: github.event_name == 'merge_group'
+        env:
+          BADGE: ${{ steps.test.outputs.badge }}
+        run: |
+          mkdir -p .ci-results
+          test -n "$BADGE"
+          printf '%s' "$BADGE" > .ci-results/coverage-badge.json
+      - if: github.event_name == 'merge_group'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: merge-group-test-result
+          path: .ci-results/coverage-badge.json
+          include-hidden-files: true
+          retention-days: 1
+          overwrite: true
       - uses: ./.github/actions/share-cache
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: test
 
@@ -60,11 +89,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ./.github/actions/reuse-merge-group
       - uses: ./.github/actions/setup
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: build
-      - run: task build
+      - if: steps.reuse.outputs.run == ''
+        run: task build
       - uses: ./.github/actions/share-cache
+        if: steps.reuse.outputs.run == ''
         with:
           cache-name: build
 

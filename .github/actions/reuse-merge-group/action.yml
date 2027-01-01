@@ -1,0 +1,17 @@
+name: "Reuse the merge queue's CI"
+description: "Find a passing CI run for the same commit and restore its coverage badge"
+outputs:
+  run:
+    description: "The passing merge queue run. Empty means that every check must run."
+    value: ${{ steps.find.outputs.run }}
+  badge:
+    description: "The coverage badge produced by the passing run"
+    value: ${{ steps.find.outputs.badge }}
+runs:
+  using: composite
+  steps:
+    - id: find
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: .github/actions/reuse-merge-group/find.sh
