@@ -142,8 +142,7 @@ export interface EmailCapability {
 }
 
 export type DestinationInput =
-  | { type: "webhook" | "slack" | "discord"; name: string; enabled?: boolean; url: string }
-  | { type: "email"; name: string; enabled?: boolean; to: string[] };
+  { type: "webhook" | "slack" | "discord"; name: string; enabled?: boolean; url: string } | { type: "email"; name: string; enabled?: boolean; to: string[] };
 export type DestinationEdit = { version: number; name?: string; enabled?: boolean; url?: string; to?: string[] };
 export interface DestinationTestResult {
   ok: boolean;

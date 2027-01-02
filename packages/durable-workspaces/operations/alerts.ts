@@ -390,8 +390,7 @@ export async function recordDelivery(env: StoreEnv, destinationId: string, resul
 // ---------- destinations ----------
 
 export type DestinationInput =
-  | { type: "webhook" | "slack" | "discord"; name: string; enabled?: boolean; url: string }
-  | { type: "email"; name: string; enabled?: boolean; to: string[] };
+  { type: "webhook" | "slack" | "discord"; name: string; enabled?: boolean; url: string } | { type: "email"; name: string; enabled?: boolean; to: string[] };
 
 export type DestinationEdit = { version: number; name?: string; enabled?: boolean; url?: string; to?: string[]; editedBy?: string | null };
 
