@@ -31,14 +31,7 @@ export const internalEventTypeNames = [
 export type InternalEventType = (typeof internalEventTypeNames)[number];
 
 export type InternalEvent =
-  | UserInternalEvent
-  | WorkspaceInternalEvent
-  | LibraryInternalEvent
-  | TelemetryInternalEvent
-  | OperationInternalEvent
-  | AlertInternalEvent
-  | ClientInternalEvent
-  | McpInternalEvent;
+  UserInternalEvent | WorkspaceInternalEvent | LibraryInternalEvent | TelemetryInternalEvent | OperationInternalEvent | AlertInternalEvent | ClientInternalEvent | McpInternalEvent;
 
 const known: ReadonlySet<string> = new Set(internalEventTypeNames);
 export function isInternalEventType(type: string): type is InternalEventType {

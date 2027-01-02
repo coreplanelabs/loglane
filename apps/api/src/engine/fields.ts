@@ -97,9 +97,7 @@ export function waeDouble(name: FastPathDouble): string {
 }
 
 export type ResolvedKey =
-  | { kind: "fixed"; key: string; field: FixedField }
-  | { kind: "attribute"; key: string; type: ValueType }
-  | { kind: "derived"; key: string; field: DerivedField };
+  { kind: "fixed"; key: string; field: FixedField } | { kind: "attribute"; key: string; type: ValueType } | { kind: "derived"; key: string; field: DerivedField };
 
 export const SPAN_PREFIX = "$span.";
 

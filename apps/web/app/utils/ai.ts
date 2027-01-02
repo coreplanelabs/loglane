@@ -515,8 +515,7 @@ export function threadRows(items: readonly ThreadItem[], spans: readonly AiSpanI
 
 /** One thing an agent did between two messages. */
 export type StepView =
-  | { type: "part"; key: string; part: Exclude<PartView, { type: "text" }>; call?: AiSpanInfo }
-  | { type: "failure"; key: string; span: AiSpanInfo; recovered: boolean };
+  { type: "part"; key: string; part: Exclude<PartView, { type: "text" }>; call?: AiSpanInfo } | { type: "failure"; key: string; span: AiSpanInfo; recovered: boolean };
 export type ThreadBlock =
   | { type: "message"; key: string; message: MessageView }
   | {
