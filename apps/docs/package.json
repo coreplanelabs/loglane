@@ -11,7 +11,7 @@
     "openapi": "bun scripts/openapi.ts"
   },
   "dependencies": {
-    "blume": "2.2.7"
+    "blume": "2.3.2"
   },
   "devDependencies": {
     "@loglane/api": "workspace:*"
