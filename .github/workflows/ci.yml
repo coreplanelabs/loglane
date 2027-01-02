@@ -69,10 +69,11 @@ jobs:
           cache-name: build
 
   # The one check that the ruleset requires. It runs even when a job above fails, because GitHub lets a skipped check pass.
+  # A Depot runner starts in about a second; a GitHub-hosted runner took five to seven seconds here, which the run waits out.
   check:
     needs: [typecheck-web, test, build]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: depot-ubuntu-24.04-4
     timeout-minutes: 5
     steps:
       - env:
